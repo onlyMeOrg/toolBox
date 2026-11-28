@@ -238,6 +238,60 @@ const T = {
 		return { core: down ? `fades the whole canvas out with time: ${levelSay(m, `255 minus ${what}, and stay at 0 once it gets there`)}` : `fades the whole canvas in with time: ${levelSay(m, `${what}, and stay at 255 once it gets there`)}`, idea: 'Keeping a value in range: min stops a growing value at its ceiling before it is turned into a byte.',
 			body: L(down ? `let level = (255 - (${what}).min(255)) as u8;` : `let level = (${what}).min(255) as u8;`) + level(m), ref: (x, y, t) => { const q = Math.min(255, Math.floor(t / k)); return lv(m, down ? 255 - q : q); }, times: [0, 90 * k, 400 * k] };
 	},
+	// Two ideas in one picture. None of these is a pair the measuring set 2 asks for (two discs, a disc
+	// that moves, falls or swings, a translucent disc over a gradient, a dashed row).
+	pair(R) {
+		const [a, b, bg] = R.three(), x0 = R.int(2, 10), x1 = x0 + R.int(5, 14), y0 = R.int(2, 20), y1 = y0 + R.int(4, 14), ring = R.chance(0.5);
+		const first = `x >= ${x0} && x <= ${x1} && y >= ${y0} && y <= ${y1}`, fSay = `a ${R.nm(a)} rectangle, x from ${x0} to ${x1} and y from ${y0} to ${y1} (inclusive)`;
+		if (ring) { const cx = R.int(42, 52), cy = R.int(12, 32), r1 = R.int(3, 5), r2 = r1 + R.int(2, 4);
+			return { core: `draws two shapes on a ${R.nm(bg)} background: ${fSay}, and a ${R.nm(b)} ring around (${cx}, ${cy}) from radius ${r1} to radius ${r2}`, idea: 'Two shapes: one test for each, then choose the colour: the first shape, the second, or the background.',
+				body: L(`let in_rect = ${first};`, `let dx = x as i64 - ${cx};`, `let dy = y as i64 - ${cy};`, 'let d2 = dx * dx + dy * dy;', `let in_ring = d2 >= ${r1 * r1} && d2 <= ${r2 * r2};`, `let (r, g, b) = if in_rect { (${a[1].join(', ')}) } else if in_ring { (${b[1].join(', ')}) } else { (${bg[1].join(', ')}) };`) + set('r', 'g', 'b'),
+				ref: (x, y) => { const d = (x - cx) ** 2 + (y - cy) ** 2; return x >= x0 && x <= x1 && y >= y0 && y <= y1 ? a[1] : d >= r1 * r1 && d <= r2 * r2 ? b[1] : bg[1]; } }; }
+		const u0 = R.int(34, 42), u1 = u0 + R.int(5, 14), v0 = R.int(2, 20), v1 = v0 + R.int(4, 14);
+		return { core: `draws two rectangles on a ${R.nm(bg)} background: ${fSay.slice(2)}, and a ${R.nm(b)} one, x from ${u0} to ${u1} and y from ${v0} to ${v1}`, idea: 'Two shapes: one test for each, then choose the colour: the first shape, the second, or the background.',
+			body: L(`let first = ${first};`, `let second = (${u0}..${u1 + 1}).contains(&x) && (${v0}..${v1 + 1}).contains(&y);`, `let (r, g, b) = if first { (${a[1].join(', ')}) } else if second { (${b[1].join(', ')}) } else { (${bg[1].join(', ')}) };`) + set('r', 'g', 'b'),
+			ref: (x, y) => (x >= x0 && x <= x1 && y >= y0 && y <= y1 ? a[1] : x >= u0 && x <= u1 && y >= v0 && y <= v1 ? b[1] : bg[1]) };
+	},
+	inshape(R) {
+		const [a, b, bg] = R.three(), x0 = R.int(3, 20), x1 = x0 + R.int(16, 36), y0 = R.int(3, 12), y1 = y0 + R.int(12, 26), n = R.int(2, 6), k = R.int(0, 2);
+		const [pat, pSay, pf] = k === 0 ? [`(x / ${n}) % 2 == 0`, `vertical stripes ${n} pixels wide, ${R.nm(a)} where x / ${n} is even and ${R.nm(b)} where it is odd`, (x) => Math.floor(x / n) % 2 === 0]
+			: k === 1 ? [`(y / ${n}) % 2 == 0`, `horizontal stripes ${n} pixels tall, ${R.nm(a)} where y / ${n} is even and ${R.nm(b)} where it is odd`, (x, y) => Math.floor(y / n) % 2 === 0]
+				: [`(x / ${n} + y / ${n}) % 2 == 0`, `a checkerboard of ${n}x${n} squares, ${R.nm(a)} where x / ${n} + y / ${n} is even and ${R.nm(b)} where it is odd`, (x, y) => (Math.floor(x / n) + Math.floor(y / n)) % 2 === 0];
+		return { core: `has a ${R.nm(bg)} background and a rectangle, x from ${x0} to ${x1} and y from ${y0} to ${y1} (inclusive), filled with ${pSay}`, idea: 'A pattern only inside a shape: test the shape first; inside it, the pattern chooses the colour.',
+			body: L(`let inside = x >= ${x0} && x <= ${x1} && y >= ${y0} && y <= ${y1};`, `let even = ${pat};`, `let (r, g, b) = if !inside { (${bg[1].join(', ')}) } else if even { (${a[1].join(', ')}) } else { (${b[1].join(', ')}) };`) + set('r', 'g', 'b'),
+			ref: (x, y) => (!(x >= x0 && x <= x1 && y >= y0 && y <= y1) ? bg[1] : pf(x, y) ? a[1] : b[1]) };
+	},
+	gradshape(R) {
+		const a = R.colour(), m = R.mask(), v = R.chance(0.5), [p, size, dir] = v ? ['y', 'height', 'vertical'] : ['x', 'width', 'horizontal'], ring = R.chance(0.5);
+		const gSay = `a ${dir} gradient, level = ${p} * 255 / (${size} - 1), where ${levelSay(m, 'the level')}`, bgc = `(${m[1].map((on) => (on ? 'level' : 0)).join(', ')})`;
+		const grad = (x, y, w, h) => lv(m, Math.floor((v ? y : x) * 255 / ((v ? h : w) - 1)));
+		if (ring) { const cx = R.int(14, 50), cy = R.int(12, 28), r1 = R.int(3, 7), r2 = r1 + R.int(2, 4);
+			return { core: `has two layers. Background: ${gSay}. On top: an opaque ${R.nm(a)} ring around (${cx}, ${cy}), from radius ${r1} to radius ${r2}`, idea: 'A shape over a background: compute the background first, then the shape replaces it where it is.',
+				body: L(`let level = (${p} * 255 / (${size} - 1)) as u8;`, `let dx = x as i64 - ${cx};`, `let dy = y as i64 - ${cy};`, 'let d2 = dx * dx + dy * dy;', `let (r, g, b) = if d2 >= ${r1 * r1} && d2 <= ${r2 * r2} { (${a[1].join(', ')}) } else { ${bgc} };`) + set('r', 'g', 'b'),
+				ref: (x, y, t, w, h) => { const d = (x - cx) ** 2 + (y - cy) ** 2; return d >= r1 * r1 && d <= r2 * r2 ? a[1] : grad(x, y, w, h); } }; }
+		const x0 = R.int(4, 30), x1 = x0 + R.int(8, 24), y0 = R.int(3, 16), y1 = y0 + R.int(6, 18);
+		return { core: `has two layers. Background: ${gSay}. On top: an opaque ${R.nm(a)} rectangle, x from ${x0} to ${x1} and y from ${y0} to ${y1} (inclusive)`, idea: 'A shape over a background: compute the background first, then the shape replaces it where it is.',
+			body: L(`let level = (${p} * 255 / (${size} - 1)) as u8;`, `let inside = (${x0}..${x1 + 1}).contains(&x) && (${y0}..${y1 + 1}).contains(&y);`, `let (r, g, b) = if inside { (${a[1].join(', ')}) } else { ${bgc} };`) + set('r', 'g', 'b'),
+			ref: (x, y, t, w, h) => (x >= x0 && x <= x1 && y >= y0 && y <= y1 ? a[1] : grad(x, y, w, h)) };
+	},
+	tickshape(R) {
+		const bg = R.colour(), m = R.mask(), k = R.of([1, 2, 3, 4, 5, 8, 10]), what = k === 1 ? 't_ms modulo 256' : `(t_ms / ${k}) modulo 256`, x0 = R.int(4, 30), x1 = x0 + R.int(8, 24), y0 = R.int(3, 16), y1 = y0 + R.int(6, 18);
+		return { core: `has a ${R.nm(bg)} background and a rectangle, x from ${x0} to ${x1} and y from ${y0} to ${y1} (inclusive), whose colour changes with time: inside it ${levelSay(m, what)}`, idea: 'A shape whose colour depends on time: the time gives the level, the shape says where it is used.',
+			body: L(`let level = (${k === 1 ? 't_ms' : `t_ms / ${k}`} % 256) as u8;`, `let inside = x >= ${x0} && x <= ${x1} && y >= ${y0} && y <= ${y1};`, `let (r, g, b) = if inside { (${m[1].map((on) => (on ? 'level' : 0)).join(', ')}) } else { (${bg[1].join(', ')}) };`) + set('r', 'g', 'b'),
+			ref: (x, y, t) => (x >= x0 && x <= x1 && y >= y0 && y <= y1 ? lv(m, Math.floor(t / k) % 256) : bg[1]), times: [0, 130 * k, 700 * k + 7] };
+	},
+	slide(R) {
+		const [a, b] = R.two(), v = R.chance(0.5), ms = R.of([10, 15, 20, 25, 30, 40]), s = R.int(3, 8), q0 = R.int(2, 28), [p, o, size, way, edge, other] = v ? ['x', 'y', 'width', 'to the right', 'left side', 'top'] : ['y', 'x', 'height', 'down', 'top', 'left side'];
+		return { core: `shows a ${R.nm(a)} square of ${s} by ${s} pixels on a ${R.nm(b)} background, moving ${way} one pixel every ${ms} milliseconds: its ${edge} is at ${p} = (t_ms / ${ms}) % ${size} and its ${other} stays at ${o} = ${q0}`, idea: 'A shape that moves: time gives the position of one side, and the shape is tested from that position.',
+			body: L(`let start = (t_ms as usize / ${ms}) % ${size};`, `let on = ${p} >= start && ${p} < start + ${s} && ${o} >= ${q0} && ${o} < ${q0 + s};`) + paint(R, 'on', a[1], b[1]),
+			ref: (x, y, t, w, h) => { const st = Math.floor(t / ms) % (v ? w : h), [q, r] = v ? [x, y] : [y, x]; return q >= st && q < st + s && r >= q0 && r < q0 + s ? a[1] : b[1]; }, times: [0, ms * 10, ms * 27 + 3] };
+	},
+	movepat(R) {
+		const [a, b, c3] = R.three(), ms = R.of([5, 10, 15, 20, 30]), n = R.int(2, 8), v = R.chance(0.5), [p, o, size, what, kind, dim] = v ? ['x', 'y', 'width', 'column', 'horizontal', 'tall'] : ['y', 'x', 'height', 'row', 'vertical', 'wide'];
+		return { core: `has a background of ${kind} stripes ${n} pixels ${dim}, ${R.nm(b)} where ${o} / ${n} is even and ${R.nm(c3)} where it is odd, and in front of it one ${R.nm(a)} ${what} that moves with time, at ${p} = (t_ms / ${ms}) % ${size}`, idea: 'Something moving in front of a pattern: test the moving part first; elsewhere the pattern chooses the colour.',
+			body: L(`let place = (t_ms as usize / ${ms}) % ${size};`, `let (r, g, b) = if ${p} == place { (${a[1].join(', ')}) } else if (${o} / ${n}) % 2 == 0 { (${b[1].join(', ')}) } else { (${c3[1].join(', ')}) };`) + set('r', 'g', 'b'),
+			ref: (x, y, t, w, h) => { const [q, r] = v ? [x, y] : [y, x]; return q === Math.floor(t / ms) % (v ? w : h) ? a[1] : Math.floor(r / n) % 2 === 0 ? b[1] : c3[1]; }, times: [0, ms * 10, ms * 27 + 3] };
+	},
 };
 
 const WRAP = [(c) => `Write a tile program that ${c}. Alpha is 255.`, (c) => `Write a tile program that ${c}. Alpha is 255.`, (c) => `Write a tile program that ${c}.`, (c) => `Make a tile that ${c}. Alpha is always 255.`];
