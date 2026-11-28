@@ -188,6 +188,14 @@ algum tile da régua é descartada. Resultado de 2026-11-28: 370 de 378 ficam (`
 nenhuma falhou na própria prova, oito descartadas por passarem numa conferência da régua (quase
 todas na do `solid`, que olha poucos pontos).
 
+Seis moldes juntam duas ideias (acrescentados em 2026-11-28, depois do v5, que acertou só um dos seis
+tiles de dois conceitos do conjunto 2): duas formas, padrão só dentro de uma forma, forma opaca sobre
+gradiente, forma cuja cor muda com o tempo, quadrado que desliza, coluna que se move na frente de
+listras. Com eles são 33 moldes e 449 variações de 462 (nenhuma falhou na própria prova, 13
+descartadas por passarem numa conferência da régua). Nenhum é um par que o conjunto 2 pede (dois
+discos, disco que se move, cai ou balança, disco translúcido sobre gradiente, linha tracejada).
+Ainda não usados em treino.
+
 Fica de fora de propósito: um disco que se move. O conjunto 2 pede movimento e forma juntos, e essa
 combinação deve continuar nunca vista no treino.
 

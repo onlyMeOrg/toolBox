@@ -1,6 +1,6 @@
 {
 	"toolchain": "toolchain-2026-10-19-f529863",
-	"variants": 370,
+	"variants": 449,
 	"byTemplate": {
 		"fill": 13,
 		"split": 14,
@@ -28,7 +28,13 @@
 		"over": 14,
 		"metric": 14,
 		"layers": 14,
-		"fade": 13
+		"fade": 13,
+		"pair": 13,
+		"inshape": 14,
+		"gradshape": 13,
+		"tickshape": 14,
+		"slide": 11,
+		"movepat": 14
 	},
 	"droppedAsMeasured": [
 		{
@@ -61,6 +67,26 @@
 		},
 		{
 			"id": "v_fade:2",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_pair:4",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_gradshape:9",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_slide:3",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_slide:6",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_slide:13",
 			"why": "draws a picture of the measuring set: solid"
 		}
 	],
