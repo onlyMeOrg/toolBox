@@ -231,11 +231,54 @@ conjuntos:
 - **Ressalvas.** Os treinos v1 a v4 foram todos medidos em 4 bits: parte do que se concluiu deles
   pode ser efeito do arredondamento, e isso ainda não foi conferido. O ruído entre sementes é grande
   (21 a 28). Dos seis tiles do conjunto 2 que juntam dois conceitos, só `mover` passou, uma vez.
-  Ainda não medido: tamanhos intermediários (5 e 6 bits) e um arredondamento calibrado.
+  Ainda não medido: 6 bits e um arredondamento calibrado (5 bits: ver abaixo).
 
 Resultados em `results/v5/` e `results/base-q8/`. Para escrever outro tamanho a partir de um
 adaptador, sem a pasta de 1,9 GB: `python train/to_gguf.py --base <gguf de base> --merged
 Qwen/Qwen2.5-Coder-0.5B-Instruct --adapter runs/v5/adapter --type Q8_0 --out models/v5-q8_0.gguf`.
+
+**5 bits e o laço com conserto (Mac M5, 2026-11-28).** O mesmo v5, treinado de novo num Mac (perda
+igual à da nuvem até a quarta casa, `results/2026-11-28-treino-v5-mac-log.json`), escrito em Q5_0
+(490 MB) e Q8_0 (676 MB). Q6_K não foi escrito: o pacote `gguf` só grava Q6_K em linhas múltiplas de
+256, e as deste modelo têm 896. Primeira resposta só (`--calls 1`), Q5_0: 19, 24, 21 de 56, com
+tiles 10, 11, 8 de 24 (Q4_0: 4, 4, 4; Q8_0: 10, 15, 11). Os 5 bits guardam quase todo o ganho nos
+tiles.
+
+O laço inteiro (`--calls 3 --temp 0.3`, sementes 1 a 3, 56 tarefas): o modelo escreve, as correções
+do compilador entram, e o modelo tem mais duas chances com o erro na mão. Cada célula é "primeira
+resposta → no fim do laço":
+
+| | Funções (de 32) | Tiles do conjunto 1 (de 9) | Tiles do conjunto 2 (de 15) | Total (de 56) |
+|---|---|---|---|---|
+| base, 8 bits | 12→13, 8→10, 9→10 | 2→2, 1→1, 2→2 | 0→0, 0→0, 0→0 | 14→15, 9→11, 11→12 |
+| v5, 5 bits | 14→14, 13→13, 9→9 | 6→6, 6→6, 5→5 | 5→5, 5→5, 4→4 | 25→25, 24→24, 18→18 |
+| v5, 8 bits | 11→11, 14→14, 9→10 | 4→4, 6→6, 6→6 | 6→6, 6→6, 4→4 | 21→21, 26→26, 19→20 |
+
+- **O conserto pelo modelo quase não salva nada.** Em 9 rodadas, 5 tarefas passaram só depois de um
+  conserto: 4 no modelo base, 1 no v5 em 8 bits (`leap_year`) e nenhuma no v5 em 5 bits. "Primeira resposta"
+  conta as correções do próprio compilador, que entram sem o modelo.
+- **O v5 devolve o mesmo arquivo.** Dos consertos pedidos ao v5, 79 % (159 de 202, 5 bits) e 87 %
+  (176 de 203, 8 bits) devolvem o código idêntico ao que recebeu; no modelo base, 62 % (166 de 266).
+  O treino com 250 consertos não ensinou a consertar neste laço; ensinou, se tanto, a repetir.
+  Nenhum resultado antigo (`--calls 3` em `results/`) teve tarefa salva por conserto.
+- **Consertos que pioraram um programa que compilava** (o anterior compilava, o novo não): 0 nos
+  dois v5, 2 no modelo base (de 138 tentativas sobre programas que compilavam).
+- **Como terminam as que falham** (última tentativa, somando as três sementes):
+
+| | Não compila | Estoura ao rodar (tile) | Desenha errado | Teste falha (função) |
+|---|---|---|---|---|
+| base, 8 bits (130 falhas) | 63 | 3 | 46 | 18 |
+| v5, 5 bits (101 falhas) | 28 | 0 | 31 | 42 |
+| v5, 8 bits (101 falhas) | 38 | 1 | 26 | 36 |
+
+  Numa função, um pânico ao rodar aparece como teste que falha: o laço não separa os dois.
+- **Ressalvas.** A primeira resposta de `--calls 3` não é a mesma de `--calls 1` com a mesma semente
+  (Q5_0, semente 1: 25 contra 19), porque os consertos de uma tarefa gastam sorteios e mudam as
+  seguintes; compare a primeira resposta e o fim dentro da mesma rodada. Velocidade no Mac (wllama
+  em Chromium, CPU): Q5_0 8 a 10 tokens por segundo, Q8_0 18 a 26, base Q8_0 18,5; não comparável
+  com os números da nuvem.
+
+Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`) e `results/base-q8/base-q8-c3-s*`.
 
 Limites conhecidos:
 
