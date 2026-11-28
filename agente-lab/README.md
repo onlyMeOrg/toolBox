@@ -195,6 +195,40 @@ combinação deve continuar nunca vista no treino.
 molde fica fora do treino, para acompanhar a perda (`--write-copies` e `--repairs` regulam o resto
 da mistura).
 
+### O treino v5 e o custo dos 4 bits (2026-11-28)
+
+O v5 é o primeiro treino com as variações das receitas: 746 exemplos (318 variações, 178 escritas,
+250 consertos), o mesmo adaptador de posto 16 sobre o Qwen2.5-Coder-0.5B. A perda nos exemplos
+guardados caiu de 0,268 para 0,170 nas sementes (o v4 chegou a 0,188) e de 0,99 para 0,04 nas
+variações. Medição com três sementes, primeira resposta só (`--calls 1 --temp 0.3`), nos dois
+conjuntos:
+
+| | Funções (de 32) | Tiles do conjunto 1 (de 9) | Tiles do conjunto 2 (de 15) | Total (de 56) |
+|---|---|---|---|---|
+| base, 4 bits | 10, 8, 14 | 2, 1, 0 | 0, 0, 0 | 12, 9, 14 |
+| base, 8 bits | 11, 7, 11 | 1, 1, 2 | 1, 0, 0 | 13, 8, 13 |
+| v5, 4 bits | 14, 14, 14 | 1, 2, 1 | 3, 2, 3 | 18, 18, 18 |
+| v5, 8 bits | 11, 13, 15 | 5, 8, 5 | 5, 7, 6 | 21, 28, 26 |
+
+- **O treino ensinou a desenhar.** Em 8 bits, `solid`, `halves`, `border` e `clock` passam nas três
+  sementes; no conjunto 2, nunca visto no treino, passam nas três `disc_corner`, `ring`, `hgrad2` e
+  `sine_bands`. As funções ficam na faixa do modelo base, sem a piora do v1.
+- **Os 4 bits escondiam o ganho.** O arquivo de 4 bits do laboratório é um arredondamento simples
+  (`to_gguf.py`, sem calibração). Com ele, em 8 a 11 dos 24 tiles o v5 escreve o programa e continua
+  contando (`pixels[i + 4]`, `i + 5`...), e o programa estoura a memória ao rodar. Com os pesos em
+  precisão cheia e com o arquivo de 8 bits o defeito não aparece.
+- **Os 8 bits sozinhos não ajudam o modelo base**: 13, 8, 13 contra 12, 9, 14.
+- **Custo.** O arquivo de 8 bits tem 676 MB contra 429 MB. A velocidade medida foi parecida (5,5 a
+  6,5 tokens por segundo nas duas larguras).
+- **Ressalvas.** Os treinos v1 a v4 foram todos medidos em 4 bits: parte do que se concluiu deles
+  pode ser efeito do arredondamento, e isso ainda não foi conferido. O ruído entre sementes é grande
+  (21 a 28). Dos seis tiles do conjunto 2 que juntam dois conceitos, só `mover` passou, uma vez.
+  Ainda não medido: tamanhos intermediários (5 e 6 bits) e um arredondamento calibrado.
+
+Resultados em `results/v5/` e `results/base-q8/`. Para escrever outro tamanho a partir de um
+adaptador, sem a pasta de 1,9 GB: `python train/to_gguf.py --base <gguf de base> --merged
+Qwen/Qwen2.5-Coder-0.5B-Instruct --adapter runs/v5/adapter --type Q8_0 --out models/v5-q8_0.gguf`.
+
 Limites conhecidos:
 
 - **As sementes nunca são tarefas de medição.** `gen.mjs` recusa rodar se uma semente define uma
