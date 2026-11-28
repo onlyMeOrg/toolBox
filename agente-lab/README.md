@@ -91,7 +91,7 @@ inferência é o [wllama](https://github.com/ngxson/wllama) (MIT).
 
 O treino é um ajuste pequeno (LoRA) do Qwen2.5-Coder-0.5B, feito só com CPU. Não precisa de Node,
 de navegador nem de placa de vídeo: os exemplos já estão no repositório (`data/out/examples.jsonl`).
-Precisa de Python 3.11 ou mais novo, uns 6 GB de memória livre e 4 GB de disco (o modelo de base,
+Precisa de Python 3.11 ou mais novo, uns 10 GB de memória livre e 4 GB de disco (o modelo de base,
 1 GB, é baixado do Hugging Face na primeira vez).
 
 macOS ou Linux:
@@ -128,13 +128,16 @@ node run.mjs --model v5-q4_0.gguf --calls 1 --temp 0.3 --seed 1 --set all    # v
 O que foi medido e o que não foi:
 
 - Medido: Linux, 4 núcleos, sem GPU: 4 a 6 segundos por passo, 50 minutos para 750 exemplos.
-- **Não testado: macOS e Windows.** As bibliotecas existem para os dois e o código não usa nada
-  específico de sistema, mas nenhum treino rodou neles ainda. O primeiro ensaio (`--limit 20`) é o
-  teste.
-- Num Mac da série M, `--device mps` usa a GPU do aparelho e deve ser bem mais rápido que a CPU.
-  Também não testado: rode o ensaio de 20 passos com e sem ele e compare os segundos por passo e a
-  perda. Se alguma operação faltar, `PYTORCH_ENABLE_MPS_FALLBACK=1` antes do comando faz essa parte
-  voltar para a CPU.
+- Medido (2026-11-28): macOS 26.5, Apple M5 com 16 GB, Python 3.12, CPU com 4 threads: 1,7 segundo
+  por passo, 22 minutos para os 746 passos do v5. O processo chegou a 7,4 GB residentes e 10 GB no
+  total (`/usr/bin/time -l`, "peak memory footprint").
+- **Não testado: Windows.** As bibliotecas existem e o código não usa nada específico de sistema, mas
+  nenhum treino rodou nele ainda. O primeiro ensaio (`--limit 20`) é o teste.
+- Num Mac da série M, use a CPU. Com `--device mps`, no mesmo M5 de 16 GB, o ensaio de 20 passos
+  deu a mesma perda da CPU (até a quarta casa) e nenhuma operação faltou, mas levou 41 minutos em vez
+  de 34 segundos (cerca de 128 segundos por passo): o processo chegou a 16,4 GB, a memória inteira
+  do aparelho. Num Mac com mais memória o resultado pode ser outro; ainda não medido. Se alguma
+  operação faltar, `PYTORCH_ENABLE_MPS_FALLBACK=1` antes do comando faz essa parte voltar para a CPU.
 - **O treino continua de onde parou.** A cada 25 passos (`--save-every`) ele grava
   `runs/<nome>/checkpoint.pt` (uns 100 MB, apagado ao terminar), e também ao receber Ctrl+C. O mesmo
   comando com `--resume` no fim continua dali; se as opções ou os exemplos mudaram, ele recusa em vez
