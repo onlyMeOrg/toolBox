@@ -295,7 +295,35 @@ respostas descartadas não contam como tentativa. Mesmo laço, mesmas sementes:
 - Temperatura alta tem custo: pela primeira vez um conserto do v5 quebrou programa que compilava (8 casos).
 - Não medido: retry no modelo base, e retry sem subir a temperatura.
 
-Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`) e `results/base-q8/base-q8-c3-s*`.
+**v6: os moldes de dois conceitos (Mac M5, 2026-11-30).** Mesmo treino do v5
+(`--write-copies 1 --repairs 250`, CPU), só com os dados novos: seis moldes que juntam duas ideias.
+Entraram 815 exemplos (v5: 746): 178 escritas das sementes (igual), 387 variações (v5: 318; as 69 a
+mais são dos seis moldes novos, 11 ou 12 de cada) e 250 consertos (igual). Log em
+`results/2026-11-30-treino-v6-mac-log.json`.
+
+| Perda guardada, antes → depois | v5 | v6 |
+|---|---|---|
+| Sementes guardadas (48 exemplos, as mesmas 18 sementes) | 0,2678 → 0,1697 | 0,2678 → 0,1703 |
+| Variações guardadas | 0,9919 → 0,0420 (52) | 0,9808 → 0,0302 (62, 10 delas dos moldes novos) |
+
+As variações guardadas não são o mesmo conjunto nos dois, então os números não se comparam direto.
+
+Primeira resposta (`--calls 1 --temp 0.3 --set all`), ambos em Q5_0; tiles do conjunto 2 separados
+pelo campo `needs` de `tasks2.mjs` (9 `one`, 6 `two`: two_discs, bouncer, fall, swing, blend, dashed):
+
+| Semente | Funções (de 32) | Tiles conj. 1 (de 9) | Conj. 2 `one` (de 9) | Conj. 2 `two` (de 6) | Total (de 56) |
+|---|---|---|---|---|---|
+| 1 | 9 → 10 | 5 → 7 | 5 → 6 | 0 → 0 | 19 → 23 |
+| 2 | 13 → 10 | 6 → 4 | 5 → 7 | 0 → 0 | 24 → 21 |
+| 3 | 13 → 13 | 5 → 6 | 3 → 4 | 0 → 0 | 21 → 23 |
+
+(v5 → v6.) Nenhum tile `two` passou, nem no v5 nem no v6. Somando as três sementes, o v6 tem 67 contra 64 do v5,
+e a diferença por semente (−3 a +4) não passa do ruído entre sementes (cerca de 5 tarefas). Os
+moldes de dois conceitos não mudaram o resultado que se pode medir aqui. Nos `two`, a última
+tentativa desenha errado na maioria; no v6, two_discs estoura ao rodar em duas sementes.
+Não medido: v6 em 8 bits e v6 com o laço de conserto (`--calls 3`).
+
+Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*` e `results/base-q8/base-q8-c3-s*`.
 
 Limites conhecidos:
 
