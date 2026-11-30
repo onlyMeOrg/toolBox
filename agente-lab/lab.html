@@ -133,6 +133,11 @@ const MODEL_CALLS = +(P.get('calls') ?? 3);
 // seed shifts every sampling seed; temp is the temperature of the first answer (0 = always the same).
 // Runs that differ only in seed, with temp above 0, say how much of a score is luck.
 const SEED = 1000 * +(P.get('seed') ?? 0), TEMP = +(P.get('temp') ?? 0);
+// retry=K: when a repair gives back the very file it was shown, ask again (up to K times, hotter each
+// time) before judging it. The discarded answers are kept as steps of kind 'same'; they do not count
+// as model calls, so --calls keeps meaning the number of attempts judged.
+const RETRY = +(P.get('retry') ?? 0), RETRY_TEMPS = [0.9, 1.2];
+const sameFile = (a, b) => a.split('\n').map((l) => l.trimEnd()).join('\n').trim() === b.split('\n').map((l) => l.trimEnd()).join('\n').trim();
 for (const [n, task] of TASKS.entries()) {
   if (ONLY ? !ONLY.split(',').includes(task.id) : n % SHARDS !== SHARD) continue;
   const chosen = RECIPES ? pick(task.ask, task.kind, RECIPES) : [];
@@ -152,7 +157,12 @@ for (const [n, task] of TASKS.entries()) {
     if (rec.modelCalls >= MODEL_CALLS) break;
     const why = whyText(v.stage, v.stage === 'compile' ? describe(code, v.diags) : v.out);
     const user = repairUser(ask, code, why);
-    g = await generate(user, head, 0.5); rec.modelCalls++; code = g.code; rec.steps.push({ what: 'repair', why: v.stage, ...g });
+    g = await generate(user, head, 0.5);
+    for (let k = 0; k < RETRY && sameFile(g.code, code); k++) {
+      rec.steps.push({ what: 'same', genMs: g.genMs, tokens: g.tokens, promptTokens: g.promptTokens }); rec.retries = (rec.retries ?? 0) + 1;
+      g = await generate(user, head, RETRY_TEMPS[Math.min(k, RETRY_TEMPS.length - 1)]);
+    }
+    rec.modelCalls++; code = g.code; rec.steps.push({ what: 'repair', why: v.stage, ...g });
   }
   rec.code = code;
 }
