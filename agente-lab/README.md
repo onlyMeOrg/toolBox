@@ -278,7 +278,24 @@ resposta → no fim do laço":
   em Chromium, CPU): Q5_0 8 a 10 tokens por segundo, Q8_0 18 a 26, base Q8_0 18,5; não comparável
   com os números da nuvem.
 
-Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`) e `results/base-q8/base-q8-c3-s*`.
+**Pedir de novo quando o conserto volta idêntico (`--retry 2`, 2026-11-30).** Se o conserto devolve o
+mesmo arquivo que recebeu, o laço pede outra vez, até duas, com temperatura 0,9 e depois 1,2; as
+respostas descartadas não contam como tentativa. Mesmo laço, mesmas sementes:
+
+| | Total, sem → com retry (por semente) | Salvas por conserto | Conserto ainda idêntico | Pioraram (compilava → não) | Segundos por tarefa |
+|---|---|---|---|---|---|
+| v5, 5 bits | 25, 24, 18 → 24, 22, 23 (67 → 69) | 0 → 3 | 159 de 202 → 112 de 202 | 0 → 5 de 135 | 30 a 34 → 46 a 63 |
+| v5, 8 bits | 21, 26, 20 → 25, 26, 25 (67 → 76) | 1 → 5 | 176 de 203 → 125 de 192 | 0 → 3 de 126 | 14 a 16 → 23 a 25 |
+
+- O retry tira o laço da cópia em parte: cerca de 100 pedidos extras por rodada, e ainda 55 % (5
+  bits) e 65 % (8 bits) dos consertos voltam idênticos mesmo a 1,2.
+- O ganho que vem do conserto é pequeno: 3 e 5 tarefas em três sementes. O resto da diferença no
+  total (8 bits, +9) está na primeira resposta (66 → 71), que o retry não toca: os pedidos extras
+  gastam sorteios e mudam as tarefas seguintes. Isso é ruído de semente, não efeito do retry.
+- Temperatura alta tem custo: pela primeira vez um conserto do v5 quebrou programa que compilava (8 casos).
+- Não medido: retry no modelo base, e retry sem subir a temperatura.
+
+Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`) e `results/base-q8/base-q8-c3-s*`.
 
 Limites conhecidos:
 
