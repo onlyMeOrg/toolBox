@@ -199,6 +199,29 @@ Ainda não usados em treino.
 Fica de fora de propósito: um disco que se move. O conjunto 2 pede movimento e forma juntos, e essa
 combinação deve continuar nunca vista no treino.
 
+### Imagens compostas (`data/compose.mjs`)
+
+O v6 (os seis moldes de duas ideias) não acertou nenhum tile de dois conceitos do conjunto 2. Nas
+respostas dá para ver o motivo: o modelo usa o esqueleto de um molde e não lê o que o pedido tem de
+diferente (no `blend`, escreveu o molde "forma sobre fundo" certo e pintou o disco opaco, quando o
+pedido era meia opacidade). Mais moldes dão mais esqueletos para copiar.
+
+`node data/variants-gen.mjs --source compose --n 1500` monta cada programa de peças sorteadas: um
+fundo (cor, gradiente, listras ou nível pelo tempo) e uma ou duas formas de trás para a frente
+(disco, anel, retângulo, barra), cada uma com lugar (fixo, desliza, vai e volta, cai, balança),
+preenchimento (cor, gradiente, listras, nível pelo tempo, tracejado) e opacidade. Quase nenhum
+pedido repete o programa de outro. A prova é a mesma das variações. Resultado de 2026-12-01: 1461 de
+1500 ficam (`data/out/compose.jsonl`), nenhuma falhou na própria prova, 39 descartadas por passarem
+numa conferência da régua (`solid`, `clock`, `gradient`).
+
+Nunca sorteados, para o conjunto 2 continuar pedindo combinações não vistas: dois discos, disco que
+se move, disco que não é opaco, barra que vai e volta, barra tracejada. (O molde `bounce`, anterior,
+já tem uma linha que vai e volta.)
+
+No treino entram como o molde `compose` (uma em sete fica de fora); `--compose N` usa só as N
+primeiras. As mais longas passam de 1100 tokens (48 delas; a maior tem 1254): use `--max-tokens 1300`,
+senão o começo do pedido é cortado. Ainda não usadas em treino.
+
 `data/examples.mjs` junta as variações aos outros exemplos; no `train.py`, uma em cada sete de cada
 molde fica fora do treino, para acompanhar a perda (`--write-copies` e `--repairs` regulam o resto
 da mistura).
