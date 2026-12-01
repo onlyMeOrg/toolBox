@@ -346,7 +346,47 @@ moldes de dois conceitos não mudaram o resultado que se pode medir aqui. Nos `t
 tentativa desenha errado na maioria; no v6, two_discs estoura ao rodar em duas sementes.
 Não medido: v6 em 8 bits e v6 com o laço de conserto (`--calls 3`).
 
-Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*` e `results/base-q8/base-q8-c3-s*`.
+**v7: 1000 imagens compostas (Mac M5, 2026-12-01).** Mesmo treino do v6, mais as imagens
+compostas (`--compose 1000 --max-tokens 1300`). Entraram 1815 exemplos: 1000 compostas, 387
+variações dos moldes (as mesmas do v6), 178 escritas das sementes e 250 consertos. Treino em 6787 s
+(1 h 53 min; o v6 levou 1722 s). Log em `results/2026-12-01-treino-v7-mac-log.json`.
+
+| Perda guardada, antes → depois | v5 | v6 | v7 |
+|---|---|---|---|
+| Sementes guardadas (48 exemplos) | 0,2678 → 0,1697 | 0,2678 → 0,1703 | 0,2678 → 0,1695 |
+| Variações guardadas, como no log | 0,9919 → 0,0420 (52) | 0,9808 → 0,0302 (62) | 0,9277 → 0,0066 (271) |
+| Só as variações dos moldes (as mesmas 62 do v6) | | 0,9808 → 0,0302 | 0,9808 → 0,0281 |
+| Só as compostas (209) | | | 0,9120 → 0,0002 |
+
+A perda das compostas guardadas vai a quase zero: depois de 1000 delas o modelo prevê as outras
+quase sem erro. Isso diz que aprendeu o gerador, não que generaliza para combinações novas.
+
+Primeira resposta, Q5_0 (`--calls 1 --temp 0.3 --set all`), v5 / v6 / v7:
+
+| Semente | Funções (de 32) | Tiles conj. 1 (de 9) | Conj. 2 `one` (de 9) | Conj. 2 `two` (de 6) | Total (de 56) |
+|---|---|---|---|---|---|
+| 1 | 9 / 10 / 11 | 5 / 7 / 6 | 5 / 6 / 5 | 0 / 0 / 0 | 19 / 23 / 22 |
+| 2 | 13 / 10 / 12 | 6 / 4 / 6 | 5 / 7 / 6 | 0 / 0 / 1 (two_discs) | 24 / 21 / 25 |
+| 3 | 13 / 13 / 12 | 5 / 6 / 5 | 3 / 4 / 6 | 0 / 0 / 0 | 21 / 23 / 23 |
+
+Somando as três sementes: 64, 67, 70. As diferenças por semente cabem no ruído entre sementes
+(cerca de 5 tarefas). O único tile `two` que passou foi o `two_discs` do v7, uma vez em três.
+
+Os seis tiles `two` do v7 na semente 1 falharam:
+
+- `two_discs`: o segundo disco repete o teste do primeiro (`d2 <= 64`) sem centro novo, então só o azul aparece.
+- `bouncer`: calcula a posição, mas sombreia `y` e acende o quadro todo quando a posição é 0, em vez de comparar com a linha do pixel.
+- `fall` (não compila): `width / 2.0` com `usize`, e testa um quadrado `|x|, |y| <= place`, não um disco de raio 3.
+- `swing` (não compila): troca os eixos (centro tirado de `height`), mistura `usize` com `f32` e desenha um quadrado.
+- `blend`: inverte o teste (vermelho fora do disco) e não faz média com o fundo. O fundo nem é cinza.
+- `dashed`: ignora a linha `height / 2` e o `x / 4`, e pinta faixas pela tela inteira, brancas e vermelhas.
+
+As respostas copiam o esqueleto e o comentário do molde mais próximo e erram o que o pedido muda:
+o segundo centro, o eixo, a opacidade, a linha.
+
+Não medido: v7 em 8 bits, v7 no laço de conserto (`--calls 3`) e quantas compostas bastam (só 1000 foi treinado).
+
+Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*`, `results/v7-mac/q5_0-s*` e `results/base-q8/base-q8-c3-s*`.
 
 Limites conhecidos:
 
