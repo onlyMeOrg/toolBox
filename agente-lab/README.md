@@ -386,7 +386,38 @@ o segundo centro, o eixo, a opacidade, a linha.
 
 Não medido: v7 em 8 bits, v7 no laço de conserto (`--calls 3`) e quantas compostas bastam (só 1000 foi treinado).
 
-Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*`, `results/v7-mac/q5_0-s*` e `results/base-q8/base-q8-c3-s*`.
+**Qwen2.5-Coder-1.5B sem treino nos dois conjuntos (Mac M5, 2026-12-01).** O mesmo arquivo da
+medição anterior (só conjunto 1, `results/bases/coder15b-s1/-s2`): `qwen2.5-coder-1.5b-instruct-q4_0.gguf`
+do repositório oficial Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF (licença Apache 2.0), salvo como
+`models/coder15b-q4_0.gguf`. Tamanho: 1 066 227 264 bytes. sha256: `aa8353e0d0fca3a0041828701e90db7635197400f040676d11d7798665fa316e`
+(confere com o do Hugging Face, commit do repositório `f86cb2c`).
+
+Primeira resposta (`--calls 1 --temp 0.3 --set all`), 1.5B em Q4_0 / v7 (0.5B treinado) em Q5_0:
+
+| Semente | Funções (de 32) | Tiles conj. 1 (de 9) | Conj. 2 `one` (de 9) | Conj. 2 `two` (de 6) | Total (de 56) | Tokens/s | s/tarefa |
+|---|---|---|---|---|---|---|---|
+| 1 | 13 / 11 | 3 / 6 | 1 / 5 | 0 / 0 | 17 / 22 | 2,9 / 8,8 | 62,9 / 13,9 |
+| 2 | 15 / 12 | 3 / 6 | 1 / 6 | 0 / 1 (two_discs) | 19 / 25 | 3,1 / 9,0 | 50,5 / 14,2 |
+| 3 | 18 / 12 | 3 / 5 | 1 / 6 | 0 / 0 | 22 / 23 | 3,6 / 8,7 | 53,8 / 13,8 |
+
+- **Funções:** o 1.5B vai melhor, 46 contra 35 nas três sementes. No conjunto 1 repete o que se
+  mediu antes (13 e 15 funções, 3 tiles).
+- **Tiles:** o 1.5B faz 12 de 72, o v7 faz 35 de 72. O 1.5B não acerta nenhum `two`.
+- **Velocidade:** o 1.5B é cerca de 3 vezes mais lento por token e 4 vezes por tarefa.
+
+Os seis tiles `two` do 1.5B na semente 1 falharam:
+
+- `two_discs`: não usa raio, só pinta os pixels dos dois centros e desenha uma cruz vermelha.
+- `bouncer`: pinta tudo de branco e marca a linha só no canal alfa (alfa 0), em vez de linha branca em fundo preto.
+- `fall` (não compila): `width / 2.0` com `usize`. O disco estaria certo, mas o fundo sai com alfa 0.
+- `swing` (não compila): mistura `usize` com `f32`, e o centro segue a linha (`y_pos = y`) em vez de `height / 2`.
+- `blend` (estoura ao rodar): `255 + level` transborda o `u8`, e não há disco: tira a média na tela inteira.
+- `dashed`: tracejado em todas as linhas, não só em `height / 2`, e o "preto" é branco com alfa 0.
+
+O erro que o v7 não comete é o contrato do tile: o 1.5B usa o alfa como cor e esquece o fundo.
+Não medido: o 1.5B em 8 bits, no laço de conserto (`--calls 3`) e treinado.
+
+Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*`, `results/v7-mac/q5_0-s*`, `results/bases/coder15b-all-s*` e `results/base-q8/base-q8-c3-s*`.
 
 Limites conhecidos:
 
