@@ -9,13 +9,13 @@
 //   variants(per) → [{ id, template, ask, idea, body, code, ref(x, y, t, w, h) → [r, g, b], times, slack }]
 import { TILE_HEAD, TILE_TAIL } from '../tasks.mjs';
 
-const mulberry = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+export const mulberry = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+export const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const COLOURS = [['black', [0, 0, 0]], ['white', [255, 255, 255]], ['red', [255, 0, 0]], ['green', [0, 255, 0]], ['blue', [0, 0, 255]], ['yellow', [255, 255, 0]], ['cyan', [0, 255, 255]], ['magenta', [255, 0, 255]],
 	['orange', [255, 128, 0]], ['gray', [128, 128, 128]], ['dark gray', [40, 40, 40]], ['purple', [128, 0, 255]], ['pink', [255, 128, 192]], ['teal', [0, 128, 128]], ['navy', [0, 0, 96]], ['brown', [120, 72, 24]], ['light blue', [0, 200, 255]], ['lime', [160, 255, 0]]];
 const MASKS = [['gray', [1, 1, 1]], ['red', [1, 0, 0]], ['green', [0, 1, 0]], ['blue', [0, 0, 1]], ['yellow', [1, 1, 0]], ['cyan', [0, 1, 1]], ['magenta', [1, 0, 1]]];
 const CH = ['red', 'green', 'blue'];
-const tools = (next) => {
+export const tools = (next) => {
 	const R = { next, int: (a, b) => a + Math.floor(next() * (b - a + 1)), of: (list) => list[Math.floor(next() * list.length)], chance: (p) => next() < p };
 	R.colour = () => R.of(COLOURS);
 	R.two = () => { const a = R.colour(); let b = R.colour(); while (b === a) b = R.colour(); return [a, b]; };
@@ -26,7 +26,7 @@ const tools = (next) => {
 	return R;
 };
 
-const L = (...lines) => lines.map((l) => `            ${l}\n`).join('');
+export const L = (...lines) => lines.map((l) => `            ${l}\n`).join('');
 const A = 'pixels[i + 3] = 255;';
 const set = (r, g, b) => L(`pixels[i] = ${r};`, `pixels[i + 1] = ${g};`, `pixels[i + 2] = ${b};`, A);
 // Two colours chosen by a condition, written in one of three ways.
@@ -38,10 +38,10 @@ const paint = (R, cond, a, b) => {
 };
 // A level written to the channels of a mask; the others stay 0.
 const level = (m) => set(...m[1].map((on) => (on ? 'level' : 0)));
-const levelSay = (m, what) => (m[0] === 'gray' ? `red, green and blue are all ${what}` : `${CH.filter((_, n) => m[1][n]).join(' and ')} ${m[1].filter(Boolean).length > 1 ? 'are' : 'is'} ${what}, and the other channels are 0`);
-const lv = (m, v) => m[1].map((on) => (on ? v : 0));
+export const levelSay = (m, what) => (m[0] === 'gray' ? `red, green and blue are all ${what}` : `${CH.filter((_, n) => m[1][n]).join(' and ')} ${m[1].filter(Boolean).length > 1 ? 'are' : 'is'} ${what}, and the other channels are 0`);
+export const lv = (m, v) => m[1].map((on) => (on ? v : 0));
 const u8 = (v) => Math.max(0, Math.min(255, Math.trunc(v)));
-const f = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
+export const f = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 const noise = (x, y) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) >>> 0; n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0; return n >>> 24; };
 const NOISE = L('let mut n = (x as u32).wrapping_mul(374761393).wrapping_add((y as u32).wrapping_mul(668265263));', 'n = (n ^ (n >> 13)).wrapping_mul(1274126177);');
 // A centre: a point given in numbers, or the middle of the canvas.
@@ -294,7 +294,7 @@ const T = {
 	},
 };
 
-const WRAP = [(c) => `Write a tile program that ${c}. Alpha is 255.`, (c) => `Write a tile program that ${c}. Alpha is 255.`, (c) => `Write a tile program that ${c}.`, (c) => `Make a tile that ${c}. Alpha is always 255.`];
+export const WRAP = [(c) => `Write a tile program that ${c}. Alpha is 255.`, (c) => `Write a tile program that ${c}. Alpha is 255.`, (c) => `Write a tile program that ${c}.`, (c) => `Make a tile that ${c}. Alpha is always 255.`];
 export const TEMPLATES = Object.keys(T);
 /** `per` variants of every template, always the same ones for the same `per` and `salt`. */
 export function variants(per = 14, salt = 1) {

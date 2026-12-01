@@ -30,7 +30,8 @@ for (const pair of pairs) {
 // Variants of the recipe notebook (variants-gen.mjs), when they were generated: write examples whose
 // answer starts with the idea as a comment. `seed` is the template, so the trainer can tell them apart.
 let made = 0;
-if (existsSync(new URL('./out/variants.jsonl', import.meta.url))) for (const line of readFileSync(new URL('./out/variants.jsonl', import.meta.url), 'utf8').trim().split('\n')) {
+// The composed pictures (compose.mjs → out/compose.jsonl) come the same way, as the template `compose`.
+for (const file of ['./out/variants.jsonl', './out/compose.jsonl']) if (existsSync(new URL(file, import.meta.url))) for (const line of readFileSync(new URL(file, import.meta.url), 'utf8').trim().split('\n')) {
 	const v = JSON.parse(line);
 	out.push({ id: v.id, seed: `v_${v.template}`, kind: 'write', variant: true, prompt: chatml(v.ask + TILE_NOTE, TILE_HEAD), answer: v.code.slice(TILE_HEAD.length) + END });
 	made++;

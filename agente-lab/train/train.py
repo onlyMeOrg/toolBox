@@ -31,6 +31,7 @@ parser.add_argument("--save-every", type=int, default=25, help="write a checkpoi
 parser.add_argument("--resume", action="store_true", help="continue from the checkpoint in --out, with the same options")
 parser.add_argument("--stop-at", type=int, default=0, help="stop after this step as Ctrl+C would (to try --resume)")
 parser.add_argument("--threads", type=int, default=0, help="CPU threads (0 = what torch chooses)")
+parser.add_argument("--compose", type=int, default=0, help="use only the first N composed pictures (data/compose.mjs); 0 = all")
 parser.add_argument("--write-copies", type=int, default=3, help="how many times a seed's write example is seen")
 parser.add_argument("--repairs", type=int, default=0, help="keep at most this many repair examples (0 = all that the sampling keeps)")
 args = parser.parse_args()
@@ -59,6 +60,9 @@ def copies(r):
     return 1
 
 train = [r for r in rows if r["seed"] not in held and not held_variant(r) for _ in range(copies(r))]
+if args.compose:
+    kept = {r["id"] for r in [r for r in train if r["seed"] == "v_compose"][:args.compose]}
+    train = [r for r in train if r["seed"] != "v_compose" or r["id"] in kept]
 if args.repairs:
     repairs = [r for r in train if r["kind"] == "repair"]
     random.shuffle(repairs)
@@ -105,7 +109,7 @@ sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 20) 
 adapter = lambda: {n: p.detach().cpu() for n, p in model.named_parameters() if p.requires_grad}
 
 log = {"base": BASE, "rank": args.rank, "lr": args.lr, "epochs": args.epochs, "trainable": trainable,
-       "examples": len(train), "variants": sum(1 for r in train if r.get("variant")), "repairs": sum(1 for r in train if r["kind"] == "repair"), "heldVariants": len(check_variants), "heldSeeds": sorted(held), "heldExamples": len(check), "device": args.device, "threads": torch.get_num_threads(), "steps": []}
+       "examples": len(train), "variants": sum(1 for r in train if r.get("variant")), "composed": sum(1 for r in train if r["seed"] == "v_compose"), "repairs": sum(1 for r in train if r["kind"] == "repair"), "heldVariants": len(check_variants), "heldSeeds": sorted(held), "heldExamples": len(check), "device": args.device, "threads": torch.get_num_threads(), "steps": []}
 step = 0
 running = None
 spent = 0.0  # seconds of training before this session

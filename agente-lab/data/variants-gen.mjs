@@ -1,4 +1,5 @@
 // Writes the proven variants of the recipe notebook, in headless Chromium with the site's compiler.
+//   node data/variants-gen.mjs --source compose [--n 1500]     the composed pictures (compose.mjs) → data/out/compose.jsonl
 //   node data/variants-gen.mjs [--per 14] [--salt 1] [--only template,template] [--out data/out/variants.jsonl]
 // Needs `npm run site` first. One JSON object per line: { id, template, ask, idea, code }.
 // Exit code 1 when a variant fails its own proof (a variant that draws a measured picture is only dropped).
@@ -10,8 +11,8 @@ import { startServer } from '../serve.mjs';
 const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
 const query = new URLSearchParams();
-for (const name of ['per', 'salt', 'only']) if (opt(name)) query.set(name, opt(name));
-const out = opt('out', 'data/out/variants.jsonl');
+for (const name of ['per', 'salt', 'only', 'source', 'n']) if (opt(name)) query.set(name, opt(name));
+const out = opt('out', opt('source') === 'compose' ? 'data/out/compose.jsonl' : 'data/out/variants.jsonl');
 
 const server = await startServer(+opt('port', '8767'));
 const browser = await loadPlaywright().chromium.launch();

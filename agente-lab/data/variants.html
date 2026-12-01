@@ -7,6 +7,7 @@
 import { TASKS } from '../tasks.mjs';
 import { TASKS2 } from '../tasks2.mjs';
 import { variants } from './variants.mjs';
+import { compositions } from './compose.mjs';
 const P = new URLSearchParams(location.search);
 const R = window.R = { rows: [], dropped: [] };
 const k = new Worker('/agente/build-worker.js', { type: 'module' });
@@ -35,7 +36,9 @@ R.toolchain = tc.tag;
 const TILES = [...TASKS, ...TASKS2].filter((t) => t.kind === 'tile');
 const only = P.get('only')?.split(',');
 const drop = (v, why) => { R.dropped.push({ id: v.id, why }); console.log('DROP', v.id, why); };
-for (const v of variants(+(P.get('per') ?? 14), +(P.get('salt') ?? 1))) {
+// source=compose&n=1500 proves the composed pictures (compose.mjs) instead.
+const LIST = P.get('source') === 'compose' ? compositions(+(P.get('n') ?? 1500), +(P.get('salt') ?? 1)) : variants(+(P.get('per') ?? 14), +(P.get('salt') ?? 1));
+for (const v of LIST) {
   if (only && !only.includes(v.template)) continue;
   const b = await compile(v.code);
   if (b.code !== 0) { drop(v, 'does not compile: ' + b.out.slice(0, 500)); continue; }
