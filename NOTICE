@@ -1,0 +1,25 @@
+toolBox
+Copyright 2026 outroPedro
+
+This product includes software and data developed by outroPedro
+(https://outropedro.com.br), licensed under the Apache License, Version 2.0
+(see LICENSE).
+
+Third-party work this repository builds on, and what its releases redistribute:
+
+- Releases named agente-<version> hold weights derived from
+  Qwen2.5-Coder-0.5B-Instruct, Copyright Alibaba Cloud, licensed under the
+  Apache License, Version 2.0. The weights were changed by fine-tuning (LoRA)
+  on the examples in agente-lab/data/out/ and stored in another GGUF
+  quantization. Each release carries a copy of the model's licence.
+  https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct
+
+- Releases named toolchain-<date>-<commit> hold a Rust compiler (rustc with
+  Cranelift), the wild linker and the Rust standard library, built for the
+  browser by the scripts of rust-playground-inbrowser, by Ryan Buckley
+  (Apache-2.0). Each release carries licenses.html with the notices of every
+  component.
+  https://github.com/ryancbuckley/rust-playground-inbrowser
+
+- agente-lab runs models with wllama (MIT), fetched at run time and not
+  redistributed here. https://github.com/ngxson/wllama

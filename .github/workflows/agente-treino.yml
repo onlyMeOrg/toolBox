@@ -80,6 +80,7 @@ jobs:
           mkdir out
           curl -sSfL -o "$RUNNER_TEMP/base.gguf" "https://huggingface.co/$GGUF_REPO/resolve/$GGUF_REVISION/$GGUF_FILE"
           echo "$GGUF_SHA256  $RUNNER_TEMP/base.gguf" | sha256sum -c -
+          cp NOTICE out/NOTICE.txt
           curl -sSfL -o out/LICENSE-Qwen2.5-Coder.txt "https://huggingface.co/$BASE_MODEL/resolve/$BASE_REVISION/LICENSE"
 
       - name: Escrever o GGUF
@@ -104,7 +105,7 @@ jobs:
         run: |
           gh release create "agente-$VERSION" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "Agente $VERSION (experimento)" \
-            --notes "Ajuste fino (LoRA) de $BASE_MODEL na revisão $BASE_REVISION, de Alibaba Cloud, licença Apache-2.0 (cópia em LICENSE-Qwen2.5-Coder.txt). O que mudou: os pesos, treinados com os exemplos de agente-lab/data/out/examples.jsonl deste commit (compose $COMPOSE, repairs $REPAIRS), e as matrizes gravadas em $TYPE. Ainda não medido nas tarefas do laboratório: não é uma versão para uso."
+            --notes "Ajuste fino (LoRA) de $BASE_MODEL na revisão $BASE_REVISION, de Alibaba Cloud, licença Apache-2.0 (cópia em LICENSE-Qwen2.5-Coder.txt; avisos em NOTICE.txt). Esta versão também é Apache-2.0. O que mudou: os pesos, treinados com os exemplos de agente-lab/data/out/examples.jsonl deste commit (compose $COMPOSE, repairs $REPAIRS), e as matrizes gravadas em $TYPE. Ainda não medido nas tarefas do laboratório: não é uma versão para uso."
           {
             echo "### Publicado em agente-$VERSION"
             echo '```'
