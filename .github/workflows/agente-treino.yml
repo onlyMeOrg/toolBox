@@ -1,6 +1,6 @@
 # Fine-tunes the agent's base model on CPU (LoRA by backpropagation over agente-lab/data/out/
 # examples.jsonl), writes the result as GGUF in 5 bits and publishes it as a pre-release. Run by
-# hand; the training takes about an hour on 4 cores with the default options (the v5 recipe).
+# hand; the training took 2 h 7 min on a GitHub runner with the default options (the v5 recipe).
 #
 # The GGUF is written by agente-lab/train/to_gguf.py (the `gguf` package only, no llama.cpp build):
 # the official 4-bit file of the base model gives the metadata and the tokenizer, every tensor comes

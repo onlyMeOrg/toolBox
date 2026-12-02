@@ -150,12 +150,13 @@ O que foi medido e o que não foi:
 
 ### Publicar os pesos (workflow `Treino do agente`)
 
-`.github/workflows/agente-treino.yml`, rodado à mão, treina num runner (cerca de uma hora com as
+`.github/workflows/agente-treino.yml`, rodado à mão, treina num runner (2 h 7 min na primeira execução, com as
 opções padrão, que são a receita do v5: sem imagens compostas, 250 consertos), grava o GGUF em 5 bits
 com o `to_gguf.py` e publica uma pré-release `agente-<versão>` com o arquivo, o adaptador, o log do
 treino, a licença do modelo de base e os sha256. O modelo de base e o arquivo de 4 bits que serve de
-molde são fixados por revisão. Ainda não rodado nesta forma: a primeira execução é o teste. O arquivo
-publicado precisa ser medido (`run.mjs`) antes de ser usado.
+molde são fixados por revisão. Primeira execução em 2026-12-02: a pré-release `agente-v8` (815 exemplos, perda nas
+sementes guardadas 0,2678 → 0,1701, a mesma do v6; arquivo de 490 MB). Um arquivo publicado precisa
+ser medido (`run.mjs`) antes de ser usado; o `agente-v8` ainda não foi.
 
 ## Dados de treino por mutação (`data/`)
 
