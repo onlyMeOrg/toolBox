@@ -19,8 +19,30 @@ que sobrar, e um teste escondido decide.
 
 Regra: nenhuma tarefa daqui entra em dado de treino.
 
-`npm run verify` prova que as 41 referências passam com o compilador de verdade. Se uma tarefa nova
-não passa com a própria referência, a tarefa está errada.
+`tasks2.mjs`, conjunto 2 (2026-11-24): 15 tiles a mais, medidos à parte dos 41. Nove pedem um conceito
+só (`needs: 'one'`) e seis pedem dois juntos (`needs: 'two'`, por exemplo uma bola que cai: distância
+mais a fórmula da queda). Alguns conferem o movimento em tempos próprios (`times`).
+
+`npm run verify` prova que todas as referências passam com o compilador de verdade (tarefas dos dois
+conjuntos, receitas e, com `--seeds`, os tiles-semente: 113 de 113). Se uma tarefa nova não passa com a
+própria referência, a tarefa está errada.
+
+## O caderno de receitas (`recipes.mjs`)
+
+31 programas pequenos, cada um demonstrando uma ideia dita em uma frase (distância a um ponto, mistura
+de duas cores, células, movimento pelo tempo, queda sob gravidade, oscilação, ângulo em torno de um
+centro, camadas com opacidade...): 24 de tile e 7 de função. `pick(pedido, tipo, k)` escolhe as `k`
+mais próximas do pedido por palavras em comum (peso por raridade da palavra), sem modelo. Com
+`--recipes K` elas entram no pedido antes da tarefa.
+
+Regras: uma receita nunca desenha uma figura da régua nem tem o nome de uma função medida. O
+`verify` roda cada receita contra a conferência de cada tile dos dois conjuntos e falha se alguma
+passar. Várias receitas são vizinhas de tarefas do conjunto 1 (disco e `circle`, células e `checker`),
+com outros números e cores: adaptar a ideia é o uso pretendido, e por isso existem as tarefas de dois
+conceitos.
+
+Primeira medição (modelo base, sem treino): as receitas no pedido não mudaram a nota. Números em
+`results/receitas/` e a leitura em `docs/agente-rust-wasm.md` do site.
 
 ## Como rodar
 
@@ -30,15 +52,17 @@ Precisa de Node 22 ou mais novo e do Playwright com o Chromium (instalado aqui o
 ```sh
 npm install        # o motor de inferência (wllama)
 npm run site       # baixa do site o worker de build, o núcleo WASI e o compilador (58 MB)
-npm run verify     # as 41 referências passam?
+npm run verify     # as referências passam?
 mkdir -p models && curl -L -o models/qwen2.5-coder-0.5b-instruct-q4_0.gguf \
   https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-0.5b-instruct-q4_0.gguf
 node run.mjs --model qwen2.5-coder-0.5b-instruct-q4_0.gguf
 ```
 
 Opções do `run.mjs`: `--calls N` (chamadas ao modelo por tarefa, padrão 3), `--only id,id`,
-`--few` (dois exemplos resolvidos de tarefas parecidas antes do pedido), `--shard i/n` (uma de n
-fatias do conjunto, para repartir a medição entre máquinas) e `--out arquivo.json`.
+`--few` (dois exemplos resolvidos de tarefas parecidas antes do pedido), `--recipes K` (K receitas
+do caderno antes do pedido), `--set 1|2|all` (qual conjunto; padrão 1), `--kind fn|tile`, `--seed N`,
+`--temp T`, `--shard i/n` (uma de n fatias do conjunto, para repartir a medição entre máquinas) e
+`--out arquivo.json`.
 
 `AGENTE_SITE=https://…` no `npm run site` aponta para outra publicação do site (uma prévia).
 `AGENTE_MODELS=pasta` diz onde estão os arquivos GGUF.
@@ -62,6 +86,76 @@ O worker de build e o núcleo WASI são os do site, baixados em produção; a ca
 [rust-playground-inbrowser](https://github.com/ryancbuckley/rust-playground-inbrowser) (Apache-2.0), e o
 compilador é o construído pela receita em [`../agente-toolchain/`](../agente-toolchain/). A
 inferência é o [wllama](https://github.com/ngxson/wllama) (MIT).
+
+## Treinar na sua máquina (`train/`)
+
+O treino é um ajuste pequeno (LoRA) do Qwen2.5-Coder-0.5B, feito só com CPU. Não precisa de Node,
+de navegador nem de placa de vídeo: os exemplos já estão no repositório (`data/out/examples.jsonl`).
+Precisa de Python 3.11 ou mais novo, uns 10 GB de memória livre e 4 GB de disco (o modelo de base,
+1 GB, é baixado do Hugging Face na primeira vez).
+
+macOS ou Linux:
+
+```sh
+cd agente-lab
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r train/requirements.txt
+python train/train.py --out runs/teste --limit 20          # ensaio de dois minutos
+python train/train.py --out runs/v5 --write-copies 1 --repairs 250
+python train/train.py --out runs/v5 --write-copies 1 --repairs 250 --resume   # se parou no meio
+```
+
+Windows 11 (PowerShell):
+
+```powershell
+cd agente-lab
+py -m venv .venv; .venv\Scripts\Activate.ps1
+pip install -r train\requirements.txt
+python train\train.py --out runs\teste --limit 20
+python train\train.py --out runs\v5 --write-copies 1 --repairs 250
+```
+
+O que sai em `runs/<nome>/`: `adapter/` (o ajuste, 34 MB), `merged/` (o modelo inteiro, 1,9 GB) e
+`log.json` (a perda passo a passo e nos exemplos guardados de fora, antes e depois).
+
+Para o modelo virar o arquivo que a página e a medição usam (GGUF, 4 bits):
+
+```sh
+python train/to_gguf.py --base models/qwen2.5-coder-0.5b-instruct-q4_0.gguf --merged runs/v5/merged --out models/v5-q4_0.gguf
+node run.mjs --model v5-q4_0.gguf --calls 1 --temp 0.3 --seed 1 --set all    # ver "Como rodar"
+```
+
+O que foi medido e o que não foi:
+
+- Medido: Linux, 4 núcleos, sem GPU: 4 a 6 segundos por passo, 50 minutos para 750 exemplos.
+- Medido (2026-11-28): macOS 26.5, Apple M5 com 16 GB, Python 3.12, CPU com 4 threads: 1,7 segundo
+  por passo, 22 minutos para os 746 passos do v5. O processo chegou a 7,4 GB residentes e 10 GB no
+  total (`/usr/bin/time -l`, "peak memory footprint").
+- **Não testado: Windows.** As bibliotecas existem e o código não usa nada específico de sistema, mas
+  nenhum treino rodou nele ainda. O primeiro ensaio (`--limit 20`) é o teste.
+- Num Mac da série M, use a CPU. Com `--device mps`, no mesmo M5 de 16 GB, o ensaio de 20 passos
+  deu a mesma perda da CPU (até a quarta casa) e nenhuma operação faltou, mas levou 41 minutos em vez
+  de 34 segundos (cerca de 128 segundos por passo): o processo chegou a 16,4 GB, a memória inteira
+  do aparelho. Num Mac com mais memória o resultado pode ser outro; ainda não medido. Se alguma
+  operação faltar, `PYTORCH_ENABLE_MPS_FALLBACK=1` antes do comando faz essa parte voltar para a CPU.
+- **O treino continua de onde parou.** A cada 25 passos (`--save-every`) ele grava
+  `runs/<nome>/checkpoint.pt` (uns 100 MB, apagado ao terminar), e também ao receber Ctrl+C. O mesmo
+  comando com `--resume` no fim continua dali; se as opções ou os exemplos mudaram, ele recusa em vez
+  de misturar. Conferido em CPU: parar no passo 3 e continuar até o 6 deu exatamente os mesmos pesos
+  que rodar os 6 direto (diferença 0). Se a máquina desligar sem aviso, perdem-se no máximo os
+  passos desde a última gravação. Com `--device mps` a continuação funciona, mas a igualdade exata
+  não foi conferida.
+- Aparelhos diferentes dão pesos um pouco diferentes (a ordem das contas em ponto flutuante muda).
+  Para comparar dois modelos, o que vale é a medição com três sementes, não a perda.
+
+### Publicar os pesos (workflow `Treino do agente`)
+
+`.github/workflows/agente-treino.yml`, rodado à mão, treina num runner (cerca de uma hora com as
+opções padrão, que são a receita do v5: sem imagens compostas, 250 consertos), grava o GGUF em 5 bits
+com o `to_gguf.py` e publica uma pré-release `agente-<versão>` com o arquivo, o adaptador, o log do
+treino, a licença do modelo de base e os sha256. O modelo de base e o arquivo de 4 bits que serve de
+molde são fixados por revisão. Ainda não rodado nesta forma: a primeira execução é o teste. O arquivo
+publicado precisa ser medido (`run.mjs`) antes de ser usado.
 
 ## Dados de treino por mutação (`data/`)
 
@@ -88,6 +182,251 @@ outros.
 Resultado de 2026-11-11 (`data/out/pairs.jsonl`, resumo em `pairs.summary.json`): 526 pares em 3 min
 50 s, 423 de compilação e 103 de teste. Dos 423, a correção sugerida pelo compilador refaz o original
 em 258 (61 %).
+
+### Variações das receitas (`data/variants.mjs`)
+
+`node data/variants-gen.mjs --per 14` transforma o caderno de receitas em exemplos de escrita de
+tiles. São 27 moldes (um por ideia: disco, anel, mistura de cores, células, faixas, movimento, queda,
+balanço, ângulo, ruído, camadas...), e cada molde escreve programas com outros números, cores,
+posições e jeitos de pedir. A resposta começa com a ideia em uma frase, como comentário.
+
+A prova de cada variação: o compilador de verdade constrói o programa, ele roda em dois tamanhos de
+canvas (64×48 e 80×40) e em cada um dos seus tempos, e a imagem inteira é comparada, pixel a pixel,
+com uma referência calculada em JavaScript pelo mesmo molde. Uma variação que passe na conferência de
+algum tile da régua é descartada. Resultado de 2026-11-28: 370 de 378 ficam (`data/out/variants.jsonl`),
+nenhuma falhou na própria prova, oito descartadas por passarem numa conferência da régua (quase
+todas na do `solid`, que olha poucos pontos).
+
+Seis moldes juntam duas ideias (acrescentados em 2026-11-28, depois do v5, que acertou só um dos seis
+tiles de dois conceitos do conjunto 2): duas formas, padrão só dentro de uma forma, forma opaca sobre
+gradiente, forma cuja cor muda com o tempo, quadrado que desliza, coluna que se move na frente de
+listras. Com eles são 33 moldes e 449 variações de 462 (nenhuma falhou na própria prova, 13
+descartadas por passarem numa conferência da régua). Nenhum é um par que o conjunto 2 pede (dois
+discos, disco que se move, cai ou balança, disco translúcido sobre gradiente, linha tracejada).
+Ainda não usados em treino.
+
+Fica de fora de propósito: um disco que se move. O conjunto 2 pede movimento e forma juntos, e essa
+combinação deve continuar nunca vista no treino.
+
+### Imagens compostas (`data/compose.mjs`)
+
+O v6 (os seis moldes de duas ideias) não acertou nenhum tile de dois conceitos do conjunto 2. Nas
+respostas dá para ver o motivo: o modelo usa o esqueleto de um molde e não lê o que o pedido tem de
+diferente (no `blend`, escreveu o molde "forma sobre fundo" certo e pintou o disco opaco, quando o
+pedido era meia opacidade). Mais moldes dão mais esqueletos para copiar.
+
+`node data/variants-gen.mjs --source compose --n 1500` monta cada programa de peças sorteadas: um
+fundo (cor, gradiente, listras ou nível pelo tempo) e uma ou duas formas de trás para a frente
+(disco, anel, retângulo, barra), cada uma com lugar (fixo, desliza, vai e volta, cai, balança),
+preenchimento (cor, gradiente, listras, nível pelo tempo, tracejado) e opacidade. Quase nenhum
+pedido repete o programa de outro. A prova é a mesma das variações. Resultado de 2026-12-01: 1461 de
+1500 ficam (`data/out/compose.jsonl`), nenhuma falhou na própria prova, 39 descartadas por passarem
+numa conferência da régua (`solid`, `clock`, `gradient`).
+
+Nunca sorteados, para o conjunto 2 continuar pedindo combinações não vistas: dois discos, disco que
+se move, disco que não é opaco, barra que vai e volta, barra tracejada. (O molde `bounce`, anterior,
+já tem uma linha que vai e volta.)
+
+No treino entram como o molde `compose` (uma em sete fica de fora); `--compose N` usa só as N
+primeiras. As mais longas passam de 1100 tokens (48 delas; a maior tem 1254): use `--max-tokens 1300`,
+senão o começo do pedido é cortado. Ainda não usadas em treino.
+
+`data/examples.mjs` junta as variações aos outros exemplos; no `train.py`, uma em cada sete de cada
+molde fica fora do treino, para acompanhar a perda (`--write-copies` e `--repairs` regulam o resto
+da mistura).
+
+### O treino v5 e o custo dos 4 bits (2026-11-28)
+
+O v5 é o primeiro treino com as variações das receitas: 746 exemplos (318 variações, 178 escritas,
+250 consertos), o mesmo adaptador de posto 16 sobre o Qwen2.5-Coder-0.5B. A perda nos exemplos
+guardados caiu de 0,268 para 0,170 nas sementes (o v4 chegou a 0,188) e de 0,99 para 0,04 nas
+variações. Medição com três sementes, primeira resposta só (`--calls 1 --temp 0.3`), nos dois
+conjuntos:
+
+| | Funções (de 32) | Tiles do conjunto 1 (de 9) | Tiles do conjunto 2 (de 15) | Total (de 56) |
+|---|---|---|---|---|
+| base, 4 bits | 10, 8, 14 | 2, 1, 0 | 0, 0, 0 | 12, 9, 14 |
+| base, 8 bits | 11, 7, 11 | 1, 1, 2 | 1, 0, 0 | 13, 8, 13 |
+| v5, 4 bits | 14, 14, 14 | 1, 2, 1 | 3, 2, 3 | 18, 18, 18 |
+| v5, 8 bits | 11, 13, 15 | 5, 8, 5 | 5, 7, 6 | 21, 28, 26 |
+
+- **O treino ensinou a desenhar.** Em 8 bits, `solid`, `halves`, `border` e `clock` passam nas três
+  sementes; no conjunto 2, nunca visto no treino, passam nas três `disc_corner`, `ring`, `hgrad2` e
+  `sine_bands`. As funções ficam na faixa do modelo base, sem a piora do v1.
+- **Os 4 bits escondiam o ganho.** O arquivo de 4 bits do laboratório é um arredondamento simples
+  (`to_gguf.py`, sem calibração). Com ele, em 8 a 11 dos 24 tiles o v5 escreve o programa e continua
+  contando (`pixels[i + 4]`, `i + 5`...), e o programa estoura a memória ao rodar. Com os pesos em
+  precisão cheia e com o arquivo de 8 bits o defeito não aparece.
+- **Os 8 bits sozinhos não ajudam o modelo base**: 13, 8, 13 contra 12, 9, 14.
+- **Custo.** O arquivo de 8 bits tem 676 MB contra 429 MB. A velocidade medida foi parecida (5,5 a
+  6,5 tokens por segundo nas duas larguras).
+- **Ressalvas.** Os treinos v1 a v4 foram todos medidos em 4 bits: parte do que se concluiu deles
+  pode ser efeito do arredondamento, e isso ainda não foi conferido. O ruído entre sementes é grande
+  (21 a 28). Dos seis tiles do conjunto 2 que juntam dois conceitos, só `mover` passou, uma vez.
+  Ainda não medido: 6 bits e um arredondamento calibrado (5 bits: ver abaixo).
+
+Resultados em `results/v5/` e `results/base-q8/`. Para escrever outro tamanho a partir de um
+adaptador, sem a pasta de 1,9 GB: `python train/to_gguf.py --base <gguf de base> --merged
+Qwen/Qwen2.5-Coder-0.5B-Instruct --adapter runs/v5/adapter --type Q8_0 --out models/v5-q8_0.gguf`.
+
+**5 bits e o laço com conserto (Mac M5, 2026-11-28).** O mesmo v5, treinado de novo num Mac (perda
+igual à da nuvem até a quarta casa, `results/2026-11-28-treino-v5-mac-log.json`), escrito em Q5_0
+(490 MB) e Q8_0 (676 MB). Q6_K não foi escrito: o pacote `gguf` só grava Q6_K em linhas múltiplas de
+256, e as deste modelo têm 896. Primeira resposta só (`--calls 1`), Q5_0: 19, 24, 21 de 56, com
+tiles 10, 11, 8 de 24 (Q4_0: 4, 4, 4; Q8_0: 10, 15, 11). Os 5 bits guardam quase todo o ganho nos
+tiles.
+
+O laço inteiro (`--calls 3 --temp 0.3`, sementes 1 a 3, 56 tarefas): o modelo escreve, as correções
+do compilador entram, e o modelo tem mais duas chances com o erro na mão. Cada célula é "primeira
+resposta → no fim do laço":
+
+| | Funções (de 32) | Tiles do conjunto 1 (de 9) | Tiles do conjunto 2 (de 15) | Total (de 56) |
+|---|---|---|---|---|
+| base, 8 bits | 12→13, 8→10, 9→10 | 2→2, 1→1, 2→2 | 0→0, 0→0, 0→0 | 14→15, 9→11, 11→12 |
+| v5, 5 bits | 14→14, 13→13, 9→9 | 6→6, 6→6, 5→5 | 5→5, 5→5, 4→4 | 25→25, 24→24, 18→18 |
+| v5, 8 bits | 11→11, 14→14, 9→10 | 4→4, 6→6, 6→6 | 6→6, 6→6, 4→4 | 21→21, 26→26, 19→20 |
+
+- **O conserto pelo modelo quase não salva nada.** Em 9 rodadas, 5 tarefas passaram só depois de um
+  conserto: 4 no modelo base, 1 no v5 em 8 bits (`leap_year`) e nenhuma no v5 em 5 bits. "Primeira resposta"
+  conta as correções do próprio compilador, que entram sem o modelo.
+- **O v5 devolve o mesmo arquivo.** Dos consertos pedidos ao v5, 79 % (159 de 202, 5 bits) e 87 %
+  (176 de 203, 8 bits) devolvem o código idêntico ao que recebeu; no modelo base, 62 % (166 de 266).
+  O treino com 250 consertos não ensinou a consertar neste laço; ensinou, se tanto, a repetir.
+  Nenhum resultado antigo (`--calls 3` em `results/`) teve tarefa salva por conserto.
+- **Consertos que pioraram um programa que compilava** (o anterior compilava, o novo não): 0 nos
+  dois v5, 2 no modelo base (de 138 tentativas sobre programas que compilavam).
+- **Como terminam as que falham** (última tentativa, somando as três sementes):
+
+| | Não compila | Estoura ao rodar (tile) | Desenha errado | Teste falha (função) |
+|---|---|---|---|---|
+| base, 8 bits (130 falhas) | 63 | 3 | 46 | 18 |
+| v5, 5 bits (101 falhas) | 28 | 0 | 31 | 42 |
+| v5, 8 bits (101 falhas) | 38 | 1 | 26 | 36 |
+
+  Numa função, um pânico ao rodar aparece como teste que falha: o laço não separa os dois.
+- **Ressalvas.** A primeira resposta de `--calls 3` não é a mesma de `--calls 1` com a mesma semente
+  (Q5_0, semente 1: 25 contra 19), porque os consertos de uma tarefa gastam sorteios e mudam as
+  seguintes; compare a primeira resposta e o fim dentro da mesma rodada. Velocidade no Mac (wllama
+  em Chromium, CPU): Q5_0 8 a 10 tokens por segundo, Q8_0 18 a 26, base Q8_0 18,5; não comparável
+  com os números da nuvem.
+
+**Pedir de novo quando o conserto volta idêntico (`--retry 2`, 2026-11-30).** Se o conserto devolve o
+mesmo arquivo que recebeu, o laço pede outra vez, até duas, com temperatura 0,9 e depois 1,2; as
+respostas descartadas não contam como tentativa. Mesmo laço, mesmas sementes:
+
+| | Total, sem → com retry (por semente) | Salvas por conserto | Conserto ainda idêntico | Pioraram (compilava → não) | Segundos por tarefa |
+|---|---|---|---|---|---|
+| v5, 5 bits | 25, 24, 18 → 24, 22, 23 (67 → 69) | 0 → 3 | 159 de 202 → 112 de 202 | 0 → 5 de 135 | 30 a 34 → 46 a 63 |
+| v5, 8 bits | 21, 26, 20 → 25, 26, 25 (67 → 76) | 1 → 5 | 176 de 203 → 125 de 192 | 0 → 3 de 126 | 14 a 16 → 23 a 25 |
+
+- O retry tira o laço da cópia em parte: cerca de 100 pedidos extras por rodada, e ainda 55 % (5
+  bits) e 65 % (8 bits) dos consertos voltam idênticos mesmo a 1,2.
+- O ganho que vem do conserto é pequeno: 3 e 5 tarefas em três sementes. O resto da diferença no
+  total (8 bits, +9) está na primeira resposta (66 → 71), que o retry não toca: os pedidos extras
+  gastam sorteios e mudam as tarefas seguintes. Isso é ruído de semente, não efeito do retry.
+- Temperatura alta tem custo: pela primeira vez um conserto do v5 quebrou programa que compilava (8 casos).
+- Não medido: retry no modelo base, e retry sem subir a temperatura.
+
+**v6: os moldes de dois conceitos (Mac M5, 2026-11-30).** Mesmo treino do v5
+(`--write-copies 1 --repairs 250`, CPU), só com os dados novos: seis moldes que juntam duas ideias.
+Entraram 815 exemplos (v5: 746): 178 escritas das sementes (igual), 387 variações (v5: 318; as 69 a
+mais são dos seis moldes novos, 11 ou 12 de cada) e 250 consertos (igual). Log em
+`results/2026-11-30-treino-v6-mac-log.json`.
+
+| Perda guardada, antes → depois | v5 | v6 |
+|---|---|---|
+| Sementes guardadas (48 exemplos, as mesmas 18 sementes) | 0,2678 → 0,1697 | 0,2678 → 0,1703 |
+| Variações guardadas | 0,9919 → 0,0420 (52) | 0,9808 → 0,0302 (62, 10 delas dos moldes novos) |
+
+As variações guardadas não são o mesmo conjunto nos dois, então os números não se comparam direto.
+
+Primeira resposta (`--calls 1 --temp 0.3 --set all`), ambos em Q5_0; tiles do conjunto 2 separados
+pelo campo `needs` de `tasks2.mjs` (9 `one`, 6 `two`: two_discs, bouncer, fall, swing, blend, dashed):
+
+| Semente | Funções (de 32) | Tiles conj. 1 (de 9) | Conj. 2 `one` (de 9) | Conj. 2 `two` (de 6) | Total (de 56) |
+|---|---|---|---|---|---|
+| 1 | 9 → 10 | 5 → 7 | 5 → 6 | 0 → 0 | 19 → 23 |
+| 2 | 13 → 10 | 6 → 4 | 5 → 7 | 0 → 0 | 24 → 21 |
+| 3 | 13 → 13 | 5 → 6 | 3 → 4 | 0 → 0 | 21 → 23 |
+
+(v5 → v6.) Nenhum tile `two` passou, nem no v5 nem no v6. Somando as três sementes, o v6 tem 67 contra 64 do v5,
+e a diferença por semente (−3 a +4) não passa do ruído entre sementes (cerca de 5 tarefas). Os
+moldes de dois conceitos não mudaram o resultado que se pode medir aqui. Nos `two`, a última
+tentativa desenha errado na maioria; no v6, two_discs estoura ao rodar em duas sementes.
+Não medido: v6 em 8 bits e v6 com o laço de conserto (`--calls 3`).
+
+**v7: 1000 imagens compostas (Mac M5, 2026-12-01).** Mesmo treino do v6, mais as imagens
+compostas (`--compose 1000 --max-tokens 1300`). Entraram 1815 exemplos: 1000 compostas, 387
+variações dos moldes (as mesmas do v6), 178 escritas das sementes e 250 consertos. Treino em 6787 s
+(1 h 53 min; o v6 levou 1722 s). Log em `results/2026-12-01-treino-v7-mac-log.json`.
+
+| Perda guardada, antes → depois | v5 | v6 | v7 |
+|---|---|---|---|
+| Sementes guardadas (48 exemplos) | 0,2678 → 0,1697 | 0,2678 → 0,1703 | 0,2678 → 0,1695 |
+| Variações guardadas, como no log | 0,9919 → 0,0420 (52) | 0,9808 → 0,0302 (62) | 0,9277 → 0,0066 (271) |
+| Só as variações dos moldes (as mesmas 62 do v6) | | 0,9808 → 0,0302 | 0,9808 → 0,0281 |
+| Só as compostas (209) | | | 0,9120 → 0,0002 |
+
+A perda das compostas guardadas vai a quase zero: depois de 1000 delas o modelo prevê as outras
+quase sem erro. Isso diz que aprendeu o gerador, não que generaliza para combinações novas.
+
+Primeira resposta, Q5_0 (`--calls 1 --temp 0.3 --set all`), v5 / v6 / v7:
+
+| Semente | Funções (de 32) | Tiles conj. 1 (de 9) | Conj. 2 `one` (de 9) | Conj. 2 `two` (de 6) | Total (de 56) |
+|---|---|---|---|---|---|
+| 1 | 9 / 10 / 11 | 5 / 7 / 6 | 5 / 6 / 5 | 0 / 0 / 0 | 19 / 23 / 22 |
+| 2 | 13 / 10 / 12 | 6 / 4 / 6 | 5 / 7 / 6 | 0 / 0 / 1 (two_discs) | 24 / 21 / 25 |
+| 3 | 13 / 13 / 12 | 5 / 6 / 5 | 3 / 4 / 6 | 0 / 0 / 0 | 21 / 23 / 23 |
+
+Somando as três sementes: 64, 67, 70. As diferenças por semente cabem no ruído entre sementes
+(cerca de 5 tarefas). O único tile `two` que passou foi o `two_discs` do v7, uma vez em três.
+
+Os seis tiles `two` do v7 na semente 1 falharam:
+
+- `two_discs`: o segundo disco repete o teste do primeiro (`d2 <= 64`) sem centro novo, então só o azul aparece.
+- `bouncer`: calcula a posição, mas sombreia `y` e acende o quadro todo quando a posição é 0, em vez de comparar com a linha do pixel.
+- `fall` (não compila): `width / 2.0` com `usize`, e testa um quadrado `|x|, |y| <= place`, não um disco de raio 3.
+- `swing` (não compila): troca os eixos (centro tirado de `height`), mistura `usize` com `f32` e desenha um quadrado.
+- `blend`: inverte o teste (vermelho fora do disco) e não faz média com o fundo. O fundo nem é cinza.
+- `dashed`: ignora a linha `height / 2` e o `x / 4`, e pinta faixas pela tela inteira, brancas e vermelhas.
+
+As respostas copiam o esqueleto e o comentário do molde mais próximo e erram o que o pedido muda:
+o segundo centro, o eixo, a opacidade, a linha.
+
+Não medido: v7 em 8 bits, v7 no laço de conserto (`--calls 3`) e quantas compostas bastam (só 1000 foi treinado).
+
+**Qwen2.5-Coder-1.5B sem treino nos dois conjuntos (Mac M5, 2026-12-01).** O mesmo arquivo da
+medição anterior (só conjunto 1, `results/bases/coder15b-s1/-s2`): `qwen2.5-coder-1.5b-instruct-q4_0.gguf`
+do repositório oficial Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF (licença Apache 2.0), salvo como
+`models/coder15b-q4_0.gguf`. Tamanho: 1 066 227 264 bytes. sha256: `aa8353e0d0fca3a0041828701e90db7635197400f040676d11d7798665fa316e`
+(confere com o do Hugging Face, commit do repositório `f86cb2c`).
+
+Primeira resposta (`--calls 1 --temp 0.3 --set all`), 1.5B em Q4_0 / v7 (0.5B treinado) em Q5_0:
+
+| Semente | Funções (de 32) | Tiles conj. 1 (de 9) | Conj. 2 `one` (de 9) | Conj. 2 `two` (de 6) | Total (de 56) | Tokens/s | s/tarefa |
+|---|---|---|---|---|---|---|---|
+| 1 | 13 / 11 | 3 / 6 | 1 / 5 | 0 / 0 | 17 / 22 | 2,9 / 8,8 | 62,9 / 13,9 |
+| 2 | 15 / 12 | 3 / 6 | 1 / 6 | 0 / 1 (two_discs) | 19 / 25 | 3,1 / 9,0 | 50,5 / 14,2 |
+| 3 | 18 / 12 | 3 / 5 | 1 / 6 | 0 / 0 | 22 / 23 | 3,6 / 8,7 | 53,8 / 13,8 |
+
+- **Funções:** o 1.5B vai melhor, 46 contra 35 nas três sementes. No conjunto 1 repete o que se
+  mediu antes (13 e 15 funções, 3 tiles).
+- **Tiles:** o 1.5B faz 12 de 72, o v7 faz 35 de 72. O 1.5B não acerta nenhum `two`.
+- **Velocidade:** o 1.5B é cerca de 3 vezes mais lento por token e 4 vezes por tarefa.
+
+Os seis tiles `two` do 1.5B na semente 1 falharam:
+
+- `two_discs`: não usa raio, só pinta os pixels dos dois centros e desenha uma cruz vermelha.
+- `bouncer`: pinta tudo de branco e marca a linha só no canal alfa (alfa 0), em vez de linha branca em fundo preto.
+- `fall` (não compila): `width / 2.0` com `usize`. O disco estaria certo, mas o fundo sai com alfa 0.
+- `swing` (não compila): mistura `usize` com `f32`, e o centro segue a linha (`y_pos = y`) em vez de `height / 2`.
+- `blend` (estoura ao rodar): `255 + level` transborda o `u8`, e não há disco: tira a média na tela inteira.
+- `dashed`: tracejado em todas as linhas, não só em `height / 2`, e o "preto" é branco com alfa 0.
+
+O erro que o v7 não comete é o contrato do tile: o 1.5B usa o alfa como cor e esquece o fundo.
+Não medido: o 1.5B em 8 bits, no laço de conserto (`--calls 3`) e treinado.
+
+Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*`, `results/v7-mac/q5_0-s*`, `results/bases/coder15b-all-s*` e `results/base-q8/base-q8-c3-s*`.
 
 Limites conhecidos:
 

@@ -1,0 +1,166 @@
+{
+	"toolchain": "toolchain-2026-10-19-f529863",
+	"variants": 1461,
+	"byTemplate": {
+		"compose": 1461
+	},
+	"droppedAsMeasured": [
+		{
+			"id": "v_compose:0",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:50",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_compose:51",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_compose:93",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_compose:100",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_compose:212",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:257",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_compose:305",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_compose:391",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:434",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:440",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_compose:503",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_compose:525",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_compose:585",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_compose:629",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:641",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:644",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:703",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_compose:717",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_compose:810",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:866",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:904",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_compose:943",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_compose:956",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:983",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_compose:984",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:1006",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_compose:1015",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_compose:1025",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:1047",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:1198",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:1232",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:1326",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_compose:1386",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_compose:1394",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_compose:1444",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_compose:1476",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:1482",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_compose:1496",
+			"why": "draws a picture of the measuring set: gradient"
+		}
+	],
+	"failed": []
+}
