@@ -23,3 +23,9 @@ Third-party work this repository builds on, and what its releases redistribute:
 
 - agente-lab runs models with wllama (MIT), fetched at run time and not
   redistributed here. https://github.com/ngxson/wllama
+
+- agente-lab/data/imported.mjs, and the training examples made from it in
+  agente-lab/data/out/, hold programs from exercism/rust (MIT, Copyright
+  2021 Exercism) and TheAlgorithms/Rust (MIT, Copyright 2019 The Algorithms).
+  They stay under the MIT licence; sources, commits and the licence text are
+  in agente-lab/NOTICE.md.

@@ -11,4 +11,5 @@ próprio README.
 ## Licença
 
 Apache-2.0 ([`LICENSE`](LICENSE)): código, dados de treino e os pesos publicados nas releases. O que vem
-de terceiros e o que cada release redistribui está em [`NOTICE`](NOTICE).
+de terceiros e o que cada release redistribui está em [`NOTICE`](NOTICE); os programas importados do
+Exercism e do TheAlgorithms nos dados de treino continuam sob MIT ([`agente-lab/NOTICE.md`](agente-lab/NOTICE.md)).
