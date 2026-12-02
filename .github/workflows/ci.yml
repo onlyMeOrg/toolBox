@@ -1,0 +1,56 @@
+# Fast checks on every pull request. `Resultado` is the check the ruleset of `main` requires:
+# add any new job to its `needs`, don't rename it.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Sintaxe e geradores
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: JavaScript
+        run: |
+          node --version
+          for f in $(git ls-files '*.mjs'); do node --check "$f"; done
+      - name: Python
+        run: python3 -m py_compile $(git ls-files '*.py')
+      - name: Workflows
+        run: python3 -c "import glob, yaml; [yaml.safe_load(open(f)) for f in glob.glob('.github/workflows/*.yml')]"
+      - name: Os geradores de dados escrevem os mesmos programas
+        working-directory: agente-lab
+        run: |
+          cat > "$RUNNER_TEMP/check.mjs" <<'JS'
+          import { readFileSync } from 'node:fs';
+          const { variants } = await import(`${process.cwd()}/data/variants.mjs`);
+          const { compositions } = await import(`${process.cwd()}/data/compose.mjs`);
+          const made = new Map([...variants(14), ...compositions(1500)].map((v) => [v.id, v.code]));
+          let n = 0;
+          for (const file of ['data/out/variants.jsonl', 'data/out/compose.jsonl']) for (const line of readFileSync(file, 'utf8').trim().split('\n')) {
+            const row = JSON.parse(line);
+            if (made.get(row.id) !== row.code) { console.error(`${file}: ${row.id} is not what the generator writes now`); process.exit(1); }
+            n++;
+          }
+          console.log(`${n} proven programs match their generators`);
+          JS
+          node "$RUNNER_TEMP/check.mjs"
+
+  resultado:
+    name: Resultado
+    if: always()
+    needs: [verificar]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Todos os jobs passaram
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for r in $RESULTS; do [ "$r" = success ] || { echo "::error::um job terminou em $r"; exit 1; }; done
