@@ -13,6 +13,7 @@ gives a model that writes garbage. For the same reason, a fine-tuned file is to 
 base model written by this same script (the second command), not with the official file.
 """
 import argparse
+import os
 
 import torch
 from gguf import GGMLQuantizationType, GGUFReader, GGUFValueType, GGUFWriter, quants
@@ -33,7 +34,7 @@ parser.add_argument("--type", help="store the matrices the base file has in Q4_0
 args = parser.parse_args()
 
 reader = GGUFReader(args.base)
-model = AutoModelForCausalLM.from_pretrained(args.merged, dtype=torch.float32)
+model = AutoModelForCausalLM.from_pretrained(args.merged, revision=os.environ.get("BASE_REVISION") or None, dtype=torch.float32)
 if args.adapter:
     from peft import PeftModel
     model = PeftModel.from_pretrained(model, args.adapter).merge_and_unload()

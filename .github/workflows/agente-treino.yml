@@ -1,108 +1,114 @@
 # Fine-tunes the agent's base model on CPU (LoRA by backpropagation over agente-lab/data/out/
-# examples.jsonl), converts the result to GGUF with llama.cpp at a pinned commit and publishes the
-# files as a pre-release. Run by hand; the training takes about an hour on 4 cores.
+# examples.jsonl), writes the result as GGUF in 5 bits and publishes it as a pre-release. Run by
+# hand; the training takes about an hour on 4 cores with the default options (the v5 recipe).
 #
-# The conversion is llama.cpp's own (convert_hf_to_gguf.py, then llama-quantize), in its own Python
-# environment because it pins other versions of torch and transformers than the training uses. The
-# base model goes through the same conversion, so the two files can be compared fairly: the official
-# GGUF of this model is made from AWQ weights and is not the same starting point.
+# The GGUF is written by agente-lab/train/to_gguf.py (the `gguf` package only, no llama.cpp build):
+# the official 4-bit file of the base model gives the metadata and the tokenizer, every tensor comes
+# from the trained model, and the matrices are stored in Q5_0. That is the format the lab measured
+# (agente-lab/README.md): plain 4-bit rounding loses most of what the training teaches about tiles.
 #
-# Measuring the files on the 41 tasks is a separate step (agente-lab/run.mjs).
+# Measuring the file on the 56 tasks is a separate step (agente-lab/run.mjs).
 name: Treino do agente
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Name of this version (goes into the tag and the file names), e.g. v1
+        description: Name of this version (goes into the tag and the file names), e.g. v8
         required: true
-      epochs:
-        description: Passes over the examples
-        default: '1'
-      rank:
-        description: LoRA rank
-        default: '16'
+      compose:
+        description: Composed pictures in the training (-1 none, 0 all, N the first N)
+        default: '-1'
+      repairs:
+        description: Repair examples in the training
+        default: '250'
+      type:
+        description: How the matrices are stored (Q5_0, Q8_0)
+        default: Q5_0
 
 permissions:
   contents: write
 
 env:
+  # Both Apache-2.0; revisions pinned, the 4-bit file checked by its sha256.
   BASE_MODEL: Qwen/Qwen2.5-Coder-0.5B-Instruct
-  LLAMA_REPO: https://github.com/ggml-org/llama.cpp
-  LLAMA_COMMIT: cb44fdb1892eebca072e0949875a60c11245a8bb
+  BASE_REVISION: ea3f2471cf1b1f0db85067f1ef93848e38e88c25
+  GGUF_REPO: Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF
+  GGUF_REVISION: ebb2015119c907b064c512bf053e945850b5875f
+  GGUF_FILE: qwen2.5-coder-0.5b-instruct-q4_0.gguf
+  GGUF_SHA256: 9739055e046d62a937e5b7879012209ef40ebea8a1569a96028de491f3f091d5
 
 jobs:
   treino:
     name: Treinar, converter e publicar
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Conferir que a versão ainda não existe
+      - name: Conferir as opções e que a versão ainda não existe
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: agente-${{ inputs.version }}
+          VERSION: ${{ inputs.version }}
+          COMPOSE: ${{ inputs.compose }}
+          REPAIRS: ${{ inputs.repairs }}
+          TYPE: ${{ inputs.type }}
         run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "::error::a release $TAG já existe; escolha outro nome de versão"; exit 1
+          [[ "$VERSION" =~ ^[a-z0-9][a-z0-9.-]{0,30}$ ]] || { echo "::error::nome de versão inválido"; exit 1; }
+          [[ "$COMPOSE" =~ ^-?[0-9]+$ && "$REPAIRS" =~ ^[0-9]+$ ]] || { echo "::error::compose e repairs são números"; exit 1; }
+          [[ "$TYPE" == Q5_0 || "$TYPE" == Q8_0 ]] || { echo "::error::type é Q5_0 ou Q8_0"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/agente-$VERSION" > /dev/null 2>&1; then
+            echo "::error::a release agente-$VERSION já existe; escolha outro nome de versão"; exit 1
           fi
 
       - name: Ambiente do treino
         run: |
           python3 -m venv ~/treino
-          ~/treino/bin/pip install -q --extra-index-url https://download.pytorch.org/whl/cpu \
-            torch==2.15.0 transformers==5.22.2 peft==0.21.2 safetensors==0.8.0
+          ~/treino/bin/pip install -q --extra-index-url https://download.pytorch.org/whl/cpu -r agente-lab/train/requirements.txt
 
       - name: Treinar
         working-directory: agente-lab
-        run: |
-          ~/treino/bin/python train/train.py --out "$RUNNER_TEMP/run" --epochs "${{ inputs.epochs }}" --rank "${{ inputs.rank }}"
-          rm -rf "$RUNNER_TEMP/run/adapter"
-
-      - name: Baixar o modelo de base como veio
-        run: |
-          ~/treino/bin/python - <<'EOF'
-          import os
-          from huggingface_hub import snapshot_download
-          snapshot_download(os.environ["BASE_MODEL"], local_dir=os.environ["RUNNER_TEMP"] + "/base", allow_patterns=["*.json", "*.safetensors", "*.txt"])
-          EOF
-
-      - name: llama.cpp na versão fixada
-        run: |
-          git init -q llama && git -C llama fetch -q --depth 1 "$LLAMA_REPO" "$LLAMA_COMMIT" && git -C llama checkout -q FETCH_HEAD
-          cmake -S llama -B llama/build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF > /dev/null
-          cmake --build llama/build --target llama-quantize -j "$(nproc)" > /dev/null
-          python3 -m venv ~/conversao
-          ~/conversao/bin/pip install -q -r llama/requirements/requirements-convert_hf_to_gguf.txt
-
-      - name: Converter e comprimir
         env:
-          VERSION: ${{ inputs.version }}
+          COMPOSE: ${{ inputs.compose }}
+          REPAIRS: ${{ inputs.repairs }}
+        run: |
+          ~/treino/bin/python train/train.py --out "$RUNNER_TEMP/run" --write-copies 1 --repairs "$REPAIRS" --compose "$COMPOSE" --max-tokens 1300
+          rm -rf "$RUNNER_TEMP/run/merged"
+
+      - name: Baixar o arquivo de base e a licença
         run: |
           mkdir out
-          for pair in "base:$RUNNER_TEMP/base" "$VERSION:$RUNNER_TEMP/run/merged"; do
-            name="${pair%%:*}"; folder="${pair#*:}"
-            ~/conversao/bin/python llama/convert_hf_to_gguf.py "$folder" --outtype f32 --outfile "$RUNNER_TEMP/$name-f32.gguf"
-            llama/build/bin/llama-quantize "$RUNNER_TEMP/$name-f32.gguf" "out/agente-$name-q4_0.gguf" Q4_0
-            llama/build/bin/llama-quantize "$RUNNER_TEMP/$name-f32.gguf" "out/agente-$name-q4_k_m.gguf" Q4_K_M
-            rm "$RUNNER_TEMP/$name-f32.gguf"
-          done
-          cp "$RUNNER_TEMP/run/log.json" "out/treino-$VERSION.json"
-          cd out && sha256sum * > SHA256SUMS && ls -la && cat SHA256SUMS
+          curl -sSfL -o "$RUNNER_TEMP/base.gguf" "https://huggingface.co/$GGUF_REPO/resolve/$GGUF_REVISION/$GGUF_FILE"
+          echo "$GGUF_SHA256  $RUNNER_TEMP/base.gguf" | sha256sum -c -
+          curl -sSfL -o out/LICENSE-Qwen2.5-Coder.txt "https://huggingface.co/$BASE_MODEL/resolve/$BASE_REVISION/LICENSE"
+
+      - name: Escrever o GGUF
+        working-directory: agente-lab
+        env:
+          VERSION: ${{ inputs.version }}
+          TYPE: ${{ inputs.type }}
+        run: |
+          name="agente-$VERSION-$(echo "$TYPE" | tr A-Z a-z).gguf"
+          ~/treino/bin/python train/to_gguf.py --base "$RUNNER_TEMP/base.gguf" --merged "$BASE_MODEL" --adapter "$RUNNER_TEMP/run/adapter" --type "$TYPE" --out "../out/$name"
+          cp "$RUNNER_TEMP/run/log.json" "../out/treino-$VERSION.json"
+          tar -C "$RUNNER_TEMP/run" -czf "../out/agente-$VERSION-adapter.tar.gz" adapter
+          cd ../out && sha256sum * > SHA256SUMS && ls -la && cat SHA256SUMS
 
       - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: agente-${{ inputs.version }}
+          VERSION: ${{ inputs.version }}
+          COMPOSE: ${{ inputs.compose }}
+          REPAIRS: ${{ inputs.repairs }}
+          TYPE: ${{ inputs.type }}
         run: |
-          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Agente ${{ inputs.version }} (experimento)" \
-            --notes "Ajuste fino experimental de $BASE_MODEL (Apache-2.0) e o modelo de base pela mesma conversão, para comparar. llama.cpp em $LLAMA_COMMIT. Ainda não medido: não é uma versão para uso."
+          gh release create "agente-$VERSION" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Agente $VERSION (experimento)" \
+            --notes "Ajuste fino (LoRA) de $BASE_MODEL na revisão $BASE_REVISION, de Alibaba Cloud, licença Apache-2.0 (cópia em LICENSE-Qwen2.5-Coder.txt). O que mudou: os pesos, treinados com os exemplos de agente-lab/data/out/examples.jsonl deste commit (compose $COMPOSE, repairs $REPAIRS), e as matrizes gravadas em $TYPE. Ainda não medido nas tarefas do laboratório: não é uma versão para uso."
           {
-            echo "### Publicado em $TAG"
+            echo "### Publicado em agente-$VERSION"
             echo '```'
             cat out/SHA256SUMS
             echo '```'
-            ~/treino/bin/python -c "import json,sys; d=json.load(open('out/treino-${{ inputs.version }}.json')); print('perda nas sementes de fora: %.4f antes, %.4f depois; %d exemplos em %d s' % (d['heldBefore'], d['heldAfter'], d['examples'], d['seconds']))"
+            ~/treino/bin/python -c "import json; d=json.load(open('out/treino-$VERSION.json')); print('perda nas sementes de fora: %.4f antes, %.4f depois; %d exemplos em %d s' % (d['heldBefore'], d['heldAfter'], d['examples'], d['seconds']))"
           } >> "$GITHUB_STEP_SUMMARY"

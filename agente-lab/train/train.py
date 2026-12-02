@@ -31,7 +31,7 @@ parser.add_argument("--save-every", type=int, default=25, help="write a checkpoi
 parser.add_argument("--resume", action="store_true", help="continue from the checkpoint in --out, with the same options")
 parser.add_argument("--stop-at", type=int, default=0, help="stop after this step as Ctrl+C would (to try --resume)")
 parser.add_argument("--threads", type=int, default=0, help="CPU threads (0 = what torch chooses)")
-parser.add_argument("--compose", type=int, default=0, help="use only the first N composed pictures (data/compose.mjs); 0 = all")
+parser.add_argument("--compose", type=int, default=0, help="use only the first N composed pictures (data/compose.mjs); 0 = all, -1 = none")
 parser.add_argument("--write-copies", type=int, default=3, help="how many times a seed's write example is seen")
 parser.add_argument("--repairs", type=int, default=0, help="keep at most this many repair examples (0 = all that the sampling keeps)")
 args = parser.parse_args()
@@ -61,7 +61,7 @@ def copies(r):
 
 train = [r for r in rows if r["seed"] not in held and not held_variant(r) for _ in range(copies(r))]
 if args.compose:
-    kept = {r["id"] for r in [r for r in train if r["seed"] == "v_compose"][:args.compose]}
+    kept = {r["id"] for r in [r for r in train if r["seed"] == "v_compose"][:max(args.compose, 0)]}
     train = [r for r in train if r["seed"] != "v_compose" or r["id"] in kept]
 if args.repairs:
     repairs = [r for r in train if r["kind"] == "repair"]
@@ -70,7 +70,9 @@ if args.repairs:
 check = [r for r in rows if r["seed"] in held and (r["kind"] == "write" or r.get("autofix") in ("none", "other"))]
 check_variants = [r for r in rows if held_variant(r)]
 
-tok = AutoTokenizer.from_pretrained(BASE)
+# BASE_REVISION pins the commit of the base model on Hugging Face (the workflow sets it).
+REVISION = os.environ.get("BASE_REVISION") or None
+tok = AutoTokenizer.from_pretrained(BASE, revision=REVISION)
 def encode(r):
     prompt = tok(r["prompt"], add_special_tokens=False).input_ids
     answer = tok(r["answer"], add_special_tokens=False).input_ids
@@ -78,7 +80,7 @@ def encode(r):
     labels = ([-100] * len(prompt) + answer)[-len(ids):]
     return torch.tensor([ids], device=device), torch.tensor([labels], device=device)
 
-model = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=torch.float32)
+model = AutoModelForCausalLM.from_pretrained(BASE, revision=REVISION, torch_dtype=torch.float32)
 model = get_peft_model(model, LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05, target_modules=MODULES, task_type="CAUSAL_LM"))
 model.to(device)
 trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)

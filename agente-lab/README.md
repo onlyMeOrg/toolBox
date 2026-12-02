@@ -148,6 +148,15 @@ O que foi medido e o que não foi:
 - Aparelhos diferentes dão pesos um pouco diferentes (a ordem das contas em ponto flutuante muda).
   Para comparar dois modelos, o que vale é a medição com três sementes, não a perda.
 
+### Publicar os pesos (workflow `Treino do agente`)
+
+`.github/workflows/agente-treino.yml`, rodado à mão, treina num runner (cerca de uma hora com as
+opções padrão, que são a receita do v5: sem imagens compostas, 250 consertos), grava o GGUF em 5 bits
+com o `to_gguf.py` e publica uma pré-release `agente-<versão>` com o arquivo, o adaptador, o log do
+treino, a licença do modelo de base e os sha256. O modelo de base e o arquivo de 4 bits que serve de
+molde são fixados por revisão. Ainda não rodado nesta forma: a primeira execução é o teste. O arquivo
+publicado precisa ser medido (`run.mjs`) antes de ser usado.
+
 ## Dados de treino por mutação (`data/`)
 
 **Programas de fora.** `node data/import.mjs --exercism <clone> --algorithms <clone>` traz programas com
