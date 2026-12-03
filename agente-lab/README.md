@@ -156,7 +156,23 @@ com o `to_gguf.py` e publica uma pré-release `agente-<versão>` com o arquivo, 
 treino, a licença do modelo de base e os sha256. O modelo de base e o arquivo de 4 bits que serve de
 molde são fixados por revisão. Primeira execução em 2026-12-02: a pré-release `agente-v8` (815 exemplos, perda nas
 sementes guardadas 0,2678 → 0,1701, a mesma do v6; arquivo de 490 MB). Um arquivo publicado precisa
-ser medido (`run.mjs`) antes de ser usado; o `agente-v8` ainda não foi.
+ser medido (`run.mjs`) antes de ser usado.
+
+**Medição do `agente-v8` (Mac M5, 2026-12-03).** O arquivo da pré-release (`agente-v8-q5_0.gguf`,
+sha256 `3747b488…3c35`, igual ao do `SHA256SUMS`), primeira resposta só (`--calls 1 --temp 0.3
+--set all`), ao lado do v6 (mesmos dados, treinado no Mac) e do v7 (mais 1000 compostas), todos em
+Q5_0. Cada célula é v6 / v7 / v8:
+
+| Semente | Funções (de 32) | Tiles conj. 1 (de 9) | Conj. 2 `one` (de 9) | Conj. 2 `two` (de 6) | Total (de 56) |
+|---|---|---|---|---|---|
+| 1 | 10 / 11 / 11 | 7 / 6 / 6 | 6 / 5 / 6 | 0 / 0 / 0 | 23 / 22 / 23 |
+| 2 | 10 / 12 / 12 | 4 / 6 / 4 | 7 / 6 / 3 | 0 / 1 / 0 | 21 / 25 / 19 |
+| 3 | 13 / 12 / 13 | 6 / 5 / 7 | 4 / 6 / 6 | 0 / 0 / 0 | 23 / 23 / 26 |
+
+Somando as três sementes: v6 67, v7 70, v8 68. Por semente, o v8 fica a 0, −2 e +3 do v6, dentro do
+ruído entre sementes (cerca de 5 tarefas). O treino no runner reproduz o do Mac. O v8 não acertou
+nenhum tile `two`. Resultados em `results/v8/q5_0-s*.json`. Não medido: o v8 no laço de conserto
+(`--calls 3`) e em 8 bits.
 
 ## Dados de treino por mutação (`data/`)
 
