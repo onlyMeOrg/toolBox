@@ -154,8 +154,21 @@ O que foi medido e o que não foi:
 opções padrão, que são a receita do v5: sem imagens compostas, 250 consertos), grava o GGUF em 5 bits
 com o `to_gguf.py` e publica uma pré-release `agente-<versão>` com o arquivo, o adaptador, o log do
 treino, a licença do modelo de base e os sha256. O modelo de base e o arquivo de 4 bits que serve de
-molde são fixados por revisão. Ainda não rodado nesta forma: a primeira execução é o teste. O arquivo
-publicado precisa ser medido (`run.mjs`) antes de ser usado.
+molde são fixados por revisão. Primeira execução (2026-12-02): a pré-release `agente-v8`, receita do
+v5 (compose −1, repairs 250, Q5_0), em 2 h 35 min; ainda não medida. O arquivo publicado precisa ser
+medido (`run.mjs`) antes de ser usado.
+
+### Medir os pesos publicados (workflow `Medição do agente`)
+
+`.github/workflows/agente-medir.yml`, rodado à mão, faz a medição num runner por semente: baixa o
+`.gguf` de uma release deste repositório (`model: agente-v8`, conferindo o `SHA256SUMS`) ou de uma
+URL https, baixa os arquivos do site, instala o Chromium e roda `run.mjs` com `--calls`, `--temp`,
+`--set`, `--retry` e `--seed` vindos das opções (padrão: a primeira resposta, `--calls 1 --temp 0.3
+--set all`, sementes 1, 2 e 3). O resumo da execução imprime, para cada semente, a mesma tabela que
+este README usa (funções, tiles do conjunto 1, conjunto 2 `one` e `two`, total, tokens por segundo) e a
+lista das tarefas que falharam; cada JSON fica como artefato `resultado-s<semente>`, para copiar em
+`results/`. Sem GPU no runner, a inferência roda em CPU: contar cerca de meia hora por semente com as
+opções padrão. Ainda não rodado: a primeira execução, no `agente-v8`, é o teste.
 
 ## Dados de treino por mutação (`data/`)
 
