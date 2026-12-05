@@ -1,0 +1,136 @@
+# Measures a published model on the lab's tasks (agente-lab/run.mjs) in headless Chromium, one
+# runner per seed, and keeps each result JSON as an artifact. Run by hand, usually right after
+# `Treino do agente`: the training workflow publishes the weights without measuring them.
+#
+# The runner has no GPU, so inference runs on CPU at 5 to 7 tokens per second (agente-lab/README.md):
+# the 56 tasks of both sets take about half an hour per seed with the default options.
+name: Medição do agente
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Release tag of this repository (e.g. agente-v8, the single .gguf of the release) or an https URL of a .gguf file
+        required: true
+      seeds:
+        description: Seeds, separated by spaces (one runner each)
+        default: '1 2 3'
+      calls:
+        description: Calls to the model per task (1 measures the first answer only)
+        default: '1'
+      temp:
+        description: Temperature
+        default: '0.3'
+      set:
+        description: Which set (1, 2 or all)
+        default: all
+      retry:
+        description: Ask again when a repair comes back identical (0, 1 or 2)
+        default: '0'
+
+permissions:
+  contents: read
+
+jobs:
+  preparar:
+    name: Conferir as opções
+    runs-on: ubuntu-latest
+    outputs:
+      seeds: ${{ steps.opts.outputs.seeds }}
+    steps:
+      - id: opts
+        env:
+          MODEL: ${{ inputs.model }}
+          SEEDS: ${{ inputs.seeds }}
+          CALLS: ${{ inputs.calls }}
+          TEMP: ${{ inputs.temp }}
+          SET: ${{ inputs.set }}
+          RETRY: ${{ inputs.retry }}
+        run: |
+          [[ "$MODEL" =~ ^[a-z0-9][a-z0-9.-]{0,40}$ || "$MODEL" =~ ^https://[A-Za-z0-9./_%-]+\.gguf$ ]] || { echo "::error::model é uma tag de release ou uma URL https de um .gguf"; exit 1; }
+          [[ "$SEEDS" =~ ^[0-9]+( [0-9]+)*$ ]] || { echo "::error::seeds são números separados por espaço"; exit 1; }
+          [[ "$CALLS" =~ ^[1-9]$ && "$RETRY" =~ ^[0-2]$ ]] || { echo "::error::calls é de 1 a 9 e retry de 0 a 2"; exit 1; }
+          [[ "$TEMP" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::temp é um número"; exit 1; }
+          [[ "$SET" == 1 || "$SET" == 2 || "$SET" == all ]] || { echo "::error::set é 1, 2 ou all"; exit 1; }
+          echo "seeds=$(echo "$SEEDS" | tr ' ' '\n' | sort -un | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  medir:
+    name: Semente ${{ matrix.seed }}
+    needs: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJSON(needs.preparar.outputs.seeds) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: agente-lab/package-lock.json
+
+      - name: Dependências, arquivos do site e Chromium
+        working-directory: agente-lab
+        run: |
+          npm ci
+          npm run site
+          npm install -g playwright
+          npx playwright install --with-deps chromium
+
+      - name: Baixar o modelo
+        working-directory: agente-lab
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          mkdir -p models
+          if [[ "$MODEL" == https://* ]]; then
+            curl -sSfL -o "models/$(basename "$MODEL")" "$MODEL"
+          else
+            gh release download "$MODEL" --repo "$GITHUB_REPOSITORY" -D models -p '*.gguf' -p SHA256SUMS
+            (cd models && grep '\.gguf$' SHA256SUMS | sha256sum -c -)
+          fi
+          files=(models/*.gguf)
+          [[ ${#files[@]} -eq 1 ]] || { echo "::error::esperava um .gguf, achei ${#files[@]}"; exit 1; }
+          echo "FILE=$(basename "${files[0]}")" >> "$GITHUB_ENV"
+          ls -la models
+
+      - name: Medir
+        working-directory: agente-lab
+        env:
+          SEED: ${{ matrix.seed }}
+          CALLS: ${{ inputs.calls }}
+          TEMP: ${{ inputs.temp }}
+          SET: ${{ inputs.set }}
+          RETRY: ${{ inputs.retry }}
+        run: |
+          out="results/medir/${FILE%.gguf}-s$SEED.json"
+          node run.mjs --model "$FILE" --calls "$CALLS" --temp "$TEMP" --seed "$SEED" --set "$SET" --retry "$RETRY" --out "$out"
+          echo "OUT=$out" >> "$GITHUB_ENV"
+
+      - name: Resumo
+        working-directory: agente-lab
+        run: |
+          cat > "$RUNNER_TEMP/summary.mjs" <<'JS'
+          import { readFileSync } from 'node:fs';
+          const { TASKS2 } = await import(`${process.cwd()}/tasks2.mjs`);
+          const needs = new Map(TASKS2.map((t) => [t.id, t.needs]));
+          const { summary: s, tasks } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+          const n = (f) => tasks.filter(f).length;
+          const cell = (f) => `${n((t) => t.pass && f(t))} / ${n(f)}`;
+          const fails = tasks.filter((t) => !t.pass).map((t) => `${t.id} (${t.last})`).join(', ');
+          console.log(`### ${s.model}, semente ${s.seed} (calls ${s.calls}, temp ${s.temp}, set ${s.set}, retry ${s.retry})\n`);
+          console.log('| Funções | Tiles conj. 1 | Conj. 2 `one` | Conj. 2 `two` | Total | De primeira | Tokens/s | s/tarefa |\n|---|---|---|---|---|---|---|---|');
+          console.log(`| ${cell((t) => t.kind === 'fn')} | ${cell((t) => t.kind === 'tile' && t.set !== 2)} | ${cell((t) => t.set === 2 && needs.get(t.id) === 'one')} | ${cell((t) => t.set === 2 && needs.get(t.id) === 'two')} | ${s.pass} / ${s.tasks} | ${s.firstTry} | ${s.tokensPerSecond} | ${s.secondsPerTask} |\n`);
+          console.log(`Falharam: ${fails || 'nenhuma'}`);
+          JS
+          node "$RUNNER_TEMP/summary.mjs" "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resultado-s${{ matrix.seed }}
+          path: agente-lab/${{ env.OUT }}
+          if-no-files-found: error
