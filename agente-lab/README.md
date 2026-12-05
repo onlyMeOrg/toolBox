@@ -151,12 +151,13 @@ O que foi medido e o que não foi:
 ### Publicar os pesos (workflow `Treino do agente`)
 
 `.github/workflows/agente-treino.yml`, rodado à mão, treina num runner (cerca de uma hora com as
-opções padrão, que são a receita do v5: sem imagens compostas, 250 consertos), grava o GGUF em 5 bits
-com o `to_gguf.py` e publica uma pré-release `agente-<versão>` com o arquivo, o adaptador, o log do
-treino, a licença do modelo de base e os sha256. O modelo de base e o arquivo de 4 bits que serve de
-molde são fixados por revisão. Primeira execução (2026-12-02): a pré-release `agente-v8`, receita do
-v5 (compose −1, repairs 250, Q5_0), em 2 h 35 min; ainda não medida. O arquivo publicado precisa ser
-medido (`run.mjs`) antes de ser usado.
+opções padrão: sem imagens compostas, 250 consertos, o que com o `examples.jsonl` de hoje é a mistura
+do v6, 815 exemplos), grava o GGUF em 5 bits com o `to_gguf.py` e publica uma pré-release
+`agente-<versão>` com o arquivo, o adaptador, o log do treino, a licença do modelo de base e os
+sha256. O modelo de base e o arquivo de 4 bits que serve de molde são fixados por revisão. Primeira
+execução (2026-12-02): a pré-release `agente-v8`, opções padrão, 2 h 35 min no total (2 h 07 min de
+treino, em 2 threads); medida em 2026-12-05, ver "v8" abaixo. O arquivo publicado precisa ser medido
+(`run.mjs`) antes de ser usado.
 
 ### Medir os pesos publicados (workflow `Medição do agente`)
 
@@ -167,8 +168,9 @@ URL https, baixa os arquivos do site, instala o Chromium e roda `run.mjs` com `-
 --set all`, sementes 1, 2 e 3). O resumo da execução imprime, para cada semente, a mesma tabela que
 este README usa (funções, tiles do conjunto 1, conjunto 2 `one` e `two`, total, tokens por segundo) e a
 lista das tarefas que falharam; cada JSON fica como artefato `resultado-s<semente>`, para copiar em
-`results/`. Sem GPU no runner, a inferência roda em CPU: contar cerca de meia hora por semente com as
-opções padrão. Ainda não rodado: a primeira execução, no `agente-v8`, é o teste.
+`results/`. Sem GPU no runner, a inferência roda em CPU. Primeira execução (2026-12-05, `agente-v8`):
+2,3 a 3,2 tokens por segundo, 41 a 53 segundos por tarefa, 40 a 50 minutos por semente com as
+opções padrão.
 
 ## Dados de treino por mutação (`data/`)
 
@@ -439,7 +441,37 @@ Os seis tiles `two` do 1.5B na semente 1 falharam:
 O erro que o v7 não comete é o contrato do tile: o 1.5B usa o alfa como cor e esquece o fundo.
 Não medido: o 1.5B em 8 bits, no laço de conserto (`--calls 3`) e treinado.
 
-Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*`, `results/v7-mac/q5_0-s*`, `results/bases/coder15b-all-s*` e `results/base-q8/base-q8-c3-s*`.
+**v8: o treino e a medição nos workflows (GitHub Actions, 2026-12-02 e 2026-12-05).** O primeiro
+treino do workflow `Treino do agente`, com as opções padrão (compose −1, repairs 250, Q5_0). Com o
+`examples.jsonl` do commit, isso é a mistura do v6: 815 exemplos, 387 variações dos 33 moldes, 178
+escritas, 250 consertos. Treino em 7639 s (2 h 07 min, 2 threads: o runner escolheu 2, o Mac usa 4);
+log em `results/2026-12-02-treino-v8-log.json`. Perda nas sementes guardadas: 0,2678 → 0,1701 (v6 no
+Mac: 0,2678 → 0,1703). A perda das variações guardadas, 0,9278 → 0,9683, não se compara com a do v6:
+desde o v7 o `examples.jsonl` tem as compostas, e das 271 variações guardadas 209 são compostas,
+nunca vistas neste treino; o número é quase só a perda delas.
+
+Primeira medição do workflow `Medição do agente` (`--calls 1 --temp 0.3 --set all`, Q5_0, três
+runners em paralelo), v6 (Mac) / v8 (Actions):
+
+| Semente | Funções (de 32) | Tiles conj. 1 (de 9) | Conj. 2 `one` (de 9) | Conj. 2 `two` (de 6) | Total (de 56) |
+|---|---|---|---|---|---|
+| 1 | 10 / 11 | 7 / 6 | 6 / 6 | 0 / 0 | 23 / 23 |
+| 2 | 10 / 12 | 4 / 4 | 7 / 3 | 0 / 0 | 21 / 19 |
+| 3 | 13 / 13 | 6 / 7 | 4 / 6 | 0 / 0 | 23 / 26 |
+
+- Somando as três sementes: v5 64, v6 67, v7 70, v8 68. O v8 fica onde o v6 ficou, dentro do ruído
+  entre sementes: **o treino na nuvem reproduz o treino no Mac**, em perda e em medição, apesar dos
+  pesos não serem iguais byte a byte (máquinas diferentes).
+- Passam nas três sementes: 9 funções (`wordcount`, `gcd`, `lcm`, `sum_digits`, `fizzbuzz`,
+  `max_subarray`, `binary_search`, `merge_sorted`, `collatz`) e 6 tiles (`checker`, `solid`,
+  `circle`, `clock`, `hgrad2`, `box`). Nenhum tile `two` passou; `two_discs` estoura ao rodar em duas
+  sementes, como no v6.
+- Como terminam as que falham (três sementes somadas, 100 falhas): 34 não compilam, 33 falham no
+  teste, 31 desenham errado, 2 estouram ao rodar.
+- O runner é mais lento que o Mac para medir (2,3 a 3,2 tokens por segundo contra 9) e para treinar
+  (7639 s contra 1722 s), mas basta: três sementes em 51 minutos de relógio.
+
+Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*`, `results/v7-mac/q5_0-s*`, `results/v8/q5_0-s*`, `results/bases/coder15b-all-s*` e `results/base-q8/base-q8-c3-s*`.
 
 Limites conhecidos:
 
