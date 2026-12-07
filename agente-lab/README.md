@@ -144,7 +144,9 @@ O que foi medido e o que não foi:
   de misturar. Conferido em CPU: parar no passo 3 e continuar até o 6 deu exatamente os mesmos pesos
   que rodar os 6 direto (diferença 0). Se a máquina desligar sem aviso, perdem-se no máximo os
   passos desde a última gravação. Com `--device mps` a continuação funciona, mas a igualdade exata
-  não foi conferida.
+  não foi conferida. `--stop-after S` faz a pausa sozinho: depois de S segundos de treino nesta
+  sessão ele grava o checkpoint e sai com código 3 (Ctrl+C sai com 1), para treinar em fatias de
+  tempo fixo, como num runner com limite de horas.
 - Aparelhos diferentes dão pesos um pouco diferentes (a ordem das contas em ponto flutuante muda).
   Para comparar dois modelos, o que vale é a medição com três sementes, não a perda.
 
@@ -158,6 +160,16 @@ sha256. O modelo de base e o arquivo de 4 bits que serve de molde são fixados p
 execução (2026-12-02): a pré-release `agente-v8`, opções padrão, 2 h 35 min no total (2 h 07 min de
 treino, em 2 threads); medida em 2026-12-05, ver "v8" abaixo. O arquivo publicado precisa ser medido
 (`run.mjs`) antes de ser usado.
+
+Um job do GitHub Actions dura no máximo 6 horas, e a receita do v7 (`compose 1000`, 1815 exemplos)
+não cabe: a primeira tentativa (2026-12-05, `version v9`) foi cortada pelo limite de 300 minutos no
+passo 1380 de 1815, a 11,6 s por passo, e perdeu tudo. Por isso o treino é por fatias: `budget` diz
+quantos minutos treinar nesta execução (padrão 270); passado isso o `train.py` grava o checkpoint e
+sai (`--stop-after`), o workflow guarda o checkpoint como artefato `checkpoint-<versão>` (14 dias) e
+escreve no resumo como continuar: rodar de novo, no mesmo commit e com as mesmas opções, com
+`resume` = id da execução pausada. A continuação dá os mesmos pesos que um treino direto (ver
+`--resume` acima). A release só é criada quando o treino termina. Ainda não rodado por fatias: a
+primeira execução, no v9, é o teste.
 
 ### Medir os pesos publicados (workflow `Medição do agente`)
 

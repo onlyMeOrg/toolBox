@@ -3,6 +3,12 @@
 # hand; the first run took 2 h 35 min (2 threads) with the default options, which with the current
 # examples.jsonl are the v6 mixture (815 examples: no composed pictures, 250 repairs).
 #
+# A run trains for at most `budget` minutes. If the examples need more (the v7 recipe, compose 1000,
+# 1815 examples, needs about 5 h 50 min here at 11.6 s a step), it pauses, keeps the checkpoint as
+# the artifact `checkpoint-<version>` and says so in the summary; a second run of the same commit and
+# options with `resume` = that run's id continues from the checkpoint (train.py --resume gives the
+# same weights as one straight run). The release is only created when the training ends.
+#
 # The GGUF is written by agente-lab/train/to_gguf.py (the `gguf` package only, no llama.cpp build):
 # the official 4-bit file of the base model gives the metadata and the tokenizer, every tensor comes
 # from the trained model, and the matrices are stored in Q5_0. That is the format the lab measured
@@ -26,9 +32,16 @@ on:
       type:
         description: How the matrices are stored (Q5_0, Q8_0)
         default: Q5_0
+      budget:
+        description: Minutes of training in this run before it pauses and keeps the checkpoint
+        default: '270'
+      resume:
+        description: Id of a paused run of this workflow (same commit, same options) to continue from
+        default: ''
 
 permissions:
   contents: write
+  actions: read
 
 env:
   # Both Apache-2.0; revisions pinned, the 4-bit file checked by its sha256.
@@ -43,7 +56,7 @@ jobs:
   treino:
     name: Treinar, converter e publicar
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -54,10 +67,14 @@ jobs:
           COMPOSE: ${{ inputs.compose }}
           REPAIRS: ${{ inputs.repairs }}
           TYPE: ${{ inputs.type }}
+          BUDGET: ${{ inputs.budget }}
+          RESUME: ${{ inputs.resume }}
         run: |
           [[ "$VERSION" =~ ^[a-z0-9][a-z0-9.-]{0,30}$ ]] || { echo "::error::nome de versão inválido"; exit 1; }
           [[ "$COMPOSE" =~ ^-?[0-9]+$ && "$REPAIRS" =~ ^[0-9]+$ ]] || { echo "::error::compose e repairs são números"; exit 1; }
           [[ "$TYPE" == Q5_0 || "$TYPE" == Q8_0 ]] || { echo "::error::type é Q5_0 ou Q8_0"; exit 1; }
+          [[ "$BUDGET" =~ ^[0-9]+$ && "$BUDGET" -ge 1 && "$BUDGET" -le 300 ]] || { echo "::error::budget é um número de minutos, de 1 a 300"; exit 1; }
+          [[ -z "$RESUME" || "$RESUME" =~ ^[0-9]+$ ]] || { echo "::error::resume é o id de uma execução deste workflow"; exit 1; }
           if gh api "repos/$GITHUB_REPOSITORY/releases/tags/agente-$VERSION" > /dev/null 2>&1; then
             echo "::error::a release agente-$VERSION já existe; escolha outro nome de versão"; exit 1
           fi
@@ -67,16 +84,60 @@ jobs:
           python3 -m venv ~/treino
           ~/treino/bin/pip install -q --extra-index-url https://download.pytorch.org/whl/cpu -r agente-lab/train/requirements.txt
 
+      - name: Buscar o checkpoint da execução pausada
+        if: inputs.resume != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          RESUME: ${{ inputs.resume }}
+        run: |
+          sha=$(gh run view "$RESUME" --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)
+          [[ "$sha" == "$GITHUB_SHA" ]] || { echo "::error::a execução $RESUME treinou o commit $sha e esta é $GITHUB_SHA; rode no mesmo commit"; exit 1; }
+          gh run download "$RESUME" --repo "$GITHUB_REPOSITORY" -n "checkpoint-$VERSION" -D "$RUNNER_TEMP/run"
+          ls -la "$RUNNER_TEMP/run"
+
       - name: Treinar
+        id: treinar
         working-directory: agente-lab
         env:
           COMPOSE: ${{ inputs.compose }}
           REPAIRS: ${{ inputs.repairs }}
+          BUDGET: ${{ inputs.budget }}
+          RESUME: ${{ inputs.resume }}
         run: |
-          ~/treino/bin/python train/train.py --out "$RUNNER_TEMP/run" --write-copies 1 --repairs "$REPAIRS" --compose "$COMPOSE" --max-tokens 1300
+          set +e
+          ~/treino/bin/python train/train.py --out "$RUNNER_TEMP/run" --write-copies 1 --repairs "$REPAIRS" --compose "$COMPOSE" --max-tokens 1300 \
+            --stop-after $((BUDGET * 60)) ${RESUME:+--resume}
+          rc=$?
+          set -e
+          if [[ $rc -eq 3 ]]; then echo "paused=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [[ $rc -eq 0 ]] || exit $rc
           rm -rf "$RUNNER_TEMP/run/merged"
 
+      - name: Guardar o checkpoint
+        if: steps.treinar.outputs.paused == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checkpoint-${{ inputs.version }}
+          path: ${{ runner.temp }}/run/checkpoint.pt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Dizer como continuar
+        if: steps.treinar.outputs.paused == 'true'
+        env:
+          VERSION: ${{ inputs.version }}
+          BUDGET: ${{ inputs.budget }}
+        run: |
+          echo "::notice::treino pausado depois de $BUDGET minutos; rode este workflow de novo, no mesmo commit e com as mesmas opções, com resume=$GITHUB_RUN_ID"
+          {
+            echo "### Treino de agente-$VERSION pausado"
+            echo "Passou o orçamento de $BUDGET minutos. O checkpoint está no artefato \`checkpoint-$VERSION\` desta execução (14 dias)."
+            echo "Para continuar: rode este workflow de novo, no mesmo commit (\`$GITHUB_SHA\`) e com as mesmas opções, com \`resume\` = \`$GITHUB_RUN_ID\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Baixar o arquivo de base e a licença
+        if: steps.treinar.outputs.paused != 'true'
         run: |
           mkdir out
           curl -sSfL -o "$RUNNER_TEMP/base.gguf" "https://huggingface.co/$GGUF_REPO/resolve/$GGUF_REVISION/$GGUF_FILE"
@@ -85,6 +146,7 @@ jobs:
           curl -sSfL -o out/LICENSE-Qwen2.5-Coder.txt "https://huggingface.co/$BASE_MODEL/resolve/$BASE_REVISION/LICENSE"
 
       - name: Escrever o GGUF
+        if: steps.treinar.outputs.paused != 'true'
         working-directory: agente-lab
         env:
           VERSION: ${{ inputs.version }}
@@ -97,6 +159,7 @@ jobs:
           cd ../out && sha256sum * > SHA256SUMS && ls -la && cat SHA256SUMS
 
       - name: Publicar
+        if: steps.treinar.outputs.paused != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
