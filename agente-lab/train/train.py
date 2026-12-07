@@ -30,6 +30,7 @@ parser.add_argument("--device", default="cpu", help="cpu (the measured path), mp
 parser.add_argument("--save-every", type=int, default=25, help="write a checkpoint every this many steps (0 = never)")
 parser.add_argument("--resume", action="store_true", help="continue from the checkpoint in --out, with the same options")
 parser.add_argument("--stop-at", type=int, default=0, help="stop after this step as Ctrl+C would (to try --resume)")
+parser.add_argument("--stop-after", type=int, default=0, help="pause as Ctrl+C would once this session has trained this many seconds (exit code 3)")
 parser.add_argument("--threads", type=int, default=0, help="CPU threads (0 = what torch chooses)")
 parser.add_argument("--compose", type=int, default=0, help="use only the first N composed pictures (data/compose.mjs); 0 = all, -1 = none")
 parser.add_argument("--write-copies", type=int, default=3, help="how many times a seed's write example is seen")
@@ -147,6 +148,7 @@ def save():
 
 model.train()
 last = min(steps, args.limit) if args.limit else steps
+paused = False
 try:
     while step < last:
         ids, labels = encode(order[step])
@@ -163,11 +165,15 @@ try:
             save()
         if step == args.stop_at:
             raise KeyboardInterrupt
+        if args.stop_after and step < last and time.time() - start >= args.stop_after:
+            paused = True
+            raise KeyboardInterrupt
 except KeyboardInterrupt:
     # Ctrl+C between two steps loses nothing; in the middle of one, that step is done again.
     opt.zero_grad()
     save()
-    raise SystemExit(f"stopped at step {step}/{steps}; the same command with --resume continues")
+    print(f"stopped at step {step}/{steps}; the same command with --resume continues", flush=True)
+    raise SystemExit(3 if paused else 1)
 
 log["heldAfter"] = held_loss()
 log["heldVariantsAfter"] = held_loss(check_variants)
