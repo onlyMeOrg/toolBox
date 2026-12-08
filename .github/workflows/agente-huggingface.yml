@@ -1,0 +1,72 @@
+# Copies a published release of the agent's weights (agente-<version>, made by agente-treino.yml)
+# to a model repository on Hugging Face, where a browser can download it (a GitHub release asset
+# cannot be fetched from another origin). Run by hand. Needs the repository secret HF_TOKEN, a
+# Hugging Face token with write access to the account below.
+#
+# The files are checked against the release's SHA256SUMS before they go up, so the copy on
+# Hugging Face is the same bytes; the model card is agente-lab/hf/README.md of this commit.
+name: Publicar o agente no Hugging Face
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to copy (the release agente-<version> must exist), e.g. v8
+        required: true
+      repo:
+        description: Model repository on Hugging Face
+        default: PedroGilletSoares1992/pedro-rust-wasm
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    name: Conferir e publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Conferir as opções
+        env:
+          VERSION: ${{ inputs.version }}
+          REPO: ${{ inputs.repo }}
+        run: |
+          [[ "$VERSION" =~ ^[a-z0-9][a-z0-9.-]{0,30}$ ]] || { echo "::error::nome de versão inválido"; exit 1; }
+          [[ "$REPO" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,60}/[A-Za-z0-9][A-Za-z0-9._-]{0,60}$ ]] || { echo "::error::repositório inválido"; exit 1; }
+
+      - name: Baixar a release e conferir os sha256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          mkdir up && cd up
+          gh release download "agente-$VERSION" --repo "$GITHUB_REPOSITORY" \
+            --pattern '*.gguf' --pattern 'SHA256SUMS' --pattern 'LICENSE-*.txt' --pattern 'NOTICE.txt' --pattern 'treino-*.json'
+          sha256sum -c --ignore-missing SHA256SUMS
+          ls *.gguf > /dev/null
+          mv SHA256SUMS "SHA256SUMS-$VERSION"
+          cp ../agente-lab/hf/README.md README.md
+          ls -la
+
+      - name: Publicar
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          VERSION: ${{ inputs.version }}
+          REPO: ${{ inputs.repo }}
+        run: |
+          [ -n "$HF_TOKEN" ] || { echo "::error::falta o segredo HF_TOKEN"; exit 1; }
+          python3 -m venv ~/hf && ~/hf/bin/pip install -q huggingface_hub==2.6.0
+          ~/hf/bin/python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          repo, version = os.environ["REPO"], os.environ["VERSION"]
+          api.create_repo(repo, repo_type="model", exist_ok=True)
+          done = api.upload_folder(repo_id=repo, repo_type="model", folder_path="up",
+                                   commit_message=f"agente-{version}, from github.com/{os.environ['GITHUB_REPOSITORY']} at {os.environ['GITHUB_SHA'][:7]}")
+          print(done.commit_url)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write(f"### Publicado em https://huggingface.co/{repo}\n\n{done.commit_url}\n")
+          PY

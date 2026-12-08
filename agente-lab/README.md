@@ -174,6 +174,15 @@ ruído entre sementes (cerca de 5 tarefas). O treino no runner reproduz o do Mac
 nenhum tile `two`. Resultados em `results/v8/q5_0-s*.json`. Não medido: o v8 no laço de conserto
 (`--calls 3`) e em 8 bits.
 
+### Copiar uma release para o Hugging Face (workflow `Publicar o agente no Hugging Face`)
+
+O navegador não consegue baixar um arquivo de release do GitHub a partir de outra origem; do Hugging
+Face, sim. `.github/workflows/agente-huggingface.yml`, rodado à mão com o nome da versão, baixa a
+release `agente-<versão>`, confere os sha256 e sobe o GGUF, a licença, o `NOTICE`, o log do treino e
+a página do modelo (`hf/README.md`) para `PedroGilletSoares1992/pedro-rust-wasm`. Precisa do segredo
+`HF_TOKEN` no repositório. Ao publicar uma versão nova, atualize antes a tabela de `hf/README.md` com
+o que foi medido nela. Ainda não rodado: a primeira execução é o teste.
+
 ## Dados de treino por mutação (`data/`)
 
 **Programas de fora.** `node data/import.mjs --exercism <clone> --algorithms <clone>` traz programas com
