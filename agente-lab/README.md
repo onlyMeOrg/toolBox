@@ -168,8 +168,13 @@ quantos minutos treinar nesta execução (padrão 270); passado isso o `train.py
 sai (`--stop-after`), o workflow guarda o checkpoint como artefato `checkpoint-<versão>` (14 dias) e
 escreve no resumo como continuar: rodar de novo, no mesmo commit e com as mesmas opções, com
 `resume` = id da execução pausada. A continuação dá os mesmos pesos que um treino direto (ver
-`--resume` acima). A release só é criada quando o treino termina. Ainda não rodado por fatias: a
-primeira execução, no v9, é o teste.
+`--resume` acima). A release só é criada quando o treino termina. Primeira execução por fatias, o
+v9 (2026-12-07): a fatia 1 pausou no passo 1575 de 1815 aos 270 minutos (4 h 57 min de job, 10,3 s
+por passo) e guardou 97 MB de checkpoint; a fatia 2 continuou dali e publicou a release em 1 h 15
+min. Se o `main` avançou entre as fatias, o `resume` recusa (o commit tem de ser o mesmo): rode com
+`--ref` apontando para um tag ou branch no commit da fatia 1 (`gh workflow run agente-treino.yml
+--ref <tag> ...`). Foi o caso do v9: a fatia 2 rodou com `--ref agente-v8-q8`, tag que estava no
+mesmo commit.
 
 ### Medir os pesos publicados (workflow `Medição do agente`)
 
@@ -198,7 +203,7 @@ Q5_0. Cada célula é v6 / v7 / v8:
 Somando as três sementes: v6 67, v7 70, v8 68. Por semente, o v8 fica a 0, −2 e +3 do v6, dentro do
 ruído entre sementes (cerca de 5 tarefas). O treino no runner reproduz o do Mac. O v8 não acertou
 nenhum tile `two`. Resultados em `results/v8-mac/q5_0-s*.json` (os de `results/v8/` são os da medição no runner). Não medido: o v8 no laço de conserto
-(`--calls 3`) e em 8 bits.
+(`--calls 3`). Em 8 bits: ver "v8 em 8 bits" abaixo (`agente-v8-q8`, 26, 27, 28).
 
 ### Copiar uma release para o Hugging Face (workflow `Publicar o agente no Hugging Face`)
 
@@ -508,7 +513,78 @@ runners em paralelo), v6 (Mac) / v8 (Actions):
 - O runner é mais lento que o Mac para medir (2,3 a 3,2 tokens por segundo contra 9) e para treinar
   (7639 s contra 1722 s), mas basta: três sementes em 51 minutos de relógio.
 
-Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*`, `results/v7-mac/q5_0-s*`, `results/v8/q5_0-s*`, `results/bases/coder15b-all-s*` e `results/base-q8/base-q8-c3-s*`.
+**v8 em 8 bits (`agente-v8-q8`, GitHub Actions, 2026-12-07).** O workflow de treino rodado de novo
+com as mesmas opções e `type=Q8_0`. A perda saiu **idêntica à do v8 em todas as casas**, passo a
+passo (`results/2026-12-07-treino-v8-q8-log.json` contra `2026-12-02-treino-v8-log.json`): o treino
+no runner é determinístico, e `agente-v8-q8` é o mesmo adaptador do v8 escrito em 8 bits (676 MB em
+vez de 490 MB). A única diferença entre as duas medições é o arredondamento. Mesma medição
+(`--calls 1 --temp 0.3 --set all`), v8 Q5_0 / v8 Q8_0:
+
+| Semente | Funções (de 32) | Tiles conj. 1 (de 9) | Conj. 2 `one` (de 9) | Conj. 2 `two` (de 6) | Total (de 56) |
+|---|---|---|---|---|---|
+| 1 | 11 / 15 | 6 / 5 | 6 / 6 | 0 / 0 | 23 / 26 |
+| 2 | 12 / 14 | 4 / 5 | 3 / 7 | 0 / 1 | 19 / 27 |
+| 3 | 13 / 16 | 7 / 5 | 6 / 7 | 0 / 0 | 26 / 28 |
+
+- Somando as três sementes: **81**, contra 68 em 5 bits e 64 a 70 de todas as versões anteriores em
+  5 bits. Em 8 bits, nenhuma semente ficou abaixo da melhor semente em 5 bits (26). A diferença (13
+  tarefas) é bem maior que o ruído entre sementes (cerca de 5) e vem quase toda das **funções**: 36 →
+  45 nas três sementes; os tiles ficam iguais (32 → 36). Os 5 bits guardam o ganho nos tiles, como o v5
+  já mostrava, mas custam nas funções, o que o v5 em Q8_0 (`--calls 3`, primeira resposta 21, 26, 19)
+  não deixava ver.
+- Passam nas três sementes: 21 tarefas (v8 em 5 bits: 15). Ganham as três: `fib`, `balanced`,
+  `rotate_left`, `disc_corner`, `ring`, `mover`, `parabola`. Perdem as três que tinham em 5 bits:
+  `running_sum`, `stripes`, `wedge`, `sine_bands` (2 → 0 cada): o arredondamento muda o que passa,
+  não só quanto. 18 tarefas não passam em nenhuma semente dos dois tamanhos, entre elas os seis
+  tiles `two` menos `two_discs`.
+- `two_discs` passou na semente 2: dois testes de distância, um por disco, azul, vermelho e fundo
+  branco, com a correção `sqrt` → `isqrt` do compilador. É a segunda vez que um tile `two` passa
+  desde que o conjunto 2 foi separado por `needs` (a primeira foi `two_discs` no v7, uma vez em três).
+- Como terminam as que falham (três sementes somadas, 87 falhas): 30 não compilam, 28 falham no
+  teste, 29 desenham errado, nenhuma estoura ao rodar.
+- Velocidade no runner: 3,4 e 3,5 tokens por segundo nas sementes 1 e 2 (34 s por tarefa) e 7,4 na
+  semente 3 (16 s), que caiu num runner mais rápido; Q8_0 é mais rápido que Q5_0 também aqui (2,3 a
+  3,2). Não medido: se a semente 3 reproduz o mesmo 28 num runner lento (threads diferentes podem
+  mudar os sorteios de ponto flutuante).
+
+**v9: a receita do v7 na nuvem, em duas fatias (GitHub Actions, 2026-12-07 e 2026-12-08).** O treino
+do v7 (`compose 1000`, `repairs 250`: 1815 exemplos) no workflow, em duas execuções: a primeira
+pausou no passo 1575 de 1815 aos 270 minutos, a segunda retomou do checkpoint e publicou
+`agente-v9`. Treino em 20 627 s somando as fatias (5 h 44 min, 2 threads; o Mac levou 6787 s em 4).
+Log em `results/2026-12-07-treino-v9-log.json` (campo `resumed: [1575]`). Perda nas sementes
+guardadas 0,2678 → 0,1696 (v7 no Mac: 0,1695); nas variações guardadas 0,9278 → 0,0065 (0,0066).
+**Treinar em fatias dá o mesmo treino**, dentro do que máquinas diferentes permitem comparar.
+
+Primeira resposta, Q5_0 (`--calls 1 --temp 0.3 --set all`), v7 (Mac) / v9 (Actions):
+
+| Semente | Funções (de 32) | Tiles conj. 1 (de 9) | Conj. 2 `one` (de 9) | Conj. 2 `two` (de 6) | Total (de 56) |
+|---|---|---|---|---|---|
+| 1 | 11 / 11 | 6 / 7 | 5 / 6 | 0 / 0 | 22 / 24 |
+| 2 | 12 / 12 | 6 / 7 | 6 / 5 | 1 (two_discs) / 0 | 25 / 24 |
+| 3 | 12 / 13 | 5 / 7 | 6 / 6 | 0 / 1 (fall) | 23 / 27 |
+
+- Somando as três sementes, em 5 bits: v5 64, v6 67, v7 70, v8 68, **v9 75**. O v9 fica 5 acima do
+  v7, que tem a mesma receita: é o tamanho do ruído entre sementes, então não dá para dizer que a
+  nuvem treinou melhor; dá para dizer que reproduziu. Contra o v8 (sem compostas, 68), são 7 a mais,
+  todos nos tiles (32 → 39; funções 36 → 36): o que as 1000 compostas compram, aqui como no Mac,
+  é tile, não função.
+- Passam nas três sementes: 19 tarefas (v7: 18). Os tiles do conjunto 1 são o ponto firme: 7 de 9
+  em todas as sementes (`checker`, `solid`, `halves`, `border`, `circle`, `clock`, `box`; `hgrad2`
+  cai uma vez, `stripes` só passa uma vez). `halves` e `diagonal` passam a existir (0 → 3 e 0 → 2 no
+  v7 → v9).
+- **`fall` passou na semente 3**, sem conserto: disco de raio 3 em `width / 2`, com
+  `cy = 3 + 20·s²`, fundo preto, alfa 255. É o primeiro tile `two` que passa fora do `two_discs`. Os
+  outros cinco continuam a falhar nas três sementes; `two_discs`, que passou uma vez no v7 e no
+  v8-q8, aqui desenha errado nas três.
+- Como terminam as que falham (três sementes somadas, 93 falhas): 26 não compilam (v7: 38), 38
+  falham no teste (34), 28 desenham errado (26), 1 estoura ao rodar.
+- Velocidade no runner: 2,3 a 3,1 tokens por segundo, 40 a 55 s por tarefa; as três sementes em 53
+  minutos de relógio.
+- Não medido: v9 em 8 bits. Pelo que o v8-q8 mostrou (+13 sobre o mesmo adaptador em 5 bits, quase
+  tudo em funções), é a próxima medição que vale a pena: `type=Q8_0` deve dar o melhor dos dois,
+  tiles das compostas e funções dos 8 bits.
+
+Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*`, `results/v7-mac/q5_0-s*`, `results/v8/q5_0-s*`, `results/v8-q8/q8_0-s*`, `results/v9/q5_0-s*`, `results/bases/coder15b-all-s*` e `results/base-q8/base-q8-c3-s*`.
 
 Limites conhecidos:
 

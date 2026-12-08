@@ -36,15 +36,20 @@ programas de desenho conferidos pelos pixels. Conta só a primeira resposta, em 
 |---|---|---|---|---|
 | modelo de base, sem ajuste (8 bits) | 11, 7, 11 | 2, 1, 2 | 0, 0, 0 | 13, 8, 13 |
 | `agente-v8` (este arquivo) | 11, 12, 13 | 12, 7, 13 | 0, 0, 0 | 23, 19, 26 |
+| `agente-v8-q8` (o mesmo ajuste, 8 bits, 676 MB) | 15, 14, 16 | 11, 12, 12 | 0, 1, 0 | 26, 27, 28 |
+| `agente-v9` (mais 1000 desenhos compostos no treino, 5 bits) | 11, 12, 13 | 13, 12, 13 | 0, 0, 1 | 24, 24, 27 |
 
 - Num pedido simples de desenho (uma forma, um padrão, um movimento), acerta de primeira em pouco
   mais da metade das vezes (32 de 54).
-- **Não junta duas ideias** num desenho (dois discos, uma bola que cai): nenhum acerto.
+- **Não junta duas ideias** num desenho (dois discos, uma bola que cai): um acerto em três sorteios
+  nas versões `v8-q8` e `v9`, nenhum nesta.
 - **Quase não conserta o próprio erro**: ao receber o erro do compilador, devolve o mesmo programa em
   cerca de oito de cada dez vezes (medido na versão v5, com os mesmos dados de conserto).
-- Em funções comuns não é melhor que o modelo de base.
+- Em funções comuns, em 5 bits, não é melhor que o modelo de base; em 8 bits (`agente-v8-q8`) acerta
+  15, 14, 16 de 32.
 - **A compressão importa**: gravado em 4 bits por arredondamento simples, o ajuste perde quase todo
-  o ganho nos desenhos. Por isso o arquivo é de 5 bits.
+  o ganho nos desenhos. Por isso o arquivo é de 5 bits. Em 8 bits ele acerta mais funções (acima),
+  ao custo de 186 MB a mais para baixar.
 - Não medido: celulares, outros navegadores, placa de vídeo (WebGPU), pedidos em português.
 
 ## Como é usado
