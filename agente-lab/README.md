@@ -544,7 +544,8 @@ com `--real-repairs 250`: havia 347 reais, então os 250 consertos são todos re
 mutação. Dos 250: 165 desenham errado, 71 não compilam, 14 estouram ao rodar; 157 vêm de compostas
 e 93 de variações. 815 exemplos, 2894 s no Mac (4 threads), log em
 `results/2026-12-08-treino-v10-mac-log.json`. Perda nas sementes guardadas 0,2678 → 0,1916 (v8:
-→ 0,1701; as sementes guardadas incluem consertos de mutação, que o v10 não viu). Perda nas
+→ 0,1701). Provável causa, não separada por tipo: 30 dos 48 exemplos guardados são consertos de
+mutação, que o v10 não viu. Perda nas
 variações guardadas 0,9277 → 0,0279 (v8: → 0,9683): 209 das 271 guardadas são compostas, e os
 consertos reais ensinam programas de compostas como resposta; não são as mesmas, as guardadas
 ficaram fora da coleta.
@@ -569,13 +570,20 @@ O laço inteiro (`--calls 3`), "primeira resposta → fim do laço":
 | v8 | 2 (`transpose`, `leap_year`) | 87 % (175 de 202) | 1 de 147 |
 | v10 | 9 (`ring` nas três sementes, `parabola` em duas, `two_discs`, `box`, `blend`, `max_subarray`) | 53 % (106 de 201) | 6 de 157 |
 
-- **A hipótese se confirma em parte.** Com consertos reais, o modelo deixa de devolver o mesmo
-  arquivo na maioria das vezes (87 % → 53 %) e o laço passa a salvar tarefas: 9 em três sementes
-  contra 2, 8 delas tiles do conjunto 2, o tipo de erro (desenho errado de compostas) que mais
-  aparece nos consertos reais. Duas delas são tiles `two` (`two_discs`, `blend`).
-- **O ganho é pequeno perto do ruído.** No fim do laço, 73 contra 69 de 168; a diferença entre
-  sementes do mesmo modelo é maior (v10: 21 a 26 no fim). Com `--calls 1`, 72 contra 68, também
-  dentro do ruído.
+- **O que o laço mostra sem ambiguidade: o v10 repete menos.** Com consertos reais, o conserto
+  volta idêntico em 53 % das vezes, contra 87 % no v8.
+- **As tarefas salvas não provam a hipótese.** O v10 salvou 9 tarefas em três sementes contra 2, 8
+  delas tiles do conjunto 2, duas `two` (`two_discs`, `blend`). Mas o v10 mudou duas coisas de uma
+  vez: viu consertos reais e, nas respostas deles, 157 programas de imagens compostas que a receita
+  do v8 não tem (a perda das variações guardadas, quase todas compostas, cai de 0,97 para 0,03). Por
+  grupo, no fim do laço (três sementes somadas, v8 → v10): funções 36 → 36, conjunto 1 17 → 19,
+  `one` 16 → 14, `two` 0 → 4. O v10 já acerta `two` na primeira resposta, sem conserto (2 na semente
+  2 com `--calls 3`, 1 na semente 3 com `--calls 1`), o que aponta para os programas compostos e não
+  para o conserto. Em `one`, a primeira resposta do v10 é pior que a do v8 (`--calls 1`: 10 contra 15;
+  primeira de `--calls 3`: 8 contra 16) e os consertos a trazem de volta a 14, ainda abaixo dos 16 do
+  v8: recuperam terreno, não ganham.
+- **No total, dentro do ruído.** Fim do laço 73 contra 69 de 168; com `--calls 1`, 72 contra 68. A
+  diferença entre sementes do mesmo modelo é maior (v10: 21 a 26 no fim).
 - **Consertar mais também quebra mais:** 6 consertos do v10 tiraram de compilar um programa que
   compilava (v8: 1). Nenhuma tarefa que já passava foi perdida, porque o laço só conserta o que falha.
 - **Ressalvas.** Os consertos reais vêm de tiles; o v10 não viu nenhum conserto de função, e
@@ -586,7 +594,8 @@ O laço inteiro (`--calls 3`), "primeira resposta → fim do laço":
 Resultados em `results/v8-mac/q5_0-c3-s*`, `results/v10-mac/q5_0-s*` e `results/v10-mac/q5_0-c3-s*`;
 as contas do laço saem de `node loop-stats.mjs <arquivos>`.
 
-Não medido: v10 em 8 bits, v10 com `--retry 2`, misturas de reais e de mutação (por exemplo 125 + 125),
+Não medido: o controle que separaria as duas mudanças (receita do v8 com os mesmos 157 programas
+compostos como escrita e consertos de mutação), o v7 no laço (`--calls 3`), v10 em 8 bits, v10 com `--retry 2`, misturas de reais e de mutação (por exemplo 125 + 125),
 coleta além dos 600 pedidos ou com mais de uma resposta por pedido, e uma segunda rodada (coletar os
 erros do v10 e treinar de novo).
 
