@@ -85,6 +85,29 @@ jobs:
               echo "| \`$f\` | $(stat -c %s "wllama/esm/$f") bytes, \`${a:0:16}…\` | $(stat -c %s "npm/package/esm/$f") bytes, \`${b:0:16}…\` | $([ "$a" = "$b" ] && echo sim || echo não) |"
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"
+          # Where the two .wasm files differ, section by section (a WebAssembly file is a list of sections).
+          node - <<'JS' | tee -a "$GITHUB_STEP_SUMMARY"
+          const { createHash } = require('node:crypto');
+          const { readFileSync } = require('node:fs');
+          const NAMES = ['custom', 'type', 'import', 'function', 'table', 'memory', 'global', 'export', 'start', 'element', 'code', 'data', 'data count', 'tag'];
+          const sections = (file) => {
+            const b = readFileSync(file); const out = []; let at = 8;
+            const leb = () => { let v = 0, shift = 0; for (;;) { const x = b[at++]; v += (x & 127) * 2 ** shift; shift += 7; if (x < 128) return v; } };
+            while (at < b.length) {
+              const id = b[at++]; const size = leb(); const start = at; let name = NAMES[id] ?? `id ${id}`;
+              if (id === 0) { const n = leb(); name = `custom "${b.subarray(at, at + n).toString('utf8')}"`; }
+              out.push({ name, size, hash: createHash('sha256').update(b.subarray(start, start + size)).digest('hex') });
+              at = start + size;
+            }
+            return out;
+          };
+          const [ours, theirs] = [sections('wllama/esm/wasm/wllama.wasm'), sections('npm/package/esm/wasm/wllama.wasm')];
+          console.log('\n| Seção do .wasm | Aqui (bytes) | npm (bytes) | Iguais |\n|---|---|---|---|');
+          for (let i = 0; i < Math.max(ours.length, theirs.length); i++) {
+            const a = ours[i], b = theirs[i];
+            console.log(`| ${a?.name ?? b?.name} | ${a?.size ?? '-'} | ${b?.size ?? '-'} | ${a && b && a.hash === b.hash ? 'sim' : 'não'} |`);
+          }
+          JS
 
       - name: Juntar o que vai na release
         run: |
@@ -103,6 +126,7 @@ jobs:
           const { createHash } = require('node:crypto');
           const { readFileSync, writeFileSync } = require('node:fs');
           const sh = (c) => execSync(c, { encoding: 'utf8' }).trim();
+          const attempt = (f) => { try { return f(); } catch { return null; } };
           const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
           const emsdk = /EMSDK_IMAGE_TAG="([^"]+)"/.exec(readFileSync('wllama/scripts/build_wasm.sh', 'utf8'))?.[1];
           const dawn = /DAWN_TAG=(\S+)/.exec(readFileSync('wllama/scripts/docker-compose.yml', 'utf8'))?.[1];
@@ -110,7 +134,7 @@ jobs:
           writeFileSync('out/BUILD.json', JSON.stringify({
             wllama: { repo: process.env.WLLAMA_REPO, version: process.env.WLLAMA_VERSION, commit: process.env.WLLAMA_COMMIT },
             llamaCpp: { commit: sh('git -C wllama/llama.cpp rev-parse HEAD'), commits: +sh('git -C wllama/llama.cpp rev-list --count HEAD') },
-            emsdkImage: { tag: emsdk, id: sh(`docker image inspect emscripten/emsdk:${emsdk} --format '{{index .RepoDigests 0}}'`) },
+            emsdkImage: { tag: emsdk, digest: attempt(() => sh(`docker buildx imagetools inspect emscripten/emsdk:${emsdk} --format '{{.Manifest.Digest}}'`)) },
             dawn: { tag: dawn, sha256: sha('wllama/build/emdawn.zip') },
             recipe: process.env.GITHUB_SHA,
             sameAsNpm: { 'index.js': same('index.js'), 'wllama.wasm': same('wasm/wllama.wasm') },
