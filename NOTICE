@@ -21,8 +21,12 @@ Third-party work this repository builds on, and what its releases redistribute:
   component.
   https://github.com/ryancbuckley/rust-playground-inbrowser
 
-- agente-lab runs models with wllama (MIT), fetched at run time and not
-  redistributed here. https://github.com/ngxson/wllama
+- Releases named wllama-<version>-<commit> hold wllama, Copyright Xuan-Son
+  Nguyen (MIT), built from its source with the llama.cpp it pins (MIT,
+  Copyright the ggml authors). Each release carries their licences and those of
+  what llama.cpp includes. https://github.com/ngxson/wllama
+
+- agente-lab runs models with wllama from npm (MIT), fetched at run time.
 
 - agente-lab/data/imported.mjs, and the training examples made from it in
   agente-lab/data/out/, hold programs from exercism/rust (MIT, Copyright

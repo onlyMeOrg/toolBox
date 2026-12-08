@@ -1,0 +1,137 @@
+# Builds wllama (llama.cpp compiled to WebAssembly, by Xuan-Son Nguyen, MIT), the engine that runs the
+# agent's model on outropedro.com.br/agente/, from its source at a pinned commit, and publishes the
+# two files the page loads as a release. Until now the page used the files of the npm package: with
+# this, the binary a visitor runs is one built here, from sources anyone can read, as the compiler is.
+#
+# The build is wllama's own (its scripts, its pinned llama.cpp submodule, its pinned emsdk image),
+# unchanged. The result is compared with the npm package of the same version, and the summary says
+# whether the two files are the same bytes.
+#
+# Run by hand to publish. A pull request that touches this file builds and compares, without
+# publishing. To update: change the version, the commit and the npm integrity below, then measure the
+# model again with the new files (agente-lab) before the site uses them.
+name: wllama do agente
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/agente-wllama.yml
+
+permissions:
+  contents: read
+
+env:
+  WLLAMA_REPO: https://github.com/ngxson/wllama
+  WLLAMA_VERSION: 3.13.0
+  # The tag 3.13.0, which is also the gitHead the npm package declares.
+  WLLAMA_COMMIT: 6647c1ea3837b2f0205a300c3bf5ff644aaa06bf
+  # The npm package's integrity, as in the site's package-lock.json: what the build is compared with.
+  NPM_INTEGRITY: sha512-ZvoRdQAn+E+18EvQ9qS036gudiI9rbZRBJgG/qNICPPwrA0Y6SMMdbziz/j7K/0WxcbJlhaRraVIYsnEy732NA==
+
+jobs:
+  wllama:
+    name: Compilar, comparar e publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Fontes do wllama e do llama.cpp, nos commits fixados
+        run: |
+          git init -q wllama
+          git -C wllama fetch -q --depth 1 "$WLLAMA_REPO" "$WLLAMA_COMMIT"
+          git -C wllama checkout -q FETCH_HEAD
+          [ "$(git -C wllama rev-parse HEAD)" = "$WLLAMA_COMMIT" ]
+          [ "$(node -p "require('./wllama/package.json').version")" = "$WLLAMA_VERSION" ]
+          # Whole history of llama.cpp: wllama names its build by the number of commits.
+          git -C wllama submodule update --init --recursive
+          git -C wllama submodule status --recursive
+
+      - name: Compilar o WebAssembly (o script do próprio wllama, na imagem emsdk que ele fixa)
+        working-directory: wllama
+        env:
+          SKIP_COMPAT: '1'
+        run: |
+          npm ci
+          ./scripts/build_wasm.sh
+          test -s src/wasm/wllama.wasm
+          npm run build:glue
+
+      - name: Montar o pacote JavaScript
+        working-directory: wllama
+        run: |
+          npm run build:worker
+          npm run build:tsup
+          ./scripts/post_build.sh
+          ls -la esm esm/wasm
+
+      - name: Comparar com o pacote do npm
+        run: |
+          mkdir npm && cd npm
+          curl -sSfL -o pkg.tgz "https://registry.npmjs.org/@wllama/wllama/-/wllama-$WLLAMA_VERSION.tgz"
+          [ "sha512-$(openssl dgst -sha512 -binary pkg.tgz | base64 -w0)" = "$NPM_INTEGRITY" ] || { echo "::error::o pacote do npm não é o do integrity fixado"; exit 1; }
+          tar -xzf pkg.tgz
+          cd ..
+          {
+            echo "### wllama $WLLAMA_VERSION, compilado aqui e o do npm"
+            echo
+            echo "| Arquivo | Compilado aqui | Pacote do npm | Iguais |"
+            echo "|---|---|---|---|"
+            for f in index.js wasm/wllama.wasm; do
+              a=$(sha256sum "wllama/esm/$f" | cut -d' ' -f1); b=$(sha256sum "npm/package/esm/$f" | cut -d' ' -f1)
+              echo "| \`$f\` | $(stat -c %s "wllama/esm/$f") bytes, \`${a:0:16}…\` | $(stat -c %s "npm/package/esm/$f") bytes, \`${b:0:16}…\` | $([ "$a" = "$b" ] && echo sim || echo não) |"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Juntar o que vai na release
+        run: |
+          mkdir out
+          cp wllama/esm/index.js out/index.js
+          cp wllama/esm/wasm/wllama.wasm out/wllama.wasm
+          cp wllama/LICENCE out/LICENCE-wllama.txt
+          # llama.cpp's own licence and the ones of what it carries.
+          {
+            echo "llama.cpp ($(git -C wllama/llama.cpp rev-parse HEAD))"; echo; cat wllama/llama.cpp/LICENSE
+            for f in wllama/llama.cpp/licenses/*; do [ -f "$f" ] && { echo; echo "---- $(basename "$f") ----"; echo; cat "$f"; }; done
+          } > out/LICENSES-llama.cpp.txt
+          cp NOTICE out/NOTICE.txt
+          node - <<'JS'
+          const { execSync } = require('node:child_process');
+          const { createHash } = require('node:crypto');
+          const { readFileSync, writeFileSync } = require('node:fs');
+          const sh = (c) => execSync(c, { encoding: 'utf8' }).trim();
+          const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
+          const emsdk = /EMSDK_IMAGE_TAG="([^"]+)"/.exec(readFileSync('wllama/scripts/build_wasm.sh', 'utf8'))?.[1];
+          const dawn = /DAWN_TAG=(\S+)/.exec(readFileSync('wllama/scripts/docker-compose.yml', 'utf8'))?.[1];
+          const same = (f) => sha(`wllama/esm/${f}`) === sha(`npm/package/esm/${f}`);
+          writeFileSync('out/BUILD.json', JSON.stringify({
+            wllama: { repo: process.env.WLLAMA_REPO, version: process.env.WLLAMA_VERSION, commit: process.env.WLLAMA_COMMIT },
+            llamaCpp: { commit: sh('git -C wllama/llama.cpp rev-parse HEAD'), commits: +sh('git -C wllama/llama.cpp rev-list --count HEAD') },
+            emsdkImage: { tag: emsdk, id: sh(`docker image inspect emscripten/emsdk:${emsdk} --format '{{index .RepoDigests 0}}'`) },
+            dawn: { tag: dawn, sha256: sha('wllama/build/emdawn.zip') },
+            recipe: process.env.GITHUB_SHA,
+            sameAsNpm: { 'index.js': same('index.js'), 'wllama.wasm': same('wasm/wllama.wasm') },
+          }, null, '\t') + '\n');
+          JS
+          cat out/BUILD.json
+          cd out && sha256sum * > SHA256SUMS && ls -la && cat SHA256SUMS
+
+      - name: Publicar
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="wllama-$WLLAMA_VERSION-${GITHUB_SHA:0:7}"
+          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "wllama $WLLAMA_VERSION, compilado aqui" \
+            --notes "wllama $WLLAMA_VERSION ($WLLAMA_REPO em $WLLAMA_COMMIT), de Xuan-Son Nguyen, licença MIT, com o llama.cpp que ele fixa: compilado pelos scripts do próprio projeto, sem alteração. BUILD.json diz os commits, a imagem do compilador e se os arquivos são os mesmos bytes do pacote do npm. Ainda não medido com o modelo do agente: não é para uso antes disso."
+          {
+            echo
+            echo "### Publicado em $TAG"
+            echo '```'
+            cat out/SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
