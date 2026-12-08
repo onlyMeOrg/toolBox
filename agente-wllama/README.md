@@ -20,6 +20,20 @@ como já acontece com o compilador (`agente-toolchain/`).
 O workflow compara o resultado com o pacote do npm da mesma versão e diz, no resumo e em
 `BUILD.json`, se os dois arquivos têm os mesmos bytes.
 
+## O que a comparação mostrou (2026-12-08, wllama 3.13.0)
+
+Três builds seguidos, num runner do GitHub, cinco minutos cada:
+
+- `index.js` sai com os mesmos bytes do pacote do npm.
+- `wllama.wasm` sai com o mesmo tamanho (10 244 628 bytes) e 13 das 14 seções idênticas. Na seção de
+  código diferem 80 bytes, em 4 trechos, e esses bytes mudam também de um build daqui para o outro.
+  Quatro trechos de 20 bytes é o tamanho de uma data com hora de compilação; não foi confirmado
+  olhando os bytes.
+
+Ou seja: o binário do npm corresponde ao código-fonte desse commit, a menos de 80 bytes que variam
+a cada compilação. O build não é reprodutível bit a bit, então o site fixa o sha256 do arquivo de
+uma release, não "o hash que o código-fonte dá".
+
 ## O que sai numa release
 
 | Arquivo | O que é |
