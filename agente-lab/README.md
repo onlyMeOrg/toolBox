@@ -508,7 +508,89 @@ runners em paralelo), v6 (Mac) / v8 (Actions):
 - O runner é mais lento que o Mac para medir (2,3 a 3,2 tokens por segundo contra 9) e para treinar
   (7639 s contra 1722 s), mas basta: três sementes em 51 minutos de relógio.
 
-Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*`, `results/v7-mac/q5_0-s*`, `results/v8/q5_0-s*`, `results/bases/coder15b-all-s*` e `results/base-q8/base-q8-c3-s*`.
+### Consertos feitos dos erros reais (v10, 2026-12-08)
+
+Hipótese: consertos montados com os erros que o próprio modelo comete ensinam a consertar melhor que
+os de mutação (o v5 devolvia o mesmo arquivo em 79 % dos consertos).
+
+**A coleta (`data/selfrepair.mjs` e `data/selfrepair.html`).** Para cada variação de treino e cada
+imagem composta (`data/out/variants.jsonl` e `compose.jsonl`, sem as guardadas, índice % 7 == 6),
+o `agente-v8-q5_0.gguf` escreve uma resposta com o mesmo pedido do laço (`TILE_NOTE`, `TILE_HEAD`,
+temp 0,3), as correções do compilador entram como no `lab.html`, e a resposta passa pela prova das
+variações (compila, roda em 64x48 e 80x40 em cada tempo, imagem igual à referência dentro de `tol` e
+`slack`). Cada falha vira uma linha `{ id, ask, broken, stage, why }` em `data/out/selfrepair.jsonl`,
+com `stage` e `why` nas palavras que o laço dá ao modelo num conserto. As tarefas de medição
+(`tasks.mjs`, `tasks2.mjs`) não entram. `node data/selfrepair.mjs --model agente-v8-q5_0.gguf --n 600`
+(25 s por pedido no Mac, 4 h 10 min).
+
+Dos 600 pedidos, 347 falharam (resumo em `data/out/selfrepair.summary.json`):
+
+| | Pedidos | Falharam | Desenha errado | Não compila | Estoura ao rodar |
+|---|---|---|---|---|---|
+| Variações de treino | 387 | 135 | 122 | 12 | 1 |
+| Primeiras compostas | 213 | 212 | 107 | 83 | 22 |
+
+As compostas falham quase todas porque o v8 nunca as viu (receita com compose −1). Nenhuma falha
+foi salva só pelas correções do compilador.
+
+**Os exemplos.** `data/examples.mjs` transforma cada falha num exemplo `kind: "repair"` com
+`real: true`, no formato dos outros consertos (`repairUser(pedido, código quebrado, porquê)`),
+respondido pelo programa provado da variação. `train.py --real-repairs N` põe até N deles entre os
+`--repairs`, e completa com os de mutação se faltarem (−1 = todos). Sem a opção, a mistura e as
+sementes guardadas não mudam.
+
+**O treino v10.** Receita do v8 (`--write-copies 1 --repairs 250 --compose -1 --max-tokens 1300`)
+com `--real-repairs 250`: havia 347 reais, então os 250 consertos são todos reais e nenhum de
+mutação. Dos 250: 165 desenham errado, 71 não compilam, 14 estouram ao rodar; 157 vêm de compostas
+e 93 de variações. 815 exemplos, 2894 s no Mac (4 threads), log em
+`results/2026-12-08-treino-v10-mac-log.json`. Perda nas sementes guardadas 0,2678 → 0,1916 (v8:
+→ 0,1701; as sementes guardadas incluem consertos de mutação, que o v10 não viu). Perda nas
+variações guardadas 0,9277 → 0,0279 (v8: → 0,9683): 209 das 271 guardadas são compostas, e os
+consertos reais ensinam programas de compostas como resposta; não são as mesmas, as guardadas
+ficaram fora da coleta.
+
+**A medição** (Q5_0, `--temp 0.3 --set all`, sementes 1 a 3, Mac). Primeira resposta só
+(`--calls 1`), por semente:
+
+| | Funções (de 32) | Tiles conj. 1 (de 9) | Conj. 2 `one` (de 9) | Conj. 2 `two` (de 6) | Total (de 56) | Soma |
+|---|---|---|---|---|---|---|
+| v8 | 11, 12, 13 | 6, 4, 7 | 6, 3, 6 | 0, 0, 0 | 23, 19, 26 | 68 |
+| v10 | 12, 13, 16 | 7, 6, 7 | 3, 3, 4 | 0, 0, 1 | 22, 22, 28 | 72 |
+
+O laço inteiro (`--calls 3`), "primeira resposta → fim do laço":
+
+| | Funções | Tiles conj. 1 | Conj. 2 `one` | Conj. 2 `two` | Total | Soma |
+|---|---|---|---|---|---|---|
+| v8 | 12→12, 10→12, 12→12 | 6→6, 5→5, 6→6 | 5→5, 4→4, 7→7 | 0→0, 0→0, 0→0 | 23→23, 19→21, 25→25 | 67→69 |
+| v10 | 13→13, 12→12, 10→11 | 7→7, 6→6, 6→6 | 2→5, 4→5, 2→4 | 0→1, 2→3, 0→0 | 22→26, 24→26, 18→21 | 64→73 |
+
+| | Tarefas salvas por conserto | Consertos que voltaram idênticos | Consertos que quebraram um programa que compilava |
+|---|---|---|---|
+| v8 | 2 (`transpose`, `leap_year`) | 87 % (175 de 202) | 1 de 147 |
+| v10 | 9 (`ring` nas três sementes, `parabola` em duas, `two_discs`, `box`, `blend`, `max_subarray`) | 53 % (106 de 201) | 6 de 157 |
+
+- **A hipótese se confirma em parte.** Com consertos reais, o modelo deixa de devolver o mesmo
+  arquivo na maioria das vezes (87 % → 53 %) e o laço passa a salvar tarefas: 9 em três sementes
+  contra 2, 8 delas tiles do conjunto 2, o tipo de erro (desenho errado de compostas) que mais
+  aparece nos consertos reais. Duas delas são tiles `two` (`two_discs`, `blend`).
+- **O ganho é pequeno perto do ruído.** No fim do laço, 73 contra 69 de 168; a diferença entre
+  sementes do mesmo modelo é maior (v10: 21 a 26 no fim). Com `--calls 1`, 72 contra 68, também
+  dentro do ruído.
+- **Consertar mais também quebra mais:** 6 consertos do v10 tiraram de compilar um programa que
+  compilava (v8: 1). Nenhuma tarefa que já passava foi perdida, porque o laço só conserta o que falha.
+- **Ressalvas.** Os consertos reais vêm de tiles; o v10 não viu nenhum conserto de função, e
+  nas funções o laço salvou 1 (v8: 2). A primeira resposta de `--calls 3` não é a de `--calls 1`
+  (os consertos gastam sorteios; v10 semente 3: 18 contra 28). Uma coleta só, de um modelo só (v8),
+  com uma resposta por pedido.
+
+Resultados em `results/v8-mac/q5_0-c3-s*`, `results/v10-mac/q5_0-s*` e `results/v10-mac/q5_0-c3-s*`;
+as contas do laço saem de `node loop-stats.mjs <arquivos>`.
+
+Não medido: v10 em 8 bits, v10 com `--retry 2`, misturas de reais e de mutação (por exemplo 125 + 125),
+coleta além dos 600 pedidos ou com mais de uma resposta por pedido, e uma segunda rodada (coletar os
+erros do v10 e treinar de novo).
+
+Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*`, `results/v7-mac/q5_0-s*`, `results/v8/q5_0-s*`, `results/v8-mac/`, `results/v10-mac/`, `results/bases/coder15b-all-s*` e `results/base-q8/base-q8-c3-s*`.
 
 Limites conhecidos:
 
