@@ -96,7 +96,7 @@ jobs:
             while (at < b.length) {
               const id = b[at++]; const size = leb(); const start = at; let name = NAMES[id] ?? `id ${id}`;
               if (id === 0) { const n = leb(); name = `custom "${b.subarray(at, at + n).toString('utf8')}"`; }
-              out.push({ name, size, hash: createHash('sha256').update(b.subarray(start, start + size)).digest('hex') });
+              out.push({ name, size, bytes: b.subarray(start, start + size), hash: createHash('sha256').update(b.subarray(start, start + size)).digest('hex') });
               at = start + size;
             }
             return out;
@@ -105,7 +105,14 @@ jobs:
           console.log('\n| Seção do .wasm | Aqui (bytes) | npm (bytes) | Iguais |\n|---|---|---|---|');
           for (let i = 0; i < Math.max(ours.length, theirs.length); i++) {
             const a = ours[i], b = theirs[i];
-            console.log(`| ${a?.name ?? b?.name} | ${a?.size ?? '-'} | ${b?.size ?? '-'} | ${a && b && a.hash === b.hash ? 'sim' : 'não'} |`);
+            let note = a && b && a.hash === b.hash ? 'sim' : 'não';
+            if (note === 'não' && a && b && a.size === b.size) {
+              // Same length: how many bytes differ, and in how many separate stretches.
+              let differ = 0, runs = 0, inRun = false, first = -1;
+              for (let k = 0; k < a.size; k++) { const d = a.bytes[k] !== b.bytes[k]; if (d) { differ++; if (!inRun) { runs++; if (first < 0) first = k; } } inRun = d; }
+              note = `não: ${differ} bytes em ${runs} trechos, o primeiro na posição ${first}`;
+            }
+            console.log(`| ${a?.name ?? b?.name} | ${a?.size ?? '-'} | ${b?.size ?? '-'} | ${note} |`);
           }
           JS
 
