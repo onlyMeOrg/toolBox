@@ -35,6 +35,7 @@ parser.add_argument("--threads", type=int, default=0, help="CPU threads (0 = wha
 parser.add_argument("--compose", type=int, default=0, help="use only the first N composed pictures (data/compose.mjs); 0 = all, -1 = none")
 parser.add_argument("--write-copies", type=int, default=3, help="how many times a seed's write example is seen")
 parser.add_argument("--repairs", type=int, default=0, help="keep at most this many repair examples (0 = all that the sampling keeps)")
+parser.add_argument("--real-repairs", type=int, default=0, help="how many of the repairs are real mistakes (selfrepair.mjs) instead of mutations: at most this many, all there are if fewer (-1 = all); the rest of --repairs are mutations")
 args = parser.parse_args()
 random.seed(args.seed)
 if args.threads:
@@ -43,6 +44,10 @@ device = torch.device(args.device)
 torch.manual_seed(args.seed)
 
 rows = [json.loads(line) for line in open(args.examples, encoding="utf8")]
+# Real repairs (a model's own mistakes on training variants) are kept apart, so that without
+# --real-repairs the mix is exactly what it was before they existed.
+real = [r for r in rows if r.get("real")]
+rows = [r for r in rows if not r.get("real")]
 seeds = sorted({r["seed"] for r in rows if not r.get("variant")})
 held = set(seeds[5::11])  # whole seeds kept out: their loss says whether it learns or memorises
 # Variants of the recipe notebook: one in seven of each template is kept out instead (index 6 and 13).
@@ -68,6 +73,16 @@ if args.repairs:
     repairs = [r for r in train if r["kind"] == "repair"]
     random.shuffle(repairs)
     train = [r for r in train if r["kind"] != "repair"] + repairs[:args.repairs]
+if args.real_repairs:
+    # Own generator, so the rest of the run's random choices stay the same.
+    picked = sorted(real, key=lambda r: r["id"])
+    random.Random(args.seed).shuffle(picked)
+    picked = picked[:len(picked) if args.real_repairs < 0 else args.real_repairs]
+    if args.repairs:
+        picked = picked[:args.repairs]
+        mutations = [r for r in train if r["kind"] == "repair"][:args.repairs - len(picked)]
+        train = [r for r in train if r["kind"] != "repair"] + mutations
+    train += picked
 check = [r for r in rows if r["seed"] in held and (r["kind"] == "write" or r.get("autofix") in ("none", "other"))]
 check_variants = [r for r in rows if held_variant(r)]
 
@@ -112,7 +127,7 @@ sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 20) 
 adapter = lambda: {n: p.detach().cpu() for n, p in model.named_parameters() if p.requires_grad}
 
 log = {"base": BASE, "rank": args.rank, "lr": args.lr, "epochs": args.epochs, "trainable": trainable,
-       "examples": len(train), "variants": sum(1 for r in train if r.get("variant")), "composed": sum(1 for r in train if r["seed"] == "v_compose"), "repairs": sum(1 for r in train if r["kind"] == "repair"), "heldVariants": len(check_variants), "heldSeeds": sorted(held), "heldExamples": len(check), "device": args.device, "threads": torch.get_num_threads(), "steps": []}
+       "examples": len(train), "variants": sum(1 for r in train if r.get("variant")), "composed": sum(1 for r in train if r["seed"] == "v_compose"), "repairs": sum(1 for r in train if r["kind"] == "repair"), "realRepairs": sum(1 for r in train if r.get("real")), "heldVariants": len(check_variants), "heldSeeds": sorted(held), "heldExamples": len(check), "device": args.device, "threads": torch.get_num_threads(), "steps": []}
 step = 0
 running = None
 spent = 0.0  # seconds of training before this session

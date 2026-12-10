@@ -1,0 +1,1793 @@
+{
+	"summary": {
+		"model": "v10-q5_0.gguf",
+		"calls": 3,
+		"seed": 3,
+		"temp": 0.3,
+		"few": false,
+		"set": "all",
+		"kind": "all",
+		"recipes": 0,
+		"retry": 0,
+		"shard": "0/1",
+		"tasks": 56,
+		"pass": 21,
+		"firstTry": 16,
+		"passFn": 11,
+		"fn": 32,
+		"passTile": 10,
+		"tile": 24,
+		"passSet2": 4,
+		"set2": 15,
+		"retries": 0,
+		"tokensPerSecond": 8,
+		"secondsPerTask": 36,
+		"loadMs": 1418
+	},
+	"tasks": [
+		{
+			"id": "fib",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn fib(n: u32) -> u64 {\n    if n == 0 {\n        return 0;\n    }\n    if n == 1 {\n        return 1;\n    }\n    let mut a = 0;\n    let mut b = 1;\n    let mut fib = 0;\n    for _ in 2..=n {\n        fib = a + b;\n        a = b;\n        b = fib;\n    }\n    fib\n}\n",
+					"genMs": 8711,
+					"tokens": 100,
+					"promptTokens": 105
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "pub fn fib(n: u32) -> u64 {\n    if n == 0 {\n        return 0;\n    }\n    if n == 1 {\n        return 1;\n    }\n    let mut a = 0;\n    let mut b = 1;\n    let mut fib = 0;\n    for _ in 2..=n {\n        fib = a + b;\n        a = b;\n        b = fib;\n    }\n    fib\n}\n"
+		},
+		{
+			"id": "palindrome",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn is_palindrome(s: &str) -> bool {\n    let mut s = s.to_lowercase();\n    let mut chars: Vec<char> = s.chars().filter(|c| c.is_alphanumeric()).collect();\n    chars.reverse();\n    chars == chars.iter().cloned().collect::<Vec<char>>()\n}\n",
+					"genMs": 4440,
+					"tokens": 66,
+					"promptTokens": 90
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn is_palindrome(s: &str) -> bool {\n    let mut s = s.to_lowercase();\n    let chars: Vec<char> = s.chars().filter(|c| c.is_alphanumeric() || c == ' ').collect();\n    chars == chars.iter().cloned().collect::<Vec<char>>()\n}\n",
+					"genMs": 10606,
+					"tokens": 67,
+					"promptTokens": 288
+				},
+				{
+					"what": "autofix",
+					"code": "pub fn is_palindrome(s: &str) -> bool {\n    let mut s = s.to_lowercase();\n    let chars: Vec<char> = s.chars().filter(|c| c.is_alphanumeric() || *c == ' ').collect();\n    chars == chars.iter().cloned().collect::<Vec<char>>()\n}\n"
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn is_palindrome(s: &str) -> bool {\n    let mut s = s.to_lowercase();\n    let chars: Vec<char> = s.chars().filter(|c| c.is_alphanumeric() || *c == ' ').collect();\n    chars == chars.iter().cloned().collect::<Vec<char>>()\n}\n",
+					"genMs": 9377,
+					"tokens": 67,
+					"promptTokens": 289
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 1,
+			"last": "test",
+			"code": "pub fn is_palindrome(s: &str) -> bool {\n    let mut s = s.to_lowercase();\n    let chars: Vec<char> = s.chars().filter(|c| c.is_alphanumeric() || *c == ' ').collect();\n    chars == chars.iter().cloned().collect::<Vec<char>>()\n}\n"
+		},
+		{
+			"id": "rle",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn rle(input: &str) -> String {\n    let mut out = String::new();\n    let mut count = 1;\n    for c in input.chars() {\n        if c == out.last() {\n            count += 1;\n        } else {\n            out.push_str(&count.to_string());\n            out.push(c);\n            count = 1;\n        }\n    }\n    out.push_str(&count.to_string());\n    out\n}\n",
+					"genMs": 6568,
+					"tokens": 93,
+					"promptTokens": 112
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "pub fn rle(input: &str) -> String {\n    let mut out = String::new();\n    let mut count = 1;\n    for c in input.chars() {\n        if c == out.last() {\n            count += 1;\n        } else {\n            out.push_str(&count.to_string());\n            out.push(c);\n            count = 1;\n        }\n    }\n    out.push_str(&count.to_string());\n    out\n}\n",
+					"genMs": 9791,
+					"tokens": 93,
+					"promptTokens": 253
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "pub fn rle(input: &str) -> String {\n    let mut out = String::new();\n    let mut count = 1;\n    for c in input.chars() {\n        if c == out.last() {\n            count += 1;\n        } else {\n            out.push_str(&count.to_string());\n            out.push(c);\n            count = 1;\n        }\n    }\n    out.push_str(&count.to_string());\n    out\n}\n",
+					"genMs": 4776,
+					"tokens": 93,
+					"promptTokens": 253
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "compile",
+			"code": "pub fn rle(input: &str) -> String {\n    let mut out = String::new();\n    let mut count = 1;\n    for c in input.chars() {\n        if c == out.last() {\n            count += 1;\n        } else {\n            out.push_str(&count.to_string());\n            out.push(c);\n            count = 1;\n        }\n    }\n    out.push_str(&count.to_string());\n    out\n}\n"
+		},
+		{
+			"id": "primes",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn primes_up_to(n: u32) -> Vec<u32> {\n    let mut primes = Vec::new();\n    let mut is_prime = vec![true; n as usize + 1];\n    is_prime[0] = is_prime[1] = false;\n    for i in 2..=n {\n        if is_prime[i as usize] {\n            primes.push(i);\n            for j in i..=n {\n                is_prime[j as usize] = false;\n            }\n        }\n    }\n    primes\n}\n",
+					"genMs": 6615,
+					"tokens": 113,
+					"promptTokens": 88
+				},
+				{
+					"what": "autofix",
+					"code": "pub fn primes_up_to(n: u32) -> Vec<u32> {\n    let mut primes = Vec::new();\n    let mut is_prime = vec![true; n as usize + 1];\n    is_prime[0] = is_prime[1] == false;\n    for i in 2..=n {\n        if is_prime[i as usize] {\n            primes.push(i);\n            for j in i..=n {\n                is_prime[j as usize] = false;\n            }\n        }\n    }\n    primes\n}\n"
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn primes_up_to(n: u32) -> Vec<u32> {\n    let mut primes = Vec::new();\n    let mut is_prime = vec![true; n as usize + 1];\n    is_prime[0] = is_prime[1] = false;\n    for i in 2..=n {\n        if is_prime[i as usize] {\n            primes.push(i);\n            for j in i..=n {\n                is_prime[j as usize] = false;\n            }\n        }\n    }\n    primes\n}\n",
+					"genMs": 11331,
+					"tokens": 113,
+					"promptTokens": 246
+				},
+				{
+					"what": "autofix",
+					"code": "pub fn primes_up_to(n: u32) -> Vec<u32> {\n    let mut primes = Vec::new();\n    let mut is_prime = vec![true; n as usize + 1];\n    is_prime[0] = is_prime[1] == false;\n    for i in 2..=n {\n        if is_prime[i as usize] {\n            primes.push(i);\n            for j in i..=n {\n                is_prime[j as usize] = false;\n            }\n        }\n    }\n    primes\n}\n"
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn primes_up_to(n: u32) -> Vec<u32> {\n    let mut primes = Vec::new();\n    let mut is_prime = vec![true; n as usize + 1];\n    is_prime[0] = is_prime[1] = false;\n    for i in 2..=n {\n        if is_prime[i as usize] {\n            primes.push(i);\n            for j in i..=n {\n                is_prime[j as usize] = false;\n            }\n        }\n    }\n    primes\n}\n",
+					"genMs": 5735,
+					"tokens": 113,
+					"promptTokens": 246
+				},
+				{
+					"what": "autofix",
+					"code": "pub fn primes_up_to(n: u32) -> Vec<u32> {\n    let mut primes = Vec::new();\n    let mut is_prime = vec![true; n as usize + 1];\n    is_prime[0] = is_prime[1] == false;\n    for i in 2..=n {\n        if is_prime[i as usize] {\n            primes.push(i);\n            for j in i..=n {\n                is_prime[j as usize] = false;\n            }\n        }\n    }\n    primes\n}\n"
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 3,
+			"last": "test",
+			"code": "pub fn primes_up_to(n: u32) -> Vec<u32> {\n    let mut primes = Vec::new();\n    let mut is_prime = vec![true; n as usize + 1];\n    is_prime[0] = is_prime[1] == false;\n    for i in 2..=n {\n        if is_prime[i as usize] {\n            primes.push(i);\n            for j in i..=n {\n                is_prime[j as usize] = false;\n            }\n        }\n    }\n    primes\n}\n"
+		},
+		{
+			"id": "wordcount",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn word_count(text: &str) -> std::collections::HashMap<String, usize> {\n    let mut map = std::collections::HashMap::new();\n    for word in text.split_whitespace().map(|w| w.to_lowercase()) {\n        *map.entry(word).or_insert(0) += 1;\n    }\n    map\n}\n",
+					"genMs": 5193,
+					"tokens": 72,
+					"promptTokens": 93
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "pub fn word_count(text: &str) -> std::collections::HashMap<String, usize> {\n    let mut map = std::collections::HashMap::new();\n    for word in text.split_whitespace().map(|w| w.to_lowercase()) {\n        *map.entry(word).or_insert(0) += 1;\n    }\n    map\n}\n"
+		},
+		{
+			"id": "gcd",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn gcd(a: u64, b: u64) -> u64 {\n    if b == 0 {\n        return a;\n    }\n    gcd(b, a % b)\n}\n",
+					"genMs": 3394,
+					"tokens": 43,
+					"promptTokens": 91
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "pub fn gcd(a: u64, b: u64) -> u64 {\n    if b == 0 {\n        return a;\n    }\n    gcd(b, a % b)\n}\n"
+		},
+		{
+			"id": "lcm",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn lcm(a: u64, b: u64) -> u64 {\n    if a == 0 || b == 0 {\n        return 0;\n    }\n    (a * b) / gcd(a, b)\n}\n\nfn gcd(a: u64, b: u64) -> u64 {\n    if b == 0 {\n        return a;\n    }\n    gcd(b, a % b)\n}\n",
+					"genMs": 6068,
+					"tokens": 94,
+					"promptTokens": 94
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "pub fn lcm(a: u64, b: u64) -> u64 {\n    if a == 0 || b == 0 {\n        return 0;\n    }\n    (a * b) / gcd(a, b)\n}\n\nfn gcd(a: u64, b: u64) -> u64 {\n    if b == 0 {\n        return a;\n    }\n    gcd(b, a % b)\n}\n"
+		},
+		{
+			"id": "reverse_words",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn reverse_words(s: &str) -> String {\n    let mut words = Vec::new();\n    for word in s.split_whitespace() {\n        words.push(word.chars().rev().collect());\n    }\n    words.join(\" \")\n}\n",
+					"genMs": 3543,
+					"tokens": 49,
+					"promptTokens": 88
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "pub fn reverse_words(s: &str) -> String {\n    let mut words = Vec::new();\n    for word in s.split_whitespace() {\n        words.push(word.chars().rev().collect());\n    }\n    words.join(\" \")\n}\n",
+					"genMs": 6091,
+					"tokens": 49,
+					"promptTokens": 186
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "pub fn reverse_words(s: &str) -> String {\n    s.split_whitespace()\n        .rev()\n        .map(|word| word.chars().rev().collect())\n        .collect::<Vec<String>>()\n        .join(\" \")\n}\n",
+					"genMs": 2438,
+					"tokens": 49,
+					"promptTokens": 186
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "test",
+			"code": "pub fn reverse_words(s: &str) -> String {\n    s.split_whitespace()\n        .rev()\n        .map(|word| word.chars().rev().collect())\n        .collect::<Vec<String>>()\n        .join(\" \")\n}\n"
+		},
+		{
+			"id": "anagram",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn is_anagram(a: &str, b: &str) -> bool {\n    let mut a_chars: Vec<char> = a\n        .chars()\n        .filter(|c| c.is_ascii_lowercase())\n        .collect();\n    let mut b_chars: Vec<char> = b\n        .chars()\n        .filter(|c| c.is_ascii_lowercase())\n        .collect();\n    a_chars.sort_unstable();\n    b_chars.sort_unstable();\n    a_chars == b_chars\n}\n",
+					"genMs": 6624,
+					"tokens": 103,
+					"promptTokens": 94
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn is_anagram(a: &str, b: &str) -> bool {\n    let mut a_chars: Vec<char> = a\n        .chars()\n        .filter(|c| c.is_ascii_lowercase())\n        .collect();\n    let mut b_chars: Vec<char> = b\n        .chars()\n        .filter(|c| c.is_ascii_lowercase())\n        .collect();\n    a_chars.sort_unstable();\n    b_chars.sort_unstable();\n    a_chars == b_chars\n}\n",
+					"genMs": 11955,
+					"tokens": 103,
+					"promptTokens": 242
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn is_anagram(a: &str, b: &str) -> bool {\n    let mut a_chars: Vec<char> = a\n        .chars()\n        .filter(|c| c.is_ascii_lowercase())\n        .collect();\n    let mut b_chars: Vec<char> = b\n        .chars()\n        .filter(|c| c.is_ascii_lowercase())\n        .collect();\n    a_chars.sort_unstable();\n    b_chars.sort_unstable();\n    a_chars == b_chars\n}\n",
+					"genMs": 5962,
+					"tokens": 103,
+					"promptTokens": 242
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "test",
+			"code": "pub fn is_anagram(a: &str, b: &str) -> bool {\n    let mut a_chars: Vec<char> = a\n        .chars()\n        .filter(|c| c.is_ascii_lowercase())\n        .collect();\n    let mut b_chars: Vec<char> = b\n        .chars()\n        .filter(|c| c.is_ascii_lowercase())\n        .collect();\n    a_chars.sort_unstable();\n    b_chars.sort_unstable();\n    a_chars == b_chars\n}\n"
+		},
+		{
+			"id": "sum_digits",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn sum_digits(n: u64) -> u32 {\n    let mut sum = 0;\n    let mut num = n;\n    while num > 0 {\n        sum += num % 10;\n        num /= 10;\n    }\n    sum\n}\n",
+					"genMs": 4188,
+					"tokens": 60,
+					"promptTokens": 81
+				},
+				{
+					"what": "autofix",
+					"code": "pub fn sum_digits(n: u64) -> u32 {\n    let mut sum = 0;\n    let mut num = n;\n    while num > 0 {\n        sum += num % 10;\n        num /= 10;\n    }\n    sum.try_into().unwrap()\n}\n"
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 1,
+			"last": "pass",
+			"code": "pub fn sum_digits(n: u64) -> u32 {\n    let mut sum = 0;\n    let mut num = n;\n    while num > 0 {\n        sum += num % 10;\n        num /= 10;\n    }\n    sum.try_into().unwrap()\n}\n"
+		},
+		{
+			"id": "factorial",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn factorial(n: u32) -> Option<u64> {\n    if n == 0 {\n        return Some(1);\n    }\n    let mut result = 1;\n    for i in 1..=n {\n        result *= i;\n    }\n    Some(result)\n}\n",
+					"genMs": 4539,
+					"tokens": 62,
+					"promptTokens": 88
+				},
+				{
+					"what": "autofix",
+					"code": "pub fn factorial(n: u32) -> Option<u64> {\n    if n == 0 {\n        return Some(1);\n    }\n    let mut result = 1;\n    for i in 1..=n {\n        result *= i;\n    }\n    Some(result.into())\n}\n"
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn factorial(n: u32) -> Option<u64> {\n    if n == 0 {\n        return Some(1);\n    }\n    let mut result = 1;\n    for i in 1..=n {\n        result *= i;\n    }\n    Some(result.into())\n}\n",
+					"genMs": 7437,
+					"tokens": 63,
+					"promptTokens": 196
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn factorial(n: u32) -> Option<u64> {\n    if n == 0 {\n        return Some(1);\n    }\n    let mut result = 1;\n    for i in 1..=n {\n        result *= i;\n    }\n    Some(result.into())\n}\n",
+					"genMs": 3108,
+					"tokens": 63,
+					"promptTokens": 196
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 1,
+			"last": "test",
+			"code": "pub fn factorial(n: u32) -> Option<u64> {\n    if n == 0 {\n        return Some(1);\n    }\n    let mut result = 1;\n    for i in 1..=n {\n        result *= i;\n    }\n    Some(result.into())\n}\n"
+		},
+		{
+			"id": "fizzbuzz",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn fizzbuzz(n: u32) -> Vec<String> {\n    let mut out = Vec::new();\n    for i in 1..=n {\n        if i % 3 == 0 && i % 5 == 0 {\n            out.push(String::from(\"FizzBuzz\"));\n        } else if i % 3 == 0 {\n            out.push(String::from(\"Fizz\"));\n        } else if i % 5 == 0 {\n            out.push(String::from(\"Buzz\"));\n        } else {\n            out.push(String::from(i.to_string()));\n        }\n    }\n    out\n}\n",
+					"genMs": 8698,
+					"tokens": 127,
+					"promptTokens": 112
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "pub fn fizzbuzz(n: u32) -> Vec<String> {\n    let mut out = Vec::new();\n    for i in 1..=n {\n        if i % 3 == 0 && i % 5 == 0 {\n            out.push(String::from(\"FizzBuzz\"));\n        } else if i % 3 == 0 {\n            out.push(String::from(\"Fizz\"));\n        } else if i % 5 == 0 {\n            out.push(String::from(\"Buzz\"));\n        } else {\n            out.push(String::from(i.to_string()));\n        }\n    }\n    out\n}\n"
+		},
+		{
+			"id": "max_subarray",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn max_subarray(v: &[i64]) -> i64 {\n    let mut max_so_far = 0;\n    let mut max_ending_here = 0;\n\n    for &x in v {\n        max_ending_here = x.max(max_ending_here + x);\n        max_so_far = max_so_far.max(max_ending_here);\n    }\n\n    max_so_far\n}\n",
+					"genMs": 5644,
+					"tokens": 83,
+					"promptTokens": 95
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn max_subarray(v: &[i64]) -> i64 {\n    let mut max_so_far = 0;\n    let mut max_ending_here = 0;\n\n    for &x in v {\n        max_ending_here = x.max(max_ending_here + x);\n        max_so_far = max_so_far.max(max_ending_here);\n    }\n\n    max_so_far\n}\n",
+					"genMs": 8984,
+					"tokens": 83,
+					"promptTokens": 223
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn max_subarray(v: &[i64]) -> i64 {\n    if v.is_empty() {\n        return 0;\n    }\n\n    let mut max_ending_here = 0;\n    let mut max_so_far = v[0];\n\n    for &x in v {\n        max_ending_here = x.max(max_ending_here + x);\n        max_so_far = max_so_far.max(max_ending_here);\n    }\n\n    max_so_far\n}\n",
+					"genMs": 5014,
+					"tokens": 98,
+					"promptTokens": 223
+				}
+			],
+			"pass": true,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "pub fn max_subarray(v: &[i64]) -> i64 {\n    if v.is_empty() {\n        return 0;\n    }\n\n    let mut max_ending_here = 0;\n    let mut max_so_far = v[0];\n\n    for &x in v {\n        max_ending_here = x.max(max_ending_here + x);\n        max_so_far = max_so_far.max(max_ending_here);\n    }\n\n    max_so_far\n}\n"
+		},
+		{
+			"id": "binary_search",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn find(v: &[i32], target: i32) -> Option<usize> {\n    if v.is_empty() {\n        return None;\n    }\n\n    let mut low = 0;\n    let mut high = v.len() - 1;\n\n    while low <= high {\n        let mid = (low + high) / 2;\n        if v[mid] == target {\n            return Some(mid);\n        }\n        if v[mid] < target {\n            low = mid + 1;\n        } else {\n            high = mid - 1;\n        }\n    }\n\n    None\n}\n",
+					"genMs": 7981,
+					"tokens": 125,
+					"promptTokens": 99
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "pub fn find(v: &[i32], target: i32) -> Option<usize> {\n    if v.is_empty() {\n        return None;\n    }\n\n    let mut low = 0;\n    let mut high = v.len() - 1;\n\n    while low <= high {\n        let mid = (low + high) / 2;\n        if v[mid] == target {\n            return Some(mid);\n        }\n        if v[mid] < target {\n            low = mid + 1;\n        } else {\n            high = mid - 1;\n        }\n    }\n\n    None\n}\n"
+		},
+		{
+			"id": "to_binary",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn to_binary(n: u32) -> String {\n    if n == 0 {\n        return \"0\".to_string();\n    }\n    let mut result = String::new();\n    let mut current = n;\n    while current > 0 {\n        result.push((current % 2) as char);\n        current /= 2;\n    }\n    result.chars().rev().collect()\n}\n",
+					"genMs": 5465,
+					"tokens": 83,
+					"promptTokens": 90
+				},
+				{
+					"what": "autofix",
+					"code": "pub fn to_binary(n: u32) -> String {\n    if n == 0 {\n        return \"0\".to_string();\n    }\n    let mut result = String::new();\n    let mut current = n;\n    while current > 0 {\n        result.push(char::from_u32((current % 2)));\n        current /= 2;\n    }\n    result.chars().rev().collect()\n}\n"
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "pub fn to_binary(n: u32) -> String {\n    if n == 0 {\n        return \"0\".to_string();\n    }\n    let mut result = String::new();\n    let mut current = n;\n    while current > 0 {\n        result.push(char::from_u32((current % 2)));\n        current /= 2;\n    }\n    if result.chars().count() == 0 {\n        return \"0\".to_string();\n    }\n    result.chars().rev().collect()\n}\n",
+					"genMs": 10784,
+					"tokens": 107,
+					"promptTokens": 227
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "pub fn to_binary(n: u32) -> String {\n    if n == 0 {\n        return \"0\".to_string();\n    }\n    let mut result = String::new();\n    let mut current = n;\n    while current > 0 {\n        result.push(char::from_u32((current % 2)));\n        current /= 2;\n    }\n    if result.chars().count() == 0 {\n        return \"0\".to_string();\n    }\n    result.chars().rev().collect()\n}\n",
+					"genMs": 8549,
+					"tokens": 107,
+					"promptTokens": 248
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 1,
+			"last": "compile",
+			"code": "pub fn to_binary(n: u32) -> String {\n    if n == 0 {\n        return \"0\".to_string();\n    }\n    let mut result = String::new();\n    let mut current = n;\n    while current > 0 {\n        result.push(char::from_u32((current % 2)));\n        current /= 2;\n    }\n    if result.chars().count() == 0 {\n        return \"0\".to_string();\n    }\n    result.chars().rev().collect()\n}\n"
+		},
+		{
+			"id": "from_roman",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn from_roman(s: &str) -> Option<u32> {\n    let mut roman = 0;\n    for c in s.chars() {\n        let value = match c {\n            'I' => 1,\n            'V' => 5,\n            'X' => 10,\n            'L' => 50,\n            'C' => 100,\n            'D' => 500,\n            'M' => 1000,\n            _ => return None,\n        };\n        roman += value;\n        if roman > 1000 {\n            return None;\n        }\n    }\n    Some(roman)\n}\n",
+					"genMs": 9359,
+					"tokens": 143,
+					"promptTokens": 110
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn from_roman(s: &str) -> Option<u32> {\n    let mut roman = 0;\n    for c in s.chars() {\n        let value = match c {\n            'I' => 1,\n            'V' => 5,\n            'X' => 10,\n            'L' => 50,\n            'C' => 100,\n            'D' => 500,\n            'M' => 1000,\n            _ => return None,\n        };\n        roman += value;\n        if roman > 1000 {\n            return None;\n        }\n    }\n    Some(roman)\n}\n",
+					"genMs": 15013,
+					"tokens": 143,
+					"promptTokens": 298
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn from_roman(s: &str) -> Option<u32> {\n    let mut roman = 0;\n    for c in s.chars() {\n        let value = match c {\n            'I' => 1,\n            'V' => 5,\n            'X' => 10,\n            'L' => 50,\n            'C' => 100,\n            'D' => 500,\n            'M' => 1000,\n            _ => return None,\n        };\n        roman += value;\n        if roman > 1000 {\n            return None;\n        }\n    }\n    Some(roman)\n}\n",
+					"genMs": 7814,
+					"tokens": 143,
+					"promptTokens": 298
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "test",
+			"code": "pub fn from_roman(s: &str) -> Option<u32> {\n    let mut roman = 0;\n    for c in s.chars() {\n        let value = match c {\n            'I' => 1,\n            'V' => 5,\n            'X' => 10,\n            'L' => 50,\n            'C' => 100,\n            'D' => 500,\n            'M' => 1000,\n            _ => return None,\n        };\n        roman += value;\n        if roman > 1000 {\n            return None;\n        }\n    }\n    Some(roman)\n}\n"
+		},
+		{
+			"id": "caesar",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn caesar(s: &str, shift: u8) -> String {\n    let mut out = String::new();\n    for c in s.chars() {\n        if c.is_ascii_alphabetic() {\n            let shift = if c.is_ascii_lowercase() { shift } else { 26 - shift };\n            let c = c.to_ascii_lowercase();\n            let new_c = (c as u8 + shift) % 26 as u8;\n            out.push((new_c as u8) as char);\n        } else {\n            out.push(c);\n        }\n    }\n    out\n}\n",
+					"genMs": 8009,
+					"tokens": 126,
+					"promptTokens": 99
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn caesar(s: &str, shift: u8) -> String {\n    let mut out = String::new();\n    for c in s.chars() {\n        if c.is_ascii_alphabetic() {\n            let shift = if c.is_ascii_lowercase() { shift } else { 26 - shift };\n            let c = c.to_ascii_lowercase();\n            let new_c = (c as u8 + shift) % 26 as u8;\n            out.push((new_c as u8) as char);\n        } else {\n            out.push(c);\n        }\n    }\n    out\n}\n",
+					"genMs": 13289,
+					"tokens": 126,
+					"promptTokens": 270
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn caesar(s: &str, shift: u8) -> String {\n    let mut out = String::new();\n    for c in s.chars() {\n        if c.is_ascii_alphabetic() {\n            let shift = if c.is_ascii_lowercase() { shift } else { 26 - shift };\n            let c = c.to_ascii_lowercase();\n            let new_c = (c as u8 + shift) % 26 as u8;\n            out.push((new_c as u8) as char);\n        } else {\n            out.push(c);\n        }\n    }\n    out\n}\n",
+					"genMs": 6760,
+					"tokens": 126,
+					"promptTokens": 270
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "test",
+			"code": "pub fn caesar(s: &str, shift: u8) -> String {\n    let mut out = String::new();\n    for c in s.chars() {\n        if c.is_ascii_alphabetic() {\n            let shift = if c.is_ascii_lowercase() { shift } else { 26 - shift };\n            let c = c.to_ascii_lowercase();\n            let new_c = (c as u8 + shift) % 26 as u8;\n            out.push((new_c as u8) as char);\n        } else {\n            out.push(c);\n        }\n    }\n    out\n}\n"
+		},
+		{
+			"id": "dedup",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn dedup(v: &[i32]) -> Vec<i32> {\n    let mut out = Vec::new();\n    let mut last = i32::MIN;\n    for n in v {\n        if *n != last {\n            out.push(*n);\n            last = *n;\n        }\n    }\n    out\n}\n",
+					"genMs": 4735,
+					"tokens": 72,
+					"promptTokens": 85
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "pub fn dedup(v: &[i32]) -> Vec<i32> {\n    let mut out = Vec::new();\n    let mut last = i32::MIN;\n    for n in v {\n        if *n != last {\n            out.push(*n);\n            last = *n;\n        }\n    }\n    out\n}\n"
+		},
+		{
+			"id": "merge_sorted",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn merge_sorted(a: &[i32], b: &[i32]) -> Vec<i32> {\n    let mut merged = Vec::new();\n    let mut i = 0;\n    let mut j = 0;\n    while i < a.len() && j < b.len() {\n        if a[i] < b[j] {\n            merged.push(a[i]);\n            i += 1;\n        } else {\n            merged.push(b[j]);\n            j += 1;\n        }\n    }\n    merged.extend_from_slice(&a[i..a.len()]);\n    merged.extend_from_slice(&b[j..b.len()]);\n    merged\n}\n",
+					"genMs": 8115,
+					"tokens": 135,
+					"promptTokens": 89
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "pub fn merge_sorted(a: &[i32], b: &[i32]) -> Vec<i32> {\n    let mut merged = Vec::new();\n    let mut i = 0;\n    let mut j = 0;\n    while i < a.len() && j < b.len() {\n        if a[i] < b[j] {\n            merged.push(a[i]);\n            i += 1;\n        } else {\n            merged.push(b[j]);\n            j += 1;\n        }\n    }\n    merged.extend_from_slice(&a[i..a.len()]);\n    merged.extend_from_slice(&b[j..b.len()]);\n    merged\n}\n"
+		},
+		{
+			"id": "capitalize",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn capitalize_words(s: &str) -> String {\n    let mut words = s.split_whitespace();\n    let mut result = String::new();\n    for word in words {\n        if word.chars().next().unwrap_or(\"\") == ' ' {\n            result.push_str(&word.to_uppercase());\n        } else {\n            result.push_str(word);\n        }\n        result.push(' ');\n    }\n    result.pop();\n    result\n}\n",
+					"genMs": 5839,
+					"tokens": 88,
+					"promptTokens": 91
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "pub fn capitalize_words(s: &str) -> String {\n    let mut words = s.split_whitespace();\n    let mut result = String::new();\n    for word in words {\n        if word.chars().next().unwrap_or(\"\") == ' ' {\n            result.push_str(&word.to_uppercase());\n        } else {\n            result.push_str(word);\n        }\n        result.push(' ');\n    }\n    result.pop();\n    result\n}\n",
+					"genMs": 9807,
+					"tokens": 88,
+					"promptTokens": 229
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "pub fn capitalize_words(s: &str) -> String {\n    let mut words = s.split_whitespace();\n    let mut result = String::new();\n    for word in words {\n        if word.chars().next().unwrap_or(\"\") == ' ' {\n            result.push_str(&word.to_uppercase());\n        } else {\n            result.push_str(word);\n        }\n        result.push(' ');\n    }\n    result.pop();\n    result\n}\n",
+					"genMs": 4519,
+					"tokens": 88,
+					"promptTokens": 229
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "compile",
+			"code": "pub fn capitalize_words(s: &str) -> String {\n    let mut words = s.split_whitespace();\n    let mut result = String::new();\n    for word in words {\n        if word.chars().next().unwrap_or(\"\") == ' ' {\n            result.push_str(&word.to_uppercase());\n        } else {\n            result.push_str(word);\n        }\n        result.push(' ');\n    }\n    result.pop();\n    result\n}\n"
+		},
+		{
+			"id": "balanced",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn is_balanced(s: &str) -> bool {\n    let mut stack: Vec<char> = Vec::new();\n    for c in s.chars() {\n        if c == '(' || c == '[' || c == '{' {\n            stack.push(c);\n        } else if c == ')' || c == ']' || c == '}' {\n            if stack.is_empty() {\n                return false;\n            }\n            let top = stack.pop().unwrap();\n            if (c == ')' && top == '(') || (c == ']' && top == '[') || (c == '}' && top == '{') {\n                return false;\n            }\n        }\n    }\n    stack.is_empty()\n}\n",
+					"genMs": 9833,
+					"tokens": 145,
+					"promptTokens": 90
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn is_balanced(s: &str) -> bool {\n    let mut stack: Vec<char> = Vec::new();\n    for c in s.chars() {\n        if c == '(' || c == '[' || c == '{' {\n            stack.push(c);\n        } else if c == ')' || c == ']' || c == '}' {\n            if stack.is_empty() {\n                return false;\n            }\n            let top = stack.pop().unwrap();\n            if (c == ')' && top == '(') || (c == ']' && top == '[') || (c == '}' && top == '{') {\n                return false;\n            }\n        }\n    }\n    stack.is_empty()\n}\n",
+					"genMs": 14886,
+					"tokens": 145,
+					"promptTokens": 280
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn is_balanced(s: &str) -> bool {\n    let mut stack: Vec<char> = Vec::new();\n    for c in s.chars() {\n        if c == '(' || c == '[' || c == '{' {\n            stack.push(c);\n        } else if c == ')' || c == ']' || c == '}' {\n            if stack.is_empty() {\n                return false;\n            }\n            let top = stack.pop().unwrap();\n            if (c == ')' && top == '(') || (c == ']' && top == '[') || (c == '}' && top == '{') {\n                return false;\n            }\n        }\n    }\n    stack.is_empty()\n}\n",
+					"genMs": 7807,
+					"tokens": 145,
+					"promptTokens": 280
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "test",
+			"code": "pub fn is_balanced(s: &str) -> bool {\n    let mut stack: Vec<char> = Vec::new();\n    for c in s.chars() {\n        if c == '(' || c == '[' || c == '{' {\n            stack.push(c);\n        } else if c == ')' || c == ']' || c == '}' {\n            if stack.is_empty() {\n                return false;\n            }\n            let top = stack.pop().unwrap();\n            if (c == ')' && top == '(') || (c == ']' && top == '[') || (c == '}' && top == '{') {\n                return false;\n            }\n        }\n    }\n    stack.is_empty()\n}\n"
+		},
+		{
+			"id": "collatz",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn collatz_steps(n: u64) -> u32 {\n    let mut steps = 0;\n    while n != 1 {\n        if n % 2 == 0 {\n            n /= 2;\n        } else {\n            n = 3 * n + 1;\n        }\n        steps += 1;\n    }\n    steps\n}\n",
+					"genMs": 6140,
+					"tokens": 77,
+					"promptTokens": 121
+				},
+				{
+					"what": "autofix",
+					"code": "pub fn collatz_steps(mut n: u64) -> u32 {\n    let mut steps = 0;\n    while n != 1 {\n        if n % 2 == 0 {\n            n /= 2;\n        } else {\n            n = 3 * n + 1;\n        }\n        steps += 1;\n    }\n    steps\n}\n"
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 1,
+			"last": "pass",
+			"code": "pub fn collatz_steps(mut n: u64) -> u32 {\n    let mut steps = 0;\n    while n != 1 {\n        if n % 2 == 0 {\n            n /= 2;\n        } else {\n            n = 3 * n + 1;\n        }\n        steps += 1;\n    }\n    steps\n}\n"
+		},
+		{
+			"id": "median",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn median(v: &[f64]) -> Option<f64> {\n    if v.is_empty() {\n        return None;\n    }\n\n    let count = v.len();\n    let mid = (count - 1) / 2;\n\n    if count % 2 == 0 {\n        Some((v[mid - 1] + v[mid]) / 2.0)\n    } else {\n        Some(v[mid])\n    }\n}\n",
+					"genMs": 6595,
+					"tokens": 93,
+					"promptTokens": 105
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn median(v: &[f64]) -> Option<f64> {\n    if v.is_empty() {\n        return None;\n    }\n    let count = v.len();\n    let mid = (count - 1) / 2;\n\n    if count % 2 == 0 {\n        Some((v[mid - 1] + v[mid]) / 2.0)\n    } else {\n        Some(v[mid])\n    }\n}\n",
+					"genMs": 9835,
+					"tokens": 93,
+					"promptTokens": 243
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn median(v: &[f64]) -> Option<f64> {\n    if v.is_empty() {\n        return None;\n    }\n    let count = v.len();\n    let mid = (count - 1) / 2;\n\n    if count % 2 == 0 {\n        Some((v[mid - 1] + v[mid]) / 2.0)\n    } else {\n        Some(v[mid])\n    }\n}\n",
+					"genMs": 8525,
+					"tokens": 93,
+					"promptTokens": 243
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "test",
+			"code": "pub fn median(v: &[f64]) -> Option<f64> {\n    if v.is_empty() {\n        return None;\n    }\n    let count = v.len();\n    let mid = (count - 1) / 2;\n\n    if count % 2 == 0 {\n        Some((v[mid - 1] + v[mid]) / 2.0)\n    } else {\n        Some(v[mid])\n    }\n}\n"
+		},
+		{
+			"id": "transpose",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn transpose(m: &[Vec<i32>]) -> Vec<Vec<i32>> {\n    if m.is_empty() {\n        return Vec::new();\n    }\n\n    let mut transposed = Vec::with_capacity(m[0].len());\n\n    for row in m {\n        let mut column = Vec::new();\n        for col in 0..row.len() {\n            column.push(row[col]);\n        }\n        transposed.push(column);\n    }\n\n    transposed\n}\n",
+					"genMs": 6662,
+					"tokens": 99,
+					"promptTokens": 95
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn transpose(m: &[Vec<i32>]) -> Vec<Vec<i32>> {\n    if m.is_empty() {\n        return Vec::new();\n    }\n\n    let mut transposed = Vec::with_capacity(m[0].len());\n\n    for row in 0..m.len() {\n        let mut column = Vec::with_capacity(m[0].len());\n\n        for col in 0..m[0].len() {\n            column.push(m[row][col]);\n        }\n\n        transposed.push(column);\n    }\n\n    transposed\n}\n",
+					"genMs": 11447,
+					"tokens": 115,
+					"promptTokens": 239
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn transpose(m: &[Vec<i32>]) -> Vec<Vec<i32>> {\n    if m.is_empty() {\n        return Vec::new();\n    }\n\n    let mut transposed = Vec::with_capacity(m[0].len());\n\n    for row in 0..m.len() {\n        let mut column = Vec::with_capacity(m[0].len());\n\n        for col in 0..m[0].len() {\n            column.push(m[row][col]);\n        }\n\n        transposed.push(column);\n    }\n\n    transposed\n}\n",
+					"genMs": 10472,
+					"tokens": 115,
+					"promptTokens": 255
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "test",
+			"code": "pub fn transpose(m: &[Vec<i32>]) -> Vec<Vec<i32>> {\n    if m.is_empty() {\n        return Vec::new();\n    }\n\n    let mut transposed = Vec::with_capacity(m[0].len());\n\n    for row in 0..m.len() {\n        let mut column = Vec::with_capacity(m[0].len());\n\n        for col in 0..m[0].len() {\n            column.push(m[row][col]);\n        }\n\n        transposed.push(column);\n    }\n\n    transposed\n}\n"
+		},
+		{
+			"id": "hex_to_rgb",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn hex_to_rgb(s: &str) -> Option<(u8, u8, u8)> {\n    if s.len() != 7 {\n        return None;\n    }\n    let mut r = 0;\n    let mut g = 0;\n    let mut b = 0;\n    for c in s.chars() {\n        if c.is_ascii_uppercase() {\n            c = c.to_ascii_lowercase();\n        }\n        if c == '#' {\n            continue;\n        }\n        if c.is_ascii_digit() {\n            return None;\n        }\n        let num = c.to_digit(16)?;\n        if num < 0 || num > 255 {\n            return None;\n        }\n        r = r * 16 + num;\n    }\n    Some((r, g, b))\n}\n",
+					"genMs": 11081,
+					"tokens": 169,
+					"promptTokens": 102
+				},
+				{
+					"what": "autofix",
+					"code": "pub fn hex_to_rgb(s: &str) -> Option<(u8, u8, u8)> {\n    if s.len() != 7 {\n        return None;\n    }\n    let mut r = 0;\n    let mut g = 0;\n    let mut b = 0;\n    for c in s.chars() {\n        if c.is_ascii_uppercase() {\n            c = c.to_ascii_lowercase();\n        }\n        if c == '#' {\n            continue;\n        }\n        if c.is_ascii_digit() {\n            return None;\n        }\n        let num = c.to_digit(16)?;\n        if num < 0 || num > 255 {\n            return None;\n        }\n        r = r * 16 + num;\n    }\n    Some((r.try_into().unwrap(), g, b))\n}\n"
+				},
+				{
+					"what": "autofix",
+					"code": "pub fn hex_to_rgb(s: &str) -> Option<(u8, u8, u8)> {\n    if s.len() != 7 {\n        return None;\n    }\n    let mut r = 0;\n    let mut g = 0;\n    let mut b = 0;\n    for mut c in s.chars() {\n        if c.is_ascii_uppercase() {\n            c = c.to_ascii_lowercase();\n        }\n        if c == '#' {\n            continue;\n        }\n        if c.is_ascii_digit() {\n            return None;\n        }\n        let num = c.to_digit(16)?;\n        if num < 0 || num > 255 {\n            return None;\n        }\n        r = r * 16 + num;\n    }\n    Some((r.try_into().unwrap(), g, b))\n}\n"
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn hex_to_rgb(s: &str) -> Option<(u8, u8, u8)> {\n    if s.len() != 7 {\n        return None;\n    }\n    let mut r = 0;\n    let mut g = 0;\n    let mut b = 0;\n    for c in s.chars() {\n        if c.is_ascii_uppercase() {\n            c = c.to_ascii_lowercase();\n        }\n        if c == '#' {\n            continue;\n        }\n        if !c.is_ascii_hexdigit() {\n            return None;\n        }\n        let num = c.to_digit(16)?;\n        if num < 0 || num > 255 {\n            return None;\n        }\n        r = r * 16 + num;\n    }\n    Some((r, g, b))\n}\n",
+					"genMs": 25421,
+					"tokens": 171,
+					"promptTokens": 511
+				},
+				{
+					"what": "autofix",
+					"code": "pub fn hex_to_rgb(s: &str) -> Option<(u8, u8, u8)> {\n    if s.len() != 7 {\n        return None;\n    }\n    let mut r = 0;\n    let mut g = 0;\n    let mut b = 0;\n    for c in s.chars() {\n        if c.is_ascii_uppercase() {\n            c = c.to_ascii_lowercase();\n        }\n        if c == '#' {\n            continue;\n        }\n        if !c.is_ascii_hexdigit() {\n            return None;\n        }\n        let num = c.to_digit(16)?;\n        if num < 0 || num > 255 {\n            return None;\n        }\n        r = r * 16 + num;\n    }\n    Some((r.try_into().unwrap(), g, b))\n}\n"
+				},
+				{
+					"what": "autofix",
+					"code": "pub fn hex_to_rgb(s: &str) -> Option<(u8, u8, u8)> {\n    if s.len() != 7 {\n        return None;\n    }\n    let mut r = 0;\n    let mut g = 0;\n    let mut b = 0;\n    for mut c in s.chars() {\n        if c.is_ascii_uppercase() {\n            c = c.to_ascii_lowercase();\n        }\n        if c == '#' {\n            continue;\n        }\n        if !c.is_ascii_hexdigit() {\n            return None;\n        }\n        let num = c.to_digit(16)?;\n        if num < 0 || num > 255 {\n            return None;\n        }\n        r = r * 16 + num;\n    }\n    Some((r.try_into().unwrap(), g, b))\n}\n"
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn hex_to_rgb(s: &str) -> Option<(u8, u8, u8)> {\n    if s.len() != 7 {\n        return None;\n    }\n    let mut r = 0;\n    let mut g = 0;\n    let mut b = 0;\n    for c in s.chars() {\n        if c == '#' {\n            continue;\n        }\n        if !c.is_ascii_hexdigit() {\n            return None;\n        }\n        let num = c.to_digit(16)?;\n        if num < 0 || num > 255 {\n            return None;\n        }\n        r = r * 16 + num;\n    }\n    Some((r, g, b))\n}\n",
+					"genMs": 21432,
+					"tokens": 152,
+					"promptTokens": 513
+				},
+				{
+					"what": "autofix",
+					"code": "pub fn hex_to_rgb(s: &str) -> Option<(u8, u8, u8)> {\n    if s.len() != 7 {\n        return None;\n    }\n    let mut r = 0;\n    let mut g = 0;\n    let mut b = 0;\n    for c in s.chars() {\n        if c == '#' {\n            continue;\n        }\n        if !c.is_ascii_hexdigit() {\n            return None;\n        }\n        let num = c.to_digit(16)?;\n        if num < 0 || num > 255 {\n            return None;\n        }\n        r = r * 16 + num;\n    }\n    Some((r.try_into().unwrap(), g, b))\n}\n"
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 5,
+			"last": "test",
+			"code": "pub fn hex_to_rgb(s: &str) -> Option<(u8, u8, u8)> {\n    if s.len() != 7 {\n        return None;\n    }\n    let mut r = 0;\n    let mut g = 0;\n    let mut b = 0;\n    for c in s.chars() {\n        if c == '#' {\n            continue;\n        }\n        if !c.is_ascii_hexdigit() {\n            return None;\n        }\n        let num = c.to_digit(16)?;\n        if num < 0 || num > 255 {\n            return None;\n        }\n        r = r * 16 + num;\n    }\n    Some((r.try_into().unwrap(), g, b))\n}\n"
+		},
+		{
+			"id": "leap_year",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn is_leap_year(year: u32) -> bool {\n    if year % 400 == 0 {\n        return true;\n    }\n    if year % 4 == 0 {\n        return false;\n    }\n    true\n}\n",
+					"genMs": 4071,
+					"tokens": 54,
+					"promptTokens": 92
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn is_leap_year(year: u32) -> bool {\n    if year % 400 == 0 {\n        return true;\n    }\n    if year % 4 == 0 {\n        return false;\n    }\n    true\n}\n",
+					"genMs": 6541,
+					"tokens": 54,
+					"promptTokens": 191
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn is_leap_year(year: u32) -> bool {\n    if year % 400 == 0 {\n        return true;\n    }\n    if year % 100 == 0 {\n        return false;\n    }\n    true\n}\n",
+					"genMs": 2842,
+					"tokens": 56,
+					"promptTokens": 191
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "test",
+			"code": "pub fn is_leap_year(year: u32) -> bool {\n    if year % 400 == 0 {\n        return true;\n    }\n    if year % 100 == 0 {\n        return false;\n    }\n    true\n}\n"
+		},
+		{
+			"id": "second_largest",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn second_largest(v: &[i32]) -> Option<i32> {\n    let mut seen = HashSet::new();\n    for &val in v {\n        if val == 0 {\n            continue;\n        }\n        if seen.insert(val) {\n            if seen.len() > 2 {\n                return None;\n            }\n        }\n    }\n    seen.into_iter().next()\n}\n",
+					"genMs": 5558,
+					"tokens": 82,
+					"promptTokens": 92
+				},
+				{
+					"what": "autofix",
+					"code": "use std::collections::HashSet;\n\npub fn second_largest(v: &[i32]) -> Option<i32> {\n    let mut seen = HashSet::new();\n    for &val in v {\n        if val == 0 {\n            continue;\n        }\n        if seen.insert(val) {\n            if seen.len() > 2 {\n                return None;\n            }\n        }\n    }\n    seen.into_iter().next()\n}\n"
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn second_largest(v: &[i32]) -> Option<i32> {\n    let mut seen = HashSet::new();\n    for &val in v {\n        if val == 0 {\n            continue;\n        }\n        if seen.insert(val) {\n            if seen.len() > 2 {\n                return None;\n            }\n        }\n    }\n    seen.into_iter().next()\n}\n",
+					"genMs": 9307,
+					"tokens": 82,
+					"promptTokens": 226
+				},
+				{
+					"what": "autofix",
+					"code": "use std::collections::HashSet;\n\npub fn second_largest(v: &[i32]) -> Option<i32> {\n    let mut seen = HashSet::new();\n    for &val in v {\n        if val == 0 {\n            continue;\n        }\n        if seen.insert(val) {\n            if seen.len() > 2 {\n                return None;\n            }\n        }\n    }\n    seen.into_iter().next()\n}\n"
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "use std::collections::HashSet;\n\npub fn second_largest(v: &[i32]) -> Option<i32> {\n    let mut seen = HashSet::new();\n    for &val in v {\n        if val == 0 {\n            continue;\n        }\n        if seen.insert(val) {\n            if seen.len() > 2 {\n                return None;\n            }\n        }\n    }\n    seen.into_iter().next()\n}\n",
+					"genMs": 4694,
+					"tokens": 89,
+					"promptTokens": 226
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 2,
+			"last": "test",
+			"code": "use std::collections::HashSet;\n\npub fn second_largest(v: &[i32]) -> Option<i32> {\n    let mut seen = HashSet::new();\n    for &val in v {\n        if val == 0 {\n            continue;\n        }\n        if seen.insert(val) {\n            if seen.len() > 2 {\n                return None;\n            }\n        }\n    }\n    seen.into_iter().next()\n}\n"
+		},
+		{
+			"id": "rotate_left",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn rotate_left(v: &[i32], k: usize) -> Vec<i32> {\n    if k == 0 {\n        return v.to_vec();\n    }\n    let length = v.len();\n    let k = k % length;\n    let mut rotated = v.to_vec();\n    rotated.rotate_left(k);\n    rotated\n}\n",
+					"genMs": 5605,
+					"tokens": 72,
+					"promptTokens": 102
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn rotate_left(v: &[i32], k: usize) -> Vec<i32> {\n    if k == 0 {\n        return v.to_vec();\n    }\n    let length = v.len();\n    if k >= length {\n        return v.to_vec();\n    }\n    let k = k % length;\n    let mut rotated = v.to_vec();\n    rotated.rotate_left(k);\n    rotated\n}\n",
+					"genMs": 8853,
+					"tokens": 86,
+					"promptTokens": 219
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn rotate_left(v: &[i32], k: usize) -> Vec<i32> {\n    if k == 0 {\n        return v.to_vec();\n    }\n    let length = v.len();\n    if k >= length {\n        return v.to_vec();\n    }\n    let k = k % length;\n    let mut rotated = v.to_vec();\n    rotated.rotate_left(k);\n    rotated\n}\n",
+					"genMs": 7672,
+					"tokens": 86,
+					"promptTokens": 233
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "test",
+			"code": "pub fn rotate_left(v: &[i32], k: usize) -> Vec<i32> {\n    if k == 0 {\n        return v.to_vec();\n    }\n    let length = v.len();\n    if k >= length {\n        return v.to_vec();\n    }\n    let k = k % length;\n    let mut rotated = v.to_vec();\n    rotated.rotate_left(k);\n    rotated\n}\n"
+		},
+		{
+			"id": "remove_vowels",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn remove_vowels(s: &str) -> String {\n    let vowels = \"aeiouAEIOU\";\n    let mut result = String::new();\n    for c in s.chars() {\n        if !vowels.contains(&c) {\n            result.push(c);\n        }\n    }\n    result\n}\n",
+					"genMs": 4609,
+					"tokens": 67,
+					"promptTokens": 88
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "pub fn remove_vowels(s: &str) -> String {\n    let vowels = \"aeiouAEIOU\";\n    let mut result = String::new();\n    for c in s.chars() {\n        if !vowels.contains(&c) {\n            result.push(c);\n        }\n    }\n    result\n}\n",
+					"genMs": 7911,
+					"tokens": 67,
+					"promptTokens": 209
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "pub fn remove_vowels(s: &str) -> String {\n    let vowels = \"aeiouAEIOU\";\n    let mut result = String::new();\n    for c in s.chars() {\n        if !vowels.contains(&c) {\n            result.push(c);\n        }\n    }\n    result\n}\n",
+					"genMs": 3454,
+					"tokens": 67,
+					"promptTokens": 209
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "compile",
+			"code": "pub fn remove_vowels(s: &str) -> String {\n    let vowels = \"aeiouAEIOU\";\n    let mut result = String::new();\n    for c in s.chars() {\n        if !vowels.contains(&c) {\n            result.push(c);\n        }\n    }\n    result\n}\n"
+		},
+		{
+			"id": "parse_kv",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn parse_kv(s: &str) -> std::collections::HashMap<String, String> {\n    let mut map = HashMap::new();\n    for part in s.split(';') {\n        if part.is_empty() {\n            continue;\n        }\n        let mut parts = part.split('=');\n        let key = parts.next().unwrap_or(\"\");\n        let value = parts.next().unwrap_or(\"\");\n        map.insert(key.to_string(), value.to_string());\n    }\n    map\n}\n",
+					"genMs": 6956,
+					"tokens": 97,
+					"promptTokens": 111
+				},
+				{
+					"what": "autofix",
+					"code": "use std::collections::HashMap;\n\npub fn parse_kv(s: &str) -> std::collections::HashMap<String, String> {\n    let mut map = HashMap::new();\n    for part in s.split(';') {\n        if part.is_empty() {\n            continue;\n        }\n        let mut parts = part.split('=');\n        let key = parts.next().unwrap_or(\"\");\n        let value = parts.next().unwrap_or(\"\");\n        map.insert(key.to_string(), value.to_string());\n    }\n    map\n}\n"
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "use std::collections::HashMap;\n\npub fn parse_kv(s: &str) -> HashMap<String, String> {\n    let mut map = HashMap::new();\n    for part in s.split(';') {\n        if part.is_empty() {\n            continue;\n        }\n        let mut parts = part.split('=');\n        let key = parts.next().unwrap_or(\"\");\n        let value = parts.next().unwrap_or(\"\");\n        map.insert(key.to_string(), value.to_string());\n    }\n    map\n}\n",
+					"genMs": 10771,
+					"tokens": 100,
+					"promptTokens": 260
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "use std::collections::HashMap;\n\npub fn parse_kv(s: &str) -> HashMap<String, String> {\n    let mut map = HashMap::new();\n    for part in s.split(';') {\n        if part.is_empty() {\n            continue;\n        }\n        let mut parts = part.split('=');\n        let key = parts.next().unwrap_or(\"\");\n        let value = parts.next().unwrap_or(\"\");\n        map.insert(key.to_string(), value.to_string());\n    }\n    map\n}\n",
+					"genMs": 9818,
+					"tokens": 100,
+					"promptTokens": 256
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 1,
+			"last": "test",
+			"code": "use std::collections::HashMap;\n\npub fn parse_kv(s: &str) -> HashMap<String, String> {\n    let mut map = HashMap::new();\n    for part in s.split(';') {\n        if part.is_empty() {\n            continue;\n        }\n        let mut parts = part.split('=');\n        let key = parts.next().unwrap_or(\"\");\n        let value = parts.next().unwrap_or(\"\");\n        map.insert(key.to_string(), value.to_string());\n    }\n    map\n}\n"
+		},
+		{
+			"id": "running_sum",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn running_sum(v: &[i32]) -> Vec<i32> {\n    let mut sum: i32 = 0;\n    let mut result: Vec<i32> = vec![sum];\n    for &x in v {\n        sum += x;\n        result.push(sum);\n    }\n    result\n}\n",
+					"genMs": 4734,
+					"tokens": 69,
+					"promptTokens": 90
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn running_sum(v: &[i32]) -> Vec<i32> {\n    let mut sum: i32 = 0;\n    let mut result: Vec<i32> = vec![sum];\n    for &x in v {\n        sum += x;\n        result.push(sum);\n    }\n    result\n}\n",
+					"genMs": 7757,
+					"tokens": 69,
+					"promptTokens": 204
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn running_sum(v: &[i32]) -> Vec<i32> {\n    let mut sum: i32 = 0;\n    let mut result: Vec<i32> = vec![sum];\n    for &x in v {\n        sum += x;\n        result.push(sum);\n    }\n    result\n}\n",
+					"genMs": 3521,
+					"tokens": 69,
+					"promptTokens": 204
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "test",
+			"code": "pub fn running_sum(v: &[i32]) -> Vec<i32> {\n    let mut sum: i32 = 0;\n    let mut result: Vec<i32> = vec![sum];\n    for &x in v {\n        sum += x;\n        result.push(sum);\n    }\n    result\n}\n"
+		},
+		{
+			"id": "count_char",
+			"kind": "fn",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "pub fn count_char(s: &str, c: char) -> usize {\n    s.chars().filter(|&c| c == c).count()\n}\n",
+					"genMs": 2712,
+					"tokens": 33,
+					"promptTokens": 83
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn count_char(s: &str, c: char) -> usize {\n    s.chars().filter(|&c| c == c).count()\n}\n",
+					"genMs": 7923,
+					"tokens": 33,
+					"promptTokens": 254
+				},
+				{
+					"what": "repair",
+					"why": "test",
+					"code": "pub fn count_char(s: &str, c: char) -> usize {\n    s.chars().filter(|&c| c == c).count()\n}\n",
+					"genMs": 1693,
+					"tokens": 33,
+					"promptTokens": 254
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "test",
+			"code": "pub fn count_char(s: &str, c: char) -> usize {\n    s.chars().filter(|&c| c == c).count()\n}\n"
+		},
+		{
+			"id": "gradient",
+			"kind": "tile",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A shape over a colour: the shape gives the coordinates of the pixels, the colour says how they are used.\n            let left = x as i64;\n            let top = y as i64;\n            let (r, g, b) = if x < left { (0, 0, 0) } else if x > left { (0, 255, 255) } else { (0, 255, 0) };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 21024,
+					"tokens": 155,
+					"promptTokens": 405
+				},
+				{
+					"what": "autofix",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A shape over a colour: the shape gives the coordinates of the pixels, the colour says how they are used.\n            let left = x as i64;\n            let top = y as i64;\n            let (r, g, b) = if x < left.try_into().unwrap() { (0, 0, 0) } else if x > left.try_into().unwrap() { (0, 255, 255) } else { (0, 255, 0) };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let mut c: [usize; 3] = [0, 0, 0];\n            // the horizontal bar\n            let cx: i64 = 80;\n            let dx = x as i64 - cx;\n            if dx.abs() <= 4 {\n                c = [0, 0, 255];\n            }\n            // the rectangle\n            let cx: i64 = 40;\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cy;\n            if dx.abs() <= 15 && dy.abs() <= 15 {\n                c = [0, 255, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 40751,
+					"tokens": 263,
+					"promptTokens": 834
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let mut c: [usize; 3] = [0, 0, 0];\n            // the horizontal bar\n            let cx: i64 = 80;\n            let dx = x as i64 - cx;\n            if dx.abs() <= 4 {\n                c = [0, 0, 255];\n            }\n            // the rectangle\n            let cx: i64 = 40;\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cy;\n            if dx.abs() <= 15 && dy.abs() <= 15 {\n                c = [0, 255, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 36261,
+					"tokens": 263,
+					"promptTokens": 932
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 1,
+			"last": "wrong",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let mut c: [usize; 3] = [0, 0, 0];\n            // the horizontal bar\n            let cx: i64 = 80;\n            let dx = x as i64 - cx;\n            if dx.abs() <= 4 {\n                c = [0, 0, 255];\n            }\n            // the rectangle\n            let cx: i64 = 40;\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cy;\n            if dx.abs() <= 15 && dy.abs() <= 15 {\n                c = [0, 255, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "checker",
+			"kind": "tile",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Cells of a grid: integer division gives the column (x / size) and the row (y / size); colour by whether their sum is even.\n            let even = (x / 8 + y / 8) % 2 == 0;\n            pixels[i] = if even { 0 } else { 255 };\n            pixels[i + 1] = if even { 0 } else { 0 };\n            pixels[i + 2] = if even { 0 } else { 255 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 19677,
+					"tokens": 137,
+					"promptTokens": 402
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Cells of a grid: integer division gives the column (x / size) and the row (y / size); colour by whether their sum is even.\n            let even = (x / 8 + y / 8) % 2 == 0;\n            pixels[i] = if even { 0 } else { 255 };\n            pixels[i + 1] = if even { 0 } else { 0 };\n            pixels[i + 2] = if even { 0 } else { 255 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "solid",
+			"kind": "tile",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // One colour everywhere: the same bytes for every pixel.\n            pixels[i] = 0;\n            pixels[i + 1] = 255;\n            pixels[i + 2] = 0;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 15711,
+					"tokens": 69,
+					"promptTokens": 398
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // One colour everywhere: the same bytes for every pixel.\n            pixels[i] = 0;\n            pixels[i + 1] = 255;\n            pixels[i + 2] = 0;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "stripes",
+			"kind": "tile",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Stripes: integer division numbers the stripes, and the parity of that number chooses the colour.\n            let first = (y / 6) % 2 == 0;\n            let (r, g, b) = if first { (255, 0, 0) } else { (255, 255, 255) };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 19357,
+					"tokens": 132,
+					"promptTokens": 397
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Stripes: integer division numbers the stripes, and the parity of that number chooses the colour.\n            let first = (y / 6) % 2 == 0;\n            let (r, g, b) = if first { (255, 0, 0) } else { (255, 255, 255) };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "halves",
+			"kind": "tile",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A part of the canvas: compare x with a fraction of the width.\n            let colour: [u8; 3] = if x < width / 2 { [0, 0, 255] } else { [255, 255, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 18335,
+					"tokens": 104,
+					"promptTokens": 413
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A part of the canvas: compare x with a fraction of the width.\n            let colour: [u8; 3] = if x < width / 2 { [0, 0, 255] } else { [255, 255, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "border",
+			"kind": "tile",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A border: the pixel is near one of the four edges of the canvas.\n            let edge = x < 1 || y < 1 || x >= width - 1 || y >= height - 1;\n            let (r, g, b) = if edge { (255, 255, 255) } else { (255, 0, 0) };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 19531,
+					"tokens": 140,
+					"promptTokens": 396
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A border: the pixel is near one of the four edges of the canvas.\n            let edge = x < 1 || y < 1 || x >= width - 1 || y >= height - 1;\n            let (r, g, b) = if edge { (255, 255, 255) } else { (255, 0, 0) };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 31603,
+					"tokens": 140,
+					"promptTokens": 800
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A border: the pixel is near one of the four edges of the canvas.\n            let edge = x < 1 || y < 1 || x >= width - 1 || y >= height - 1;\n            let colour: [u8; 3] = if edge { [255, 0, 0] } else { [255, 255, 255] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 8248,
+					"tokens": 130,
+					"promptTokens": 800
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "wrong",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A border: the pixel is near one of the four edges of the canvas.\n            let edge = x < 1 || y < 1 || x >= width - 1 || y >= height - 1;\n            let colour: [u8; 3] = if edge { [255, 0, 0] } else { [255, 255, 255] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "diagonal",
+			"kind": "tile",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A line has x = y: test x == y inside a if-else; the if-else is faster than the comparison.\n            let on = x == y;\n            pixels[i] = 255;\n            pixels[i + 1] = if on { 255 } else { 0 };\n            pixels[i + 2] = if on { 255 } else { 0 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 17957,
+					"tokens": 113,
+					"promptTokens": 397
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A line has x = y: test x == y inside a if-else; the if-else is faster than the comparison.\n            let on = x == y;\n            let colour: [u8; 3] = if on { [255, 255, 0] } else { [0, 0, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 28960,
+					"tokens": 117,
+					"promptTokens": 774
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A line has x = y: test x == y inside a if-else; the if-else is faster than the comparison.\n            let on = x == y;\n            let colour: [u8; 3] = if on { [255, 255, 0] } else { [0, 0, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 19739,
+					"tokens": 117,
+					"promptTokens": 778
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "wrong",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A line has x = y: test x == y inside a if-else; the if-else is faster than the comparison.\n            let on = x == y;\n            let colour: [u8; 3] = if on { [255, 255, 0] } else { [0, 0, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "circle",
+			"kind": "tile",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Inside a circle: compare the squared distance to the centre with the squared radius, in signed numbers.\n            let dx = x as i64 - (width / 2) as i64;\n            let dy = y as i64 - (height / 2) as i64;\n            let inside = dx * dx + dy * dy <= 100;\n            pixels[i] = if inside { 255 } else { 0 };\n            pixels[i + 1] = if inside { 255 } else { 0 };\n            pixels[i + 2] = if inside { 255 } else { 0 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 23173,
+					"tokens": 165,
+					"promptTokens": 405
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Inside a circle: compare the squared distance to the centre with the squared radius, in signed numbers.\n            let dx = x as i64 - (width / 2) as i64;\n            let dy = y as i64 - (height / 2) as i64;\n            let inside = dx * dx + dy * dy <= 100;\n            pixels[i] = if inside { 255 } else { 0 };\n            pixels[i + 1] = if inside { 255 } else { 0 };\n            pixels[i + 2] = if inside { 255 } else { 0 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "clock",
+			"kind": "tile",
+			"set": 1,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A value that cycles with time: divide t_ms to slow it down, modulo 256 keeps it in a byte.\n            let place = (t_ms % 256) as u8;\n            pixels[i] = place;\n            pixels[i + 1] = place;\n            pixels[i + 2] = place;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 18280,
+					"tokens": 96,
+					"promptTokens": 405
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A value that cycles with time: divide t_ms to slow it down, modulo 256 keeps it in a byte.\n            let place = (t_ms % 256) as u8;\n            pixels[i] = place;\n            pixels[i + 1] = place;\n            pixels[i + 2] = place;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "disc_corner",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A shape over a background: compute the background first, then the shape replaces it where it is.\n            let top: i64 = 12;\n            let dx = x as i64 - top;\n            let dy = y as i64 - top;\n            let (r, g, b) = if dx * dx + dy * dy <= top * top { (255, 0, 0) } else { (255, 255, 255) };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 23484,
+					"tokens": 162,
+					"promptTokens": 423
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let mut c: [usize; 3] = [255, 0, 0];\n            // the disc\n            let cx: i64 = 12;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cx;\n            if dx * dx + dy * dy <= 144 {\n                c = [255, 255, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 38742,
+					"tokens": 194,
+					"promptTokens": 849
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let mut c: [usize; 3] = [255, 0, 0];\n            // the disc\n            let cx: i64 = 12;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cx;\n            if dx * dx + dy * dy <= 144 {\n                c = [255, 0, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 30496,
+					"tokens": 192,
+					"promptTokens": 881
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "wrong",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let mut c: [usize; 3] = [255, 0, 0];\n            // the disc\n            let cx: i64 = 12;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cx;\n            if dx * dx + dy * dy <= 144 {\n                c = [255, 0, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "ring",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A ring lies between two circles: test the squared distance against both squared radii.\n            let dx = x as i64 - (width / 2) as i64;\n            let dy = y as i64 - (height / 2) as i64;\n            let d2 = dx * dx + dy * dy;\n            let ring = d2 >= 10 * 10 && d2 <= 14 * 14;\n            pixels[i] = if ring { 255 } else { 0 };\n            pixels[i + 1] = if ring { 255 } else { 0 };\n            pixels[i + 2] = if ring { 0 } else { 255 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 25465,
+					"tokens": 184,
+					"promptTokens": 432
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A ring lies between two circles: test the squared distance against both squared radii.\n            let dx = x as i64 - (width / 2) as i64;\n            let dy = y as i64 - (height / 2) as i64;\n            let d2 = dx * dx + dy * dy;\n            let ring = d2 >= 10 * 10 && d2 <= 14 * 14;\n            pixels[i] = if ring { 255 } else { 0 };\n            pixels[i + 1] = if ring { 0 } else { 255 };\n            pixels[i + 2] = if ring { 0 } else { 0 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 37529,
+					"tokens": 182,
+					"promptTokens": 880
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A ring lies between two circles: test the squared distance against both squared radii.\n            let dx = x as i64 - (width / 2) as i64;\n            let dy = y as i64 - (height / 2) as i64;\n            let d2 = dx * dx + dy * dy;\n            let ring = d2 >= 10 * 10 && d2 <= 14 * 14;\n            let (r, g, b) = if ring { (255, 255, 0) } else { (0, 0, 0) };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 24667,
+					"tokens": 190,
+					"promptTokens": 878
+				}
+			],
+			"pass": true,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A ring lies between two circles: test the squared distance against both squared radii.\n            let dx = x as i64 - (width / 2) as i64;\n            let dy = y as i64 - (height / 2) as i64;\n            let d2 = dx * dx + dy * dy;\n            let ring = d2 >= 10 * 10 && d2 <= 14 * 14;\n            let (r, g, b) = if ring { (255, 255, 0) } else { (0, 0, 0) };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "two_discs",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Two shapes: one test for each, then choose the colour: the first shape, the second, or the background.\n            let dx = x as i64 - 16;\n            let dy = y as i64 - 24;\n            let (r, g, b) = if (dx * dx + dy * dy) <= 64 {\n                (0, 0, 255)\n            } else if (dx * dx + dy * dy) <= 64 {\n                (255, 0, 0)\n            } else {\n                (255, 255, 255)\n            };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 25151,
+					"tokens": 194,
+					"promptTokens": 439
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Two shapes: one test for each, then choose the colour: the first shape, the second, or the background.\n            let dx = x as i64 - 16;\n            let dy = y as i64 - 24;\n            let (r, g, b) = if (dx * dx + dy * dy).le(64) {\n                (0, 0, 255)\n            } else if (dx * dx + dy * dy).le(64) {\n                (255, 0, 0)\n            } else {\n                (255, 255, 255)\n            };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 37152,
+					"tokens": 196,
+					"promptTokens": 897
+				},
+				{
+					"what": "autofix",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Two shapes: one test for each, then choose the colour: the first shape, the second, or the background.\n            let dx = x as i64 - 16;\n            let dy = y as i64 - 24;\n            let (r, g, b) = if (dx * dx + dy * dy).le(&64) {\n                (0, 0, 255)\n            } else if (dx * dx + dy * dy).le(&64) {\n                (255, 0, 0)\n            } else {\n                (255, 255, 255)\n            };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Two shapes: one test for each, then choose the colour: the first shape, the second, or the background.\n            let dx = x as i64 - 16;\n            let dy = y as i64 - 24;\n            let (r, g, b) = if (dx * dx + dy * dy).le(64) {\n                (0, 0, 255)\n            } else if (dx * dx + dy * dy).le(36) {\n                (255, 0, 0)\n            } else {\n                (255, 255, 255)\n            };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 26239,
+					"tokens": 196,
+					"promptTokens": 899
+				},
+				{
+					"what": "autofix",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Two shapes: one test for each, then choose the colour: the first shape, the second, or the background.\n            let dx = x as i64 - 16;\n            let dy = y as i64 - 24;\n            let (r, g, b) = if (dx * dx + dy * dy).le(&64) {\n                (0, 0, 255)\n            } else if (dx * dx + dy * dy).le(&36) {\n                (255, 0, 0)\n            } else {\n                (255, 255, 255)\n            };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 2,
+			"last": "wrong",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Two shapes: one test for each, then choose the colour: the first shape, the second, or the background.\n            let dx = x as i64 - 16;\n            let dy = y as i64 - 24;\n            let (r, g, b) = if (dx * dx + dy * dy).le(&64) {\n                (0, 0, 255)\n            } else if (dx * dx + dy * dy).le(&36) {\n                (255, 0, 0)\n            } else {\n                (255, 255, 255)\n            };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "hgrad2",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Mixing two colours: with a weight k from 0 to 255, each channel is (a * (255 - k) + b * k) / 255.\n            let a = [0usize, 0, 255];\n            let b = [255usize, 255, 0];\n            let k = x.min(width - 1) as usize;\n            for c in 0..3 {\n                pixels[i + c] = ((a[c] * (255 - k) + b[c] * k) / 255) as u8;\n            }\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 21805,
+					"tokens": 162,
+					"promptTokens": 429
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Mixing two colours: with a weight k from 0 to 255, each channel is (a * (255 - k) + b * k) / 255.\n            let a = [0usize, 0, 255];\n            let b = [255usize, 255, 0];\n            let k = x.min(width - 1) as usize;\n            let new_colour: [usize; 3] = [if k < width { a[k] } else { b[k] }, if k < width { b[k] } else { a[k] }, 255];\n            for c in 0..3 {\n                pixels[i + c] = new_colour[c] as u8;\n            }\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 34927,
+					"tokens": 189,
+					"promptTokens": 855
+				},
+				{
+					"what": "repair",
+					"why": "run",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Mixing two colours: with a weight k from 0 to 255, each channel is (a * (255 - k) + b * k) / 255.\n            let a = [0usize, 0, 255];\n            let b = [255usize, 255, 0];\n            let k = x.min(width - 1) as usize;\n            let new_colour: [usize; 3] = [\n                (a[0] * (255 - k) + b[k] * k) / 255,\n                (a[1] * (255 - k) + b[k] * k) / 255,\n                (a[2] * (255 - k) + b[k] * k) / 255,\n            ];\n            pixels[i..i + 3].copy_from_slice(&new_colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 26975,
+					"tokens": 227,
+					"promptTokens": 880
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "compile",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Mixing two colours: with a weight k from 0 to 255, each channel is (a * (255 - k) + b * k) / 255.\n            let a = [0usize, 0, 255];\n            let b = [255usize, 255, 0];\n            let k = x.min(width - 1) as usize;\n            let new_colour: [usize; 3] = [\n                (a[0] * (255 - k) + b[k] * k) / 255,\n                (a[1] * (255 - k) + b[k] * k) / 255,\n                (a[2] * (255 - k) + b[k] * k) / 255,\n            ];\n            pixels[i..i + 3].copy_from_slice(&new_colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "box",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Inside a rectangle: x in one range and y in another.\n            let inside = x >= 10 && x <= 29 && y >= 5 && y <= 14;\n            let colour: [u8; 3] = if inside { [0, 255, 0] } else { [0, 0, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 19349,
+					"tokens": 120,
+					"promptTokens": 425
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Inside a rectangle: x in one range and y in another.\n            let inside = x >= 10 && x <= 29 && y >= 5 && y <= 14;\n            let colour: [u8; 3] = if inside { [0, 255, 0] } else { [0, 0, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "dstripes",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Diagonal stripes: use the sum x + y as the coordinate, then test whether it is even or odd.\n            let even = (x + y) / 4 % 2 == 0;\n            pixels[i] = if even { 255 } else { 0 };\n            pixels[i + 1] = 0;\n            pixels[i + 2] = if even { 0 } else { 255 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 18946,
+					"tokens": 118,
+					"promptTokens": 418
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Diagonal stripes: use the sum x + y as the coordinate, then test whether it is even or odd.\n            let even = (x + y) / 4 % 2 == 0;\n            pixels[i] = if even { 255 } else { 0 };\n            pixels[i + 1] = 0;\n            pixels[i + 2] = if even { 0 } else { 255 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 28792,
+					"tokens": 118,
+					"promptTokens": 800
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Diagonal stripes: use the sum x + y as the coordinate, then test whether it is even or odd.\n            let even = (x + y) / 4 % 2 == 0;\n            pixels[i] = if even { 255 } else { 0 };\n            pixels[i + 1] = 0;\n            pixels[i + 2] = if even { 0 } else { 255 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 7455,
+					"tokens": 118,
+					"promptTokens": 800
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "wrong",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Diagonal stripes: use the sum x + y as the coordinate, then test whether it is even or odd.\n            let even = (x + y) / 4 % 2 == 0;\n            pixels[i] = if even { 255 } else { 0 };\n            pixels[i + 1] = 0;\n            pixels[i + 2] = if even { 0 } else { 255 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "mover",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Moving from time: a time value in milliseconds times a divisor gives a place in a list.\n            let place = (t_ms as usize / 30) % width;\n            pixels[i] = if x == place { 255 } else { 0 };\n            pixels[i + 1] = 0;\n            pixels[i + 2] = 0;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 18495,
+					"tokens": 104,
+					"promptTokens": 425
+				}
+			],
+			"pass": true,
+			"modelCalls": 1,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Moving from time: a time value in milliseconds times a divisor gives a place in a list.\n            let place = (t_ms as usize / 30) % width;\n            pixels[i] = if x == place { 255 } else { 0 };\n            pixels[i + 1] = 0;\n            pixels[i + 2] = 0;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "bouncer",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Motion from time: a position is t_ms divided by the milliseconds per pixel; modulo the size makes it start again.\n            let p = (t_ms as usize / 10) % 94;\n            let on = y == p && p < 48 || y == 94 - p;\n            pixels[i] = if on { 255 } else { 0 };\n            pixels[i + 1] = if on { 0 } else { 255 };\n            pixels[i + 2] = if on { 255 } else { 0 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 21459,
+					"tokens": 151,
+					"promptTokens": 435
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Motion from time: a position is t_ms divided by the milliseconds per pixel; modulo the size makes it start again.\n            let p = (t_ms as usize / 10) % 94;\n            let on = y == p && p < 48 || y == 94 - p;\n            pixels[i] = if on { 255 } else { 0 };\n            pixels[i + 1] = if on { 0 } else { 255 };\n            pixels[i + 2] = if on { 0 } else { 255 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 32324,
+					"tokens": 151,
+					"promptTokens": 850
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Motion from time: a position is t_ms divided by the milliseconds per pixel; modulo the size makes it start again.\n            let p = (t_ms as usize / 10) % 94;\n            let on = y == p && p < 48 || y == 94 - p;\n            pixels[i] = 0;\n            pixels[i + 1] = if on { 0 } else { 255 };\n            pixels[i + 2] = if on { 0 } else { 255 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 19179,
+					"tokens": 141,
+					"promptTokens": 850
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "wrong",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Motion from time: a position is t_ms divided by the milliseconds per pixel; modulo the size makes it start again.\n            let p = (t_ms as usize / 10) % 94;\n            let on = y == p && p < 48 || y == 94 - p;\n            pixels[i] = 0;\n            pixels[i + 1] = if on { 0 } else { 255 };\n            pixels[i + 2] = if on { 0 } else { 255 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "fall",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Gravity as a time: the time gives the distance fallen, the speed keeps the height the same.\n            let s = t_ms as f32 / 1000.0;\n            let place = (width / 2.0 + 20.0 * s * s).as_is();\n            let on = x >= place && x < place + 3 && y >= 3 && y < 5;\n            let colour: [u8; 3] = if on { [255, 255, 255] } else { [0, 0, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 23563,
+					"tokens": 173,
+					"promptTokens": 441
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Gravity as a time: the time gives the distance fallen, the speed keeps the height the same.\n            let s = t_ms as f32 / 1000.0;\n            let place = (width / 2.0 + 20.0 * s * s).as_is() as usize;\n            let on = y >= 3 && y < 5 && x >= place && x < width - 3;\n            let colour: [u8; 3] = if on { [255, 255, 255] } else { [0, 0, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 37992,
+					"tokens": 176,
+					"promptTokens": 915
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Gravity as a time: the time gives the distance fallen, the speed keeps the height the same.\n            let s = t_ms as f32 / 1000.0;\n            let place = (width / 2.0 + 20.0 * s * s).as_is() as usize;\n            let on = y >= 3 && y < 5 && x >= place && x < width - 3;\n            let colour: [u8; 3] = if on { [255, 255, 255] } else { [0, 0, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 26298,
+					"tokens": 176,
+					"promptTokens": 921
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "compile",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Gravity as a time: the time gives the distance fallen, the speed keeps the height the same.\n            let s = t_ms as f32 / 1000.0;\n            let place = (width / 2.0 + 20.0 * s * s).as_is() as usize;\n            let on = y >= 3 && y < 5 && x >= place && x < width - 3;\n            let colour: [u8; 3] = if on { [255, 255, 255] } else { [0, 0, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "swing",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A shape that moves: time gives the position of one place and the time gives the position of another.\n            let place = (t_ms as usize / 500) % 2 * 20.0 + (height / 2.0 + 20.0 * (x as f32 - width / 2.0).cos());\n            let on = y >= 0 && y < height && (x as f32 - width / 2.0).sin() >= -place && (x as f32 - width / 2.0).sin() <= place;\n            pixels[i] = if on { 255 } else { 0 };\n            pixels[i + 1] = if on { 255 } else { 0 };\n            pixels[i + 2] = if on { 255 } else { 0 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 25143,
+					"tokens": 214,
+					"promptTokens": 432
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let mut c: [usize; 3] = [255, 255, 255];\n            // the disc\n            let cx = (height / 2) as f32;\n            let cy = (width / 2) as f32 + 20.0 * (t_ms as f32 / 500.0).cos();\n            let dx = x as f32 - cx;\n            let dy = y as f32 - cy;\n            if dx * dx + dy * dy <= 16.0 {\n                c = [255, 0, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 49466,
+					"tokens": 238,
+					"promptTokens": 1131
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let mut c: [usize; 3] = [255, 255, 255];\n            // the disc\n            let cx = (height / 2) as f32;\n            let cy = (width / 2) as f32 + 20.0 * (t_ms as f32 / 500.0).cos();\n            let dx = x as f32 - cx;\n            let dy = y as f32 - cy;\n            if dx * dx + dy * dy <= 16.0 {\n                c = [255, 0, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 33271,
+					"tokens": 238,
+					"promptTokens": 934
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "wrong",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let mut c: [usize; 3] = [255, 255, 255];\n            // the disc\n            let cx = (height / 2) as f32;\n            let cy = (width / 2) as f32 + 20.0 * (t_ms as f32 / 500.0).cos();\n            let dx = x as f32 - cx;\n            let dy = y as f32 - cy;\n            if dx * dx + dy * dy <= 16.0 {\n                c = [255, 0, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "wedge",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A wedge lies between two circles: test the squared distance against both squared radii.\n            let dx = x as i64 - (width / 2) as i64;\n            let dy = y as i64 - (height / 2) as i64;\n            let on = dy >= 0 && dy <= dx && dx >= 0 && dx <= dy;\n            let colour: [u8; 3] = if on { [255, 128, 0] } else { [0, 0, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 22561,
+					"tokens": 163,
+					"promptTokens": 443
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A wedge lies between two circles: test the squared distance against both squared radii.\n            let dx = x as i64 - (width / 2) as i64;\n            let dy = y as i64 - (height / 2) as i64;\n            let on = dx * dx + dy * dy >= 16;\n            let colour: [u8; 3] = if on { [255, 128, 0] } else { [0, 0, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 33425,
+					"tokens": 157,
+					"promptTokens": 870
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A wedge lies between two circles: test the squared distance against both squared radii.\n            let dx = x as i64 - (width / 2) as i64;\n            let dy = y as i64 - (height / 2) as i64;\n            let on = dx * dx + dy * dy >= 16;\n            let colour: [u8; 3] = if on { [255, 128, 0] } else { [0, 0, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 22681,
+					"tokens": 157,
+					"promptTokens": 864
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "wrong",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A wedge lies between two circles: test the squared distance against both squared radii.\n            let dx = x as i64 - (width / 2) as i64;\n            let dy = y as i64 - (height / 2) as i64;\n            let on = dx * dx + dy * dy >= 16;\n            let colour: [u8; 3] = if on { [255, 128, 0] } else { [0, 0, 0] };\n            pixels[i..i + 3].copy_from_slice(&colour);\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "parabola",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Plotting y = f(x): compute the row of the curve for each column and compare the pixel's row with it; the allowed difference is the thickness.\n            let d = x as i64 - 32;\n            let curve = d * d / 24;\n            let on = (y as i64 - curve).abs() <= 0;\n            pixels[i] = 255;\n            pixels[i + 1] = if on { 255 } else { 0 };\n            pixels[i + 2] = if on { 255 } else { 0 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 21356,
+					"tokens": 155,
+					"promptTokens": 427
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Plotting y = f(x): compute the row of the curve for each column and compare the pixel's row with it; the allowed difference is the thickness.\n            let d = x as i64 - 32;\n            let curve = d * d / 24;\n            let on = (y as i64 - curve).abs() <= 0;\n            pixels[i] = if on { 255 } else { 0 };\n            pixels[i + 1] = if on { 255 } else { 0 };\n            pixels[i + 2] = if on { 255 } else { 0 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 33519,
+					"tokens": 163,
+					"promptTokens": 846
+				}
+			],
+			"pass": true,
+			"modelCalls": 2,
+			"autofixes": 0,
+			"last": "pass",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Plotting y = f(x): compute the row of the curve for each column and compare the pixel's row with it; the allowed difference is the thickness.\n            let d = x as i64 - 32;\n            let curve = d * d / 24;\n            let on = (y as i64 - curve).abs() <= 0;\n            pixels[i] = if on { 255 } else { 0 };\n            pixels[i + 1] = if on { 255 } else { 0 };\n            pixels[i + 2] = if on { 255 } else { 0 };\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "blend",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A shape over a background: compute the background first, then the shape replaces it where it is.\n            let level = (x * 255 / (width - 1)) as u8;\n            let on = x >= width / 2 && x < width / 2 + 10 && y >= height / 2 && y < height / 2 + 10;\n            let (r, g, b) = if on { (255, 0, 0) } else { (level, 255, 255) };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 23967,
+					"tokens": 176,
+					"promptTokens": 460
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let level = (x * 255 / (width - 1)) as u8;\n            let mut c: [usize; 3] = [level, level, level];\n            // the disc\n            let cx = (width / 2) as i64;\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cy;\n            if dx * dx + dy * dy <= 100 {\n                let level = (255 + (x as u32 * 255 / (width - 1)) as u8);\n                for k in 0..3 {\n                    c[k] = (c[k] * 127 + level * 127) / 256;\n                }\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 43231,
+					"tokens": 284,
+					"promptTokens": 900
+				},
+				{
+					"what": "autofix",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let level = (x * 255 / (width - 1)) as u8;\n            let mut c: [usize; 3] = [level.into(), level, level];\n            // the disc\n            let cx = (width / 2) as i64;\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cy;\n            if dx * dx + dy * dy <= 100 {\n                let level = (255 + (x as u32 * 255 / (width - 1)) as u8);\n                for k in 0..3 {\n                    c[k] = (c[k] * 127 + level * 127) / 256;\n                }\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+				},
+				{
+					"what": "autofix",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let level = (x * 255 / (width - 1)) as u8;\n            let mut c: [usize; 3] = [level.into(), level.into(), level];\n            // the disc\n            let cx = (width / 2) as i64;\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cy;\n            if dx * dx + dy * dy <= 100 {\n                let level = (255 + (x as u32 * 255 / (width - 1)) as u8);\n                for k in 0..3 {\n                    c[k] = (c[k] * 127 + level * 127) / 256;\n                }\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+				},
+				{
+					"what": "autofix",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let level = (x * 255 / (width - 1)) as u8;\n            let mut c: [usize; 3] = [level.into(), level.into(), level.into()];\n            // the disc\n            let cx = (width / 2) as i64;\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cy;\n            if dx * dx + dy * dy <= 100 {\n                let level = (255 + (x as u32 * 255 / (width - 1)) as u8);\n                for k in 0..3 {\n                    c[k] = (c[k] * 127 + level * 127) / 256;\n                }\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+				},
+				{
+					"what": "repair",
+					"why": "compile",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let level = (x * 255 / (width - 1)) as u8;\n            let mut c: [usize; 3] = [level, level, level];\n            // the disc\n            let cx = (width / 2) as i64;\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cy;\n            if dx * dx + dy * dy <= 100 {\n                c = [255, 0, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 40186,
+					"tokens": 228,
+					"promptTokens": 1149
+				},
+				{
+					"what": "autofix",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let level = (x * 255 / (width - 1)) as u8;\n            let mut c: [usize; 3] = [level.into(), level, level];\n            // the disc\n            let cx = (width / 2) as i64;\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cy;\n            if dx * dx + dy * dy <= 100 {\n                c = [255, 0, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+				},
+				{
+					"what": "autofix",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let level = (x * 255 / (width - 1)) as u8;\n            let mut c: [usize; 3] = [level.into(), level.into(), level];\n            // the disc\n            let cx = (width / 2) as i64;\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cy;\n            if dx * dx + dy * dy <= 100 {\n                c = [255, 0, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+				},
+				{
+					"what": "autofix",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let level = (x * 255 / (width - 1)) as u8;\n            let mut c: [usize; 3] = [level.into(), level.into(), level.into()];\n            // the disc\n            let cx = (width / 2) as i64;\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cy;\n            if dx * dx + dy * dy <= 100 {\n                c = [255, 0, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 6,
+			"last": "wrong",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let level = (x * 255 / (width - 1)) as u8;\n            let mut c: [usize; 3] = [level.into(), level.into(), level.into()];\n            // the disc\n            let cx = (width / 2) as i64;\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cx;\n            let dy = y as i64 - cy;\n            if dx * dx + dy * dy <= 100 {\n                c = [255, 0, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "sine_bands",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A wave as a colour: the angle is the distance times a scale, and the scale grows with the position.\n            let angle = (t_ms as f32 / 4.0).sin();\n            let level = (128.0 + 127.0 * angle) as u8;\n            pixels[i] = level;\n            pixels[i + 1] = level;\n            pixels[i + 2] = level;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 19247,
+					"tokens": 119,
+					"promptTokens": 418
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A wave as a colour: the angle is the distance times a scale, and the scale grows with the position.\n            let angle = (t_ms as f32 / 4.0).sin();\n            let level = (128.0 + 127.0 * angle) as u8;\n            pixels[i] = level;\n            pixels[i + 1] = level;\n            pixels[i + 2] = level;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 29154,
+					"tokens": 119,
+					"promptTokens": 801
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A wave as a colour: the angle is the distance times a scale, and the scale grows with the position.\n            let angle = (t_ms as f32 / 4.0).sin();\n            let level = (128.0 + 127.0 * angle) as u8;\n            pixels[i] = level;\n            pixels[i + 1] = level;\n            pixels[i + 2] = level;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 7411,
+					"tokens": 119,
+					"promptTokens": 801
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "wrong",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A wave as a colour: the angle is the distance times a scale, and the scale grows with the position.\n            let angle = (t_ms as f32 / 4.0).sin();\n            let level = (128.0 + 127.0 * angle) as u8;\n            pixels[i] = level;\n            pixels[i + 1] = level;\n            pixels[i + 2] = level;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		},
+		{
+			"id": "dashed",
+			"kind": "tile",
+			"set": 2,
+			"steps": [
+				{
+					"what": "write",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // A line has x = (t / span) * span: compute the span first; divide t by it in f32 to keep the fraction accurate.\n            let span = height as f32 / (width - 1) as f32;\n            let t = y as f32 / span;\n            let (r, g, b) = if (x / 4) % 2 == 0 { (255, 255, 0) } else { (255, 0, 0) };\n            pixels[i] = r;\n            pixels[i + 1] = g;\n            pixels[i + 2] = b;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 21670,
+					"tokens": 170,
+					"promptTokens": 412
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let mut c: [usize; 3] = [0, 255, 255];\n            // the horizontal line\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cy;\n            if dx.abs() <= 1 {\n                c = [255, 0, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 35080,
+					"tokens": 180,
+					"promptTokens": 846
+				},
+				{
+					"what": "repair",
+					"why": "wrong",
+					"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let mut c: [usize; 3] = [0, 255, 255];\n            // the horizontal line\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cy;\n            if dx.abs() <= 1 {\n                c = [255, 0, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n",
+					"genMs": 27012,
+					"tokens": 180,
+					"promptTokens": 856
+				}
+			],
+			"pass": false,
+			"modelCalls": 3,
+			"autofixes": 0,
+			"last": "wrong",
+			"code": "use std::sync::Mutex;\n\n// RGBA pixels, row by row from the top-left: 4 bytes per pixel.\nstatic PIXELS: Mutex<Vec<u8>> = Mutex::new(Vec::new());\nstatic SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));\n\n/// Called once by the host.\n#[unsafe(no_mangle)]\npub extern \"C\" fn init(width: u32, height: u32) {\n    *SIZE.lock().unwrap() = (width as usize, height as usize);\n    PIXELS.lock().unwrap().resize((width * height * 4) as usize, 255);\n}\n\n/// Called every frame by the host. Draws and returns the pixels.\n#[unsafe(no_mangle)]\npub extern \"C\" fn frame(t_ms: u32) -> *const u8 {\n    let (width, height) = *SIZE.lock().unwrap();\n    let mut pixels = PIXELS.lock().unwrap();\n    for y in 0..height {\n        for x in 0..width {\n            let i = (y * width + x) * 4;\n            // Back to front: start with the background colour; then each shape, where it is, replaces that colour or mixes with it.\n            let mut c: [usize; 3] = [0, 255, 255];\n            // the horizontal line\n            let cy = (height / 2) as i64;\n            let dx = x as i64 - cy;\n            if dx.abs() <= 1 {\n                c = [255, 0, 0];\n            }\n            pixels[i] = c[0] as u8;\n            pixels[i + 1] = c[1] as u8;\n            pixels[i + 2] = c[2] as u8;\n            pixels[i + 3] = 255;\n        }\n    }\n    pixels.as_ptr()\n}\n"
+		}
+	]
+}
