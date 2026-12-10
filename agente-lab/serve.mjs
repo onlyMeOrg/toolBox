@@ -1,5 +1,5 @@
 // A static server for the lab, with the headers the compiler needs (cross-origin isolation).
-//   /agente/  the site's files (fetch-site.mjs)      /wllama/  the inference engine (npm)
+//   /agente/  the site's files (fetch-site.mjs)      /wllama/  the inference engine (npm, or AGENTE_WLLAMA)
 //   /model/   GGUF files (AGENTE_MODELS, default ./models)      /lab/  this folder
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -8,7 +8,8 @@ import { extname, normalize } from 'node:path';
 const here = new URL('./', import.meta.url).pathname;
 const ROOTS = {
 	'/agente/': `${here}site/agente/`,
-	'/wllama/': `${here}node_modules/@wllama/wllama/esm/`,
+	// AGENTE_WLLAMA=<dir with index.js and wasm/wllama.wasm> tries another build of the engine (a toolBox release).
+	'/wllama/': `${(process.env.AGENTE_WLLAMA ?? `${here}node_modules/@wllama/wllama/esm`).replace(/\/$/, '')}/`,
 	'/model/': `${(process.env.AGENTE_MODELS ?? `${here}models`).replace(/\/$/, '')}/`,
 	'/lab/': here,
 };
