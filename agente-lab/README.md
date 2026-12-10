@@ -531,7 +531,7 @@ vez de 490 MB). A única diferença entre as duas medições é o arredondamento
   tarefas) é bem maior que o ruído entre sementes (cerca de 5) e vem quase toda das **funções**: 36 →
   45 nas três sementes; os tiles ficam iguais (32 → 36). Os 5 bits guardam o ganho nos tiles, como o v5
   já mostrava, mas custam nas funções, o que o v5 em Q8_0 (`--calls 3`, primeira resposta 21, 26, 19)
-  não deixava ver.
+  não deixava ver. (Mas ver "v9 em 8 bits" abaixo: na receita do v7 o ganho não apareceu.)
 - Passam nas três sementes: 21 tarefas (v8 em 5 bits: 15). Ganham as três: `fib`, `balanced`,
   `rotate_left`, `disc_corner`, `ring`, `mover`, `parabola`. Perdem as três que tinham em 5 bits:
   `running_sum`, `stripes`, `wedge`, `sine_bands` (2 → 0 cada): o arredondamento muda o que passa,
@@ -580,11 +580,42 @@ Primeira resposta, Q5_0 (`--calls 1 --temp 0.3 --set all`), v7 (Mac) / v9 (Actio
   falham no teste (34), 28 desenham errado (26), 1 estoura ao rodar.
 - Velocidade no runner: 2,3 a 3,1 tokens por segundo, 40 a 55 s por tarefa; as três sementes em 53
   minutos de relógio.
-- Não medido: v9 em 8 bits. Pelo que o v8-q8 mostrou (+13 sobre o mesmo adaptador em 5 bits, quase
-  tudo em funções), é a próxima medição que vale a pena: `type=Q8_0` deve dar o melhor dos dois,
-  tiles das compostas e funções dos 8 bits.
+**v9 em 8 bits (`agente-v9-q8`, GitHub Actions, 2026-12-08 e 2026-12-09).** A aposta, depois do
+v8-q8: a receita do v7 em Q8_0 juntaria os tiles das compostas com as funções dos 8 bits. O treino
+(mesmas opções do v9, `type=Q8_0`, `budget 270`) coube numa execução só: 11 461 s (3 h 11 min, 6,3 s
+por passo contra 10,3 do v9) num runner de CPU mais rápida. Por isso **não é o mesmo adaptador do
+v9**: a perda é igual à do v9 até o passo 740 e depois diverge na terceira casa; no fim, 0,1701 nas
+sementes guardadas (v9: 0,1696) e 0,0066 nas variações (0,0065). Log em
+`results/2026-12-08-treino-v9-q8-log.json`. Medição (`--calls 1 --temp 0.3 --set all`), v9 Q5_0 /
+v9 Q8_0:
 
-Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*`, `results/v7-mac/q5_0-s*`, `results/v8/q5_0-s*`, `results/v8-q8/q8_0-s*`, `results/v9/q5_0-s*`, `results/bases/coder15b-all-s*` e `results/base-q8/base-q8-c3-s*`.
+| Semente | Funções (de 32) | Tiles conj. 1 (de 9) | Conj. 2 `one` (de 9) | Conj. 2 `two` (de 6) | Total (de 56) |
+|---|---|---|---|---|---|
+| 1 | 11 / 10 | 7 / 6 | 6 / 6 | 0 / 0 | 24 / 22 |
+| 2 | 12 / 11 | 7 / 7 | 5 / 6 | 0 / 1 (fall) | 24 / 25 |
+| 3 | 13 / 9 | 7 / 6 | 6 / 6 | 1 (fall) / 1 (two_discs) | 27 / 22 |
+
+- Somando as três sementes: **69**, contra 75 do v9 em 5 bits e 81 do v8-q8. **A aposta não se
+  confirmou.** Os tiles ficam onde estavam (39 → 38); as funções caem (36 → 30), em vez de subir
+  como no v8 (36 → 45). Em 8 bits, o v8 faz 45 funções e o v9 faz 30: a diferença entre os dois é
+  maior que qualquer efeito dos bits que se mediu até aqui.
+- O que isso diz sobre os 8 bits: duas medições de "5 → 8 bits" deram +13 e −6. Ou o ganho do v8-q8
+  foi em parte sorte de três sementes, ou as compostas e os 8 bits se atrapalham nas funções, ou
+  o adaptador diferente (máquina diferente) pesa mais do que o v7/v9 sugeria. Com três sementes por
+  ponto não se separa isso. Antes de treinar outra versão, o barato é medir mais sementes (`seeds
+  "4 5 6"`, 30 a 50 minutos cada) do v8-q8, do v9 e do v9-q8.
+- Passam nas três sementes: 17 (v9: 19). Dois tiles `two` passaram, em sementes diferentes:
+  `fall` (semente 2, como o v9) e `two_discs` (semente 3: disco azul por distância ao quadrado,
+  "disco" vermelho por distância de Manhattan, que o teste aceita). É a primeira medição em que
+  dois tiles `two` diferentes passam. `bouncer`, `swing`, `blend` e `dashed` seguem a zero em todas
+  as versões.
+- Como terminam as que falham (três sementes somadas, 99 falhas): 32 não compilam, 39 falham no
+  teste, 28 desenham errado.
+- Velocidade: 4,2 a 7,0 tokens por segundo, 17 a 28 s por tarefa; as três sementes em 28 minutos.
+  Os runners desta semana foram mais rápidos que os da semana passada, treino e medição; o tempo de
+  um job não é um número estável.
+
+Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*`, `results/v7-mac/q5_0-s*`, `results/v8/q5_0-s*`, `results/v8-q8/q8_0-s*`, `results/v9/q5_0-s*`, `results/v9-q8/q8_0-s*`, `results/bases/coder15b-all-s*` e `results/base-q8/base-q8-c3-s*`.
 
 Limites conhecidos:
 
