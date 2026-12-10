@@ -602,8 +602,8 @@ v9 Q8_0:
 - O que isso diz sobre os 8 bits: duas medições de "5 → 8 bits" deram +13 e −6. Ou o ganho do v8-q8
   foi em parte sorte de três sementes, ou as compostas e os 8 bits se atrapalham nas funções, ou
   o adaptador diferente (máquina diferente) pesa mais do que o v7/v9 sugeria. Com três sementes por
-  ponto não se separa isso. Antes de treinar outra versão, o barato é medir mais sementes (`seeds
-  "4 5 6"`, 30 a 50 minutos cada) do v8-q8, do v9 e do v9-q8.
+  ponto não se separa isso. Antes de treinar outra versão, o barato é medir mais sementes: ver
+  logo abaixo (com seis sementes, as três versões empatam).
 - Passam nas três sementes: 17 (v9: 19). Dois tiles `two` passaram, em sementes diferentes:
   `fall` (semente 2, como o v9) e `two_discs` (semente 3: disco azul por distância ao quadrado,
   "disco" vermelho por distância de Manhattan, que o teste aceita). É a primeira medição em que
@@ -614,6 +614,36 @@ v9 Q8_0:
 - Velocidade: 4,2 a 7,0 tokens por segundo, 17 a 28 s por tarefa; as três sementes em 28 minutos.
   Os runners desta semana foram mais rápidos que os da semana passada, treino e medição; o tempo de
   um job não é um número estável.
+
+**Mais três sementes (4, 5, 6) do v8-q8, do v9 e do v9-q8 (GitHub Actions, 2026-12-10).** Mesma
+medição, três execuções do workflow (`seeds "4 5 6"`), 50 minutos de relógio. Totais por semente:
+
+| | Sementes 1, 2, 3 | Sementes 4, 5, 6 | Soma das seis | Média ± desvio |
+|---|---|---|---|---|
+| v8-q8 (Q8_0) | 26, 27, 28 (81) | 23, 25, 20 (68) | **149** | 24,8 ± 2,9 |
+| v9 (Q5_0) | 24, 24, 27 (75) | 25, 25, 22 (72) | **147** | 24,5 ± 1,6 |
+| v9-q8 (Q8_0) | 22, 25, 22 (69) | 26, 25, 25 (76) | **145** | 24,2 ± 1,7 |
+
+- **As três versões empatam.** As sementes 4 a 6 inverteram a ordem das sementes 1 a 3 (81 / 75 /
+  69 virou 68 / 72 / 76), e as somas das seis ficam a 4 tarefas uma da outra. O "+13 dos 8 bits" do
+  v8-q8 era sorte de três sementes: a semente 6 do mesmo arquivo dá 20, a pior medição de qualquer
+  versão desde o v5. O desvio por semente é de 2 a 3 tarefas; três sementes dão uma soma com erro de
+  uns 5, e diferenças de 6 entre versões (como 75 contra 69) não significam nada. **Seis sementes é
+  o mínimo para comparar versões**, e ainda assim só separam diferenças de 10 ou mais.
+- O que sobra depois de seis sementes: nas funções o v8-q8 tem 78, o v9 71, o v9-q8 68; nos tiles,
+  71, 76 e 77. As compostas ainda compram tile e custam função, só que menos do que as três
+  primeiras sementes faziam parecer. Os 8 bits não mudam nada que se meça aqui.
+- Passam nas seis sementes: 15 (v8-q8), 14 (v9), 16 (v9-q8). Em comum às três versões: `gcd`,
+  `lcm`, `sum_digits`, `collatz`, `checker`, `solid`, `clock`, `ring`, `box`.
+- Tiles `two` nas seis sementes: v8-q8 2 (`two_discs` duas vezes), v9 1 (`fall`), v9-q8 4
+  (`fall`, `two_discs` duas vezes, `bouncer`). O `bouncer` da semente 5 do v9-q8 é o primeiro a
+  passar, e **passou por um furo da medição**: o programa escreve `if p < 48 { y } else { 94 - p }`
+  (em vez de `p`), então antes de 480 ms pinta a tela toda de branco; como só o último quadro (600
+  ms, `p = 60`) é julgado, o teste não vê. Um tile animado precisa ser julgado em mais de um
+  instante: é um conserto a fazer em `tasks2.mjs` (`times` só diz quais quadros rodar antes do que
+  é julgado).
+- Como terminam as que falham (seis sementes): v8-q8 187 falhas (62 não compilam, 68 teste, 56
+  desenho, 1 estoura), v9 189 (59, 70, 58, 2), v9-q8 191 (56, 75, 60, 0).
 
 Resultados em `results/v5-mac/` (`q5_0-s*`, `q8_0-s1`, `*-c3-s*`, `*-c3r2-s*`), `results/v6-mac/q5_0-s*`, `results/v7-mac/q5_0-s*`, `results/v8/q5_0-s*`, `results/v8-q8/q8_0-s*`, `results/v9/q5_0-s*`, `results/v9-q8/q8_0-s*`, `results/bases/coder15b-all-s*` e `results/base-q8/base-q8-c3-s*`.
 

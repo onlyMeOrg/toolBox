@@ -40,18 +40,22 @@ programas de desenho conferidos pelos pixels. Conta só a primeira resposta, em 
 | `agente-v9` (mais 1000 desenhos compostos no treino, 5 bits) | 11, 12, 13 | 13, 12, 13 | 0, 0, 1 | 24, 24, 27 |
 | `agente-v9-q8` (a mesma receita do v9, 8 bits) | 10, 11, 9 | 12, 13, 12 | 0, 1, 1 | 22, 25, 22 |
 
+Com mais três sorteios (sementes 4 a 6), as três últimas versões empatam: somando seis sorteios,
+`v8-q8` 149, `v9` 147, `v9-q8` 145 de 336, média de 24 a 25 por sorteio com desvio de 2 a 3. As
+diferenças da tabela acima são ruído de três sorteios.
+
 - Num pedido simples de desenho (uma forma, um padrão, um movimento), acerta de primeira em pouco
   mais da metade das vezes (32 de 54).
-- **Não junta duas ideias** num desenho (dois discos, uma bola que cai): um acerto em três sorteios
-  nas versões `v8-q8` e `v9`, dois em três na `v9-q8`, nenhum nesta.
+- **Não junta duas ideias** num desenho (dois discos, uma bola que cai): nenhum acerto nesta versão;
+  nas outras, 1 a 4 acertos em 36 tentativas (seis sorteios vezes seis desenhos).
 - **Quase não conserta o próprio erro**: ao receber o erro do compilador, devolve o mesmo programa em
   cerca de oito de cada dez vezes (medido na versão v5, com os mesmos dados de conserto).
-- Em funções comuns, em 5 bits, não é melhor que o modelo de base. Em 8 bits, o `agente-v8-q8`
-  acerta 15, 14, 16 de 32, mas o `agente-v9-q8` acerta 10, 11, 9: o ganho dos 8 bits não se
-  repetiu, e com três sorteios por versão não dá para dizer por quê.
+- Em funções comuns não é melhor que o modelo de base. O `agente-v8-q8` pareceu melhor em funções
+  nos três primeiros sorteios (15, 14, 16), mas com seis sorteios a vantagem some (78 de 192 contra
+  71 do `v9` e 68 do `v9-q8`).
 - **A compressão importa**: gravado em 4 bits por arredondamento simples, o ajuste perde quase todo
-  o ganho nos desenhos. Por isso o arquivo é de 5 bits. Os 8 bits (186 MB a mais) ajudaram as funções
-  numa versão e não na outra (acima).
+  o ganho nos desenhos. Por isso o arquivo é de 5 bits. Os 8 bits (186 MB a mais) não mudam nada
+  que se meça aqui.
 - Não medido: celulares, outros navegadores, placa de vídeo (WebGPU), pedidos em português.
 
 ## Como é usado
