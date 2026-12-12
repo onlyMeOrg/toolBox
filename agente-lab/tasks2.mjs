@@ -10,6 +10,18 @@ const all = (px, w, list) => list.every(([x, y, c, tol]) => is(at(px, w, x, y), 
 const t2 = (id, needs, ask, points, body, times) => ({ ...tile(id, ask, (px, w) => all(px, w, points), body), set: 2, needs, ...(times ? { times } : {}) });
 const gray = `            pixels[i] = level;\n            pixels[i + 1] = level;\n            pixels[i + 2] = level;\n            pixels[i + 3] = 255;\n`;
 
+
+// A view anterior de memória compartilhada não vê os bytes adicionados pelo crescimento.
+export const tileMatches = (task, frame) => !frame.error && task.check(frame.px, 64, 48)
+  && (!task.growthBytes || ((frame.lastFrameGrowth ?? 0) === task.growthBytes && frame.viewBytes === frame.memoryBytes));
+const fullTile = (px, width, height, expected) => {
+  if (px.length !== width * height * 4) return false;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (!is(at(px, width, x, y), ...expected(x, y), 0)) return false;
+  }
+  return true;
+};
+
 export const TASKS2 = [
   t2('disc_corner', 'one', 'Write a tile program that draws a filled red (255, 0, 0) disc of radius 12 centred on the top-left corner (0, 0), so only a quarter of it shows, on a white background. Alpha is 255.',
     [[0, 0, [255, 0, 0]], [11, 0, [255, 0, 0]], [0, 11, [255, 0, 0]], [8, 8, [255, 0, 0]], [10, 10, W], [14, 0, W], [40, 30, W]],
@@ -56,4 +68,25 @@ export const TASKS2 = [
   t2('dashed', 'two', 'Write a tile program with a black background and a white dashed horizontal line on the row y = height / 2: on that row a pixel is white when (x / 4) is even. Alpha is 255.',
     [[0, 24, W], [3, 24, W], [4, 24, K], [8, 24, W], [8, 23, K], [8, 25, K], [0, 0, K]],
     `            let level = if y == height / 2 && (x / 4) % 2 == 0 { 255 } else { 0 };\n` + gray),
+  { ...tile('batched_linear_update', 'Draw three solid 8×6 rectangles on an opaque black 64×48 tile: red starts at (4, 5), green at (24, 15), and blue at (44, 25). Move each one pixel right per 10 ms. Write directly into the existing RGBA buffer without allocating inside the loop.',
+    (px, w, h) => fullTile(px, w, h, (x, y) => {
+      if (x >= 8 && x < 16 && y >= 5 && y < 11) return [255, 0, 0];
+      if (x >= 28 && x < 36 && y >= 15 && y < 21) return [0, 255, 0];
+      if (x >= 48 && x < 56 && y >= 25 && y < 31) return [0, 0, 255];
+      return K;
+    }),
+    `            let step = (t_ms / 10) as usize;
+            let rectangles = [(4, 5, [255, 0, 0]), (24, 15, [0, 255, 0]), (44, 25, [0, 0, 255])];
+            let rgb = rectangles.iter().find(|&&(left, top, _)| {
+                x >= left + step && x < left + step + 8 && y >= top && y < top + 6
+            }).map_or([0, 0, 0], |&(_, _, rgb)| rgb);
+            pixels[i..i + 3].copy_from_slice(&rgb);
+            pixels[i + 3] = 255;
+`), set: 2, needs: 'two', times: [0, 20, 40] },
+  { ...tile('dynamic_growth_safety', 'Draw opaque black at time 0. The host grows Wasm memory by one page before calling frame again at 16 ms. At 16 ms draw an opaque RGB (128, 0, 255) left half and RGB (0, 255, 0) right half. Keep the existing RGBA buffer and return its pointer so the host can read memory.buffer again after frame.',
+    (px, w, h) => fullTile(px, w, h, (x) => x < w / 2 ? [128, 0, 255] : [0, 255, 0]),
+    `            let rgb = if t_ms != 16 { [0, 0, 0] } else if x < width / 2 { [128, 0, 255] } else { [0, 255, 0] };
+            pixels[i..i + 3].copy_from_slice(&rgb);
+            pixels[i + 3] = 255;
+`), set: 2, needs: 'two', times: [0, 16], growthBytes: 65536 },
 ];
