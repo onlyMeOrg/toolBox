@@ -6,7 +6,7 @@
      request's words, written before it)
      &shard=i/n (every n-th task starting at i, to split a run across machines) -->
 <script type="module">
-import { Wllama } from '/wllama/index.js';
+import { createEngine } from './engine.mjs';
 import { TASKS as TASKS1, TILE_HEAD, TILE_TAIL } from './tasks.mjs';
 import { TASKS2 } from './tasks2.mjs';
 import { pick } from './recipes.mjs';
@@ -48,9 +48,9 @@ const runTile = (b, times = [0, 16, 33]) => new Promise((ok) => { const w = new 
   w.onmessage = (e) => { clearTimeout(t); w.terminate(); ok(e.data); }; w.onerror = (e) => { clearTimeout(t); ok({ error: e.message }); }; w.postMessage({ bytes: b.bytes, memory: b.memory, w: 64, h: 48, times }); });
 
 // ---- model
-const wllama = new Wllama({ default: '/wllama/wasm/wllama.wasm' });
+const wllama = await createEngine();
 let t0 = performance.now();
-await Promise.all([kready, fetch('/model/' + MODEL).then((r) => r.blob()).then((blob) => wllama.loadModel([blob], { n_ctx: 4096, n_threads: +(P.get('threads') ?? 4) }))]);
+await Promise.all([kready, fetch('/model/' + MODEL).then((r) => r.blob()).then((blob) => wllama.loadModel([blob], { n_ctx: 4096, ...(P.has('cpu') ? { n_gpu_layers: 0 } : {}), n_threads: +(P.get('threads') ?? 4) }))]);
 R.loadMs = performance.now() - t0; R.threads = wllama.getNumThreads?.(); R.multi = wllama.isMultithread?.();
 log('ready', Math.round(R.loadMs), 'ms; threads', R.threads, 'multi', R.multi);
 
