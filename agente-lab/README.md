@@ -235,11 +235,79 @@ total (três versões, seis sementes, 18 rodadas: `v8-q8`, `v9`, `v9-q8`):
   elas (`box`, `ring`, `mover`) passam em 18 de 18. Onde há muitos exemplos o modelo é preciso.
 
 O que isso muda: o v11 é a receita do v9 com 80 variações por molde em vez de 14, e nada mais. A
-comparação é com o v9, tarefa a tarefa, nas sementes 1 a 3. Ainda não treinado. Ficam parados: 8
+comparação é com o v9, tarefa a tarefa, nas sementes 1 a 3 (resultado abaixo). Ficam parados: 8
 bits (mesma média com 186 MB a mais), mais sementes das mesmas versões e o laço de conserto.
 
 Não é uma certeza: é a hipótese mais barata que explica o que se viu. Se o v11 não mexer nos tiles
 que erram o detalhe, a explicação está errada.
+
+**v11: 80 variações por molde (Mac M5, 2026-12-12).** Receita do v9 (`--write-copies 1 --repairs 250
+--compose 1000 --max-tokens 1300`) sem `--per-template`, e nada mais. Antes, a mesma receita com
+`--per-template 14 --limit 5` deu a mistura do v9 (1815 exemplos: 1000 compostas, 387 variações,
+178 escritas, 250 consertos). O v11 treinou com 3606 exemplos: 1000 compostas, 2178 variações dos
+moldes, 178 escritas, 250 consertos. 15387 s (4 h 16 min, 4 threads); log em
+`results/2026-12-12-treino-v11-mac-log.json`.
+
+| Perda guardada, antes → depois | v7 (receita do v9) | v11 |
+|---|---|---|
+| Sementes guardadas (48 exemplos) | 0,2678 → 0,1695 | 0,2678 → 0,1729 |
+| Variações dos moldes, todas as guardadas | 0,9808 → 0,0281 (62) | 0,9820 → 0,0068 (341) |
+| As mesmas 62 do v7 | 0,9808 → 0,0281 | 0,9808 → 0,0060 |
+| Compostas (209) | 0,9120 → 0,0002 | 0,9120 → 0,0002 |
+
+A divisão entre moldes e compostas não sai do log; foi calculada depois, exemplo a exemplo, com o
+modelo base e o adaptador do v11. A do v9 não foi calculada; a coluna é do v7, mesma receita (o v9
+deu 0,1696 nas sementes, 0,0065 nas 271 variações juntas).
+
+Primeira resposta, Q5_0 (`--calls 1 --temp 0.3 --set all`), sementes 1 a 3: 29, 25, 25 de 56.
+`node compare.mjs results/v9/q5_0 results/v11-mac/q5_0`:
+
+```
+functions: 36 → 40 of 96 (38% → 42%)
+  up by 2 or more:   reverse_words 0→3, max_subarray 1→3, leap_year 0→3, remove_vowels 0→2
+  down by 2 or more: lcm 3→1
+  never in either:   anagram 0→0, factorial 0→0, to_binary 0→0, from_roman 0→0, capitalize 0→0, median 0→0, hex_to_rgb 0→0, rotate_left 0→0, count_char 0→0
+
+tiles, set 1: 21 → 16 of 27 (78% → 59%)
+  up by 2 or more:   none
+  down by 2 or more: checker 3→0
+  never in either:   gradient 0→0
+
+tiles, set 2, one idea: 17 → 22 of 27 (63% → 81%)
+  up by 2 or more:   dstripes 0→3, wedge 0→3
+  down by 2 or more: box 3→1
+  never in either:   none
+
+tiles, set 2, two ideas: 1 → 1 of 18 (6% → 6%)
+  never in either:   two_discs 0→0, bouncer 0→0, swing 0→0, blend 0→0, dashed 0→0
+
+all: 75 → 79 of 168
+```
+
+O detalhe, tile a tile, na semente 1 do v11:
+
+| Tile | O que o v11 escreveu | O detalhe |
+|---|---|---|
+| `dstripes` | `((x + y) / 4) % 2 == 0` → magenta, senão preto | certo (v9: `(x + y) % 2` nas seis sementes); passa nas três |
+| `stripes` | `(y / 6) % 2 == 0` → (255, 0, 0), senão (0, 255, 255) | o vermelho e a altura certos; o branco vira ciano (v9: verde); falha nas três |
+| `gradient` | coluna 0 preta, última azul, o resto ciano | errado: nem degradê nem vermelho (v9: um degrau); falha nas três |
+| `diagonal` | `dx = x - y; dy = y - x; on = dx == dy` | certo por um caminho torto (`x - y == y - x` só quando `x == y`); passa em 1 de 3 (v9: 2 de 3) |
+| `wedge` | `dx`, `dy` com sinal a partir do centro, `dy >= 0 && dy <= dx` | certo; passa nas três (v9: nenhuma) |
+
+- **A hipótese se confirma onde o pedido é uma fórmula.** Os dois tiles que dizem a conta (`dstripes`,
+  `wedge`) foram de 0 a 3 de 3, e a perda das variações guardadas caiu de 0,028 para 0,006. Os tiles
+  de uma ideia do conjunto 2 foram de 17 para 22 de 27.
+- **Não se confirma onde o detalhe é uma cor dita por nome.** O `stripes` continua errando o branco, e
+  o `checker`, que passava nas três sementes, caiu para zero pelo mesmo motivo: o xadrez sai certo
+  (`(x / 8 + y / 8) % 2`) e o branco vira azul (semente 1), verde (semente 2) ou azul de novo
+  (semente 3). O `gradient` piorou. Os tiles do conjunto 1 caíram de 21 para 16 de 27.
+- **No total, dentro do ruído.** 79 contra 75 de 168; a diferença entre sementes do v11 é de 4.
+  Funções subiram 4 sem nenhuma mudança nos dados de função; o mais provável é variação entre
+  treinos, não efeito das 80 variações.
+
+Não é falta de branco nos dados: 47 das 387 variações de treino do v9 pedem "white" (27 com
+"(255, 255, 255)"), e 261 das 2178 do v11 (147), a mesma proporção. Não medido: v11 em 8 bits e no
+laço de conserto, outras sementes, e por que o branco se perde.
 
 ## Dados de treino por mutação (`data/`)
 
