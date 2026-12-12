@@ -1,20 +1,26 @@
 # Builds the Rust toolchain that outropedro.com.br/agente/ runs in the browser (rustc.wasm, wild.wasm
-# and the standard library) from pinned sources and publishes it as a release. Run by hand; it takes
+# and the standard library) from pinned sources. By default it only profiles the binaries. It takes
 # about 40 minutes on 4 cores and about 14 GB of disk.
 #
 # The build is the rust-playground-inbrowser project's (Apache-2.0), at a pinned commit: its scripts
 # fetch rust-lang/rust and the wild linker at pinned commits, apply its patches and build. To update
 # the toolchain, change the two commits below.
 #
-# After it runs: its summary prints the block to copy into `agentToolchain` in the site's
+# With explicit release mode: the summary prints the block to copy into `agentToolchain` in the site's
 # src/data/site.json (the site's build downloads the release and checks each file's sha256).
 name: Toolchain do agente
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publicar a release (desmarcado = apenas medir)
+        required: false
+        default: false
+        type: boolean
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   REFERENCE_REPO: https://github.com/ryancbuckley/rust-playground-inbrowser
@@ -25,10 +31,17 @@ env:
 
 jobs:
   toolchain:
-    name: Compilar e publicar
+    name: Compilar o toolchain
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    outputs:
+      nightly: ${{ steps.sources.outputs.nightly }}
+      tag: ${{ steps.sources.outputs.tag }}
     steps:
+      - name: Publicação permitida só na main
+        if: ${{ inputs.publish && github.ref != 'refs/heads/main' }}
+        run: exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: site
@@ -39,16 +52,18 @@ jobs:
           df -h /
 
       - name: Buscar as fontes fixadas
+        id: sources
         run: |
           fetch() { git init -q "$1" && git -C "$1" fetch -q --depth 1 "$2" "$3" && git -C "$1" checkout -q FETCH_HEAD; }
           fetch rust-playground-inbrowser "$REFERENCE_REPO" "$REFERENCE_COMMIT"
           fetch browser-kernel "$KERNEL_REPO" "$KERNEL_COMMIT"
           nightly=$(sed -n 's/^RUST_NIGHTLY=\([^ ]*\).*/\1/p' rust-playground-inbrowser/scripts/setup.sh)
-          echo "RUST_NIGHTLY=$nightly" >> "$GITHUB_ENV"
-          echo "TAG=toolchain-${nightly#nightly-}-${REFERENCE_COMMIT:0:7}" >> "$GITHUB_ENV"
+          printf 'nightly=%s\ntag=%s\n' "$nightly" "toolchain-${nightly#nightly-}-${REFERENCE_COMMIT:0:7}" >> "$GITHUB_OUTPUT"
 
       - name: A release ainda não existe
+        if: ${{ inputs.publish }}
         env:
+          TAG: ${{ steps.sources.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
@@ -70,7 +85,13 @@ jobs:
         working-directory: rust-playground-inbrowser
         run: sh scripts/build-wild.sh
 
-      - name: Empacotar
+      - name: Instalar Twiggy
+        if: ${{ !inputs.publish }}
+        run: cargo +stable install twiggy --version 0.8.0 --locked
+
+      - name: Empacotar e medir quando solicitado
+        env:
+          PROFILE: ${{ !inputs.publish }}
         working-directory: rust-playground-inbrowser
         run: |
           mkdir -p ../out
@@ -79,6 +100,9 @@ jobs:
                    vendor/wild/target/wasm32-wasip1-threads/release/wild.wasm; do
             name=$(basename "$m")
             tools/wasm-tools strip --all "$m" -o "../out/$name.tmp"
+            if [ "$PROFILE" = true ]; then
+              node ../site/agente-toolchain/profile-wasm.mjs "$m" "../out/$name.tmp" >> "$GITHUB_STEP_SUMMARY"
+            fi
             gzip -9 -n -c "../out/$name.tmp" > "../out/$name.gz"
             rm "../out/$name.tmp"
           done
@@ -88,8 +112,34 @@ jobs:
           python3 ../site/agente-toolchain/toolchain-licenses.py . ../out/licenses.html
           cd ../out && sha256sum rustc.wasm.gz wild.wasm.gz sysroot.bundle licenses.html > SHA256SUMS && ls -la && cat SHA256SUMS
 
+      - name: Guardar pacote da release
+        if: ${{ inputs.publish }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: toolchain-package
+          path: out/
+          if-no-files-found: error
+
+  release:
+    name: Publicar a release
+    if: ${{ inputs.publish && github.ref == 'refs/heads/main' }}
+    needs: toolchain
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: toolchain-package
+          path: out
+      - name: Conferir o pacote
+        working-directory: out
+        run: sha256sum -c SHA256SUMS
       - name: Publicar a release
         env:
+          RUST_NIGHTLY: ${{ needs.toolchain.outputs.nightly }}
+          TAG: ${{ needs.toolchain.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$TAG" out/rustc.wasm.gz out/wild.wasm.gz out/sysroot.bundle out/licenses.html out/SHA256SUMS \
