@@ -214,6 +214,33 @@ a página do modelo (`hf/README.md`) para `PedroGilletSoares1992/pedro-rust-wasm
 `HF_TOKEN` no repositório. Ao publicar uma versão nova, atualize antes a tabela de `hf/README.md` com
 o que foi medido nela. Ainda não rodado: a primeira execução é o teste.
 
+## O que as tarefas dizem, uma a uma (2026-12-11)
+
+Dez versões treinadas ficaram entre 22 e 25 de 56 na primeira resposta. Olhando cada tarefa em vez do
+total (três versões, seis sementes, 18 rodadas: `v8-q8`, `v9`, `v9-q8`):
+
+- **Uma tarefa passa quase sempre ou quase nunca.** Tiles: 9 passam em 17 ou 18 das 18 rodadas, 6 em
+  zero ou uma. Funções: 7 sempre, 15 nunca. A diferença entre sementes vem de poucas tarefas do meio,
+  então o total de uma rodada diz pouco; `node compare.mjs <A> <B>` mostra o que subiu e o que caiu.
+- **Sortear de novo não resolve os tiles.** Quase todo tile que falha compila e roda, e desenha
+  errado (v9: 4 % não compilam nos tiles do conjunto 1). Simulado com os arquivos que já existem,
+  "escrever de novo quando não compila" leva os tiles de uma ideia de 61 % a 63 %; mesmo a melhor de
+  três respostas fica a menos de 10 pontos da primeira.
+- **O modelo acerta a ideia e erra o detalhe.** No `dstripes` o pedido diz "magenta quando
+  ((x + y) / 4) é par", com a mesma frase de um molde de treino, e o v9 escreve `(x + y) % 2 == 0`
+  nas seis sementes. No `stripes` ("red and white", sem números) o vermelho sai certo e o branco
+  vira verde. No `gradient` sai um degrau no lugar do degradê.
+- **A explicação que se propõe:** cada molde tinha 14 variações, 12 no treino, vistas uma vez. As
+  imagens compostas têm 1000 exemplos: nelas a perda guardada foi a 0,0002, e os tiles parecidos com
+  elas (`box`, `ring`, `mover`) passam em 18 de 18. Onde há muitos exemplos o modelo é preciso.
+
+O que isso muda: o v11 é a receita do v9 com 80 variações por molde em vez de 14, e nada mais. A
+comparação é com o v9, tarefa a tarefa, nas sementes 1 a 3. Ainda não treinado. Ficam parados: 8
+bits (mesma média com 186 MB a mais), mais sementes das mesmas versões e o laço de conserto.
+
+Não é uma certeza: é a hipótese mais barata que explica o que se viu. Se o v11 não mexer nos tiles
+que erram o detalhe, a explicação está errada.
+
 ## Dados de treino por mutação (`data/`)
 
 **Programas de fora.** `node data/import.mjs --exercism <clone> --algorithms <clone>` traz programas com
@@ -261,6 +288,12 @@ listras. Com eles são 33 moldes e 449 variações de 462 (nenhuma falhou na pr�
 descartadas por passarem numa conferência da régua). Nenhum é um par que o conjunto 2 pede (dois
 discos, disco que se move, cai ou balança, disco translúcido sobre gradiente, linha tracejada).
 Ainda não usados em treino.
+
+**Oitenta variações por molde (2026-12-12).** `node data/variants-gen.mjs --per 80` grava 2519 de
+2612 (nenhuma falhou na própria prova; 93 descartadas por passarem numa conferência da régua, 75 delas
+na do `solid`). As 14 primeiras de cada molde são as mesmas de antes, com os mesmos nomes, e
+`train.py --per-template 14` treina só com elas: é assim que as versões v5 a v10 continuam
+refazíveis. O motivo está em "O que as tarefas dizem, uma a uma".
 
 Fica de fora de propósito: um disco que se move. O conjunto 2 pede movimento e forma juntos, e essa
 combinação deve continuar nunca vista no treino.
