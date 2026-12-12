@@ -1,40 +1,40 @@
 {
 	"toolchain": "toolchain-2026-10-19-f529863",
-	"variants": 449,
+	"variants": 2519,
 	"byTemplate": {
-		"fill": 13,
-		"split": 14,
-		"tick": 14,
-		"disc": 14,
-		"ring": 13,
-		"glow": 14,
-		"lerp": 14,
-		"uv": 14,
-		"cells": 12,
-		"stripes": 14,
-		"slant": 14,
-		"rect": 14,
-		"frame": 14,
-		"side": 14,
-		"plot": 14,
-		"wave": 14,
-		"move": 14,
-		"bounce": 14,
-		"fall": 14,
-		"swing": 12,
-		"wheel": 13,
-		"noise": 14,
-		"mirror": 14,
-		"over": 14,
-		"metric": 14,
-		"layers": 14,
-		"fade": 13,
-		"pair": 13,
-		"inshape": 14,
-		"gradshape": 13,
-		"tickshape": 14,
-		"slide": 11,
-		"movepat": 14
+		"fill": 72,
+		"split": 80,
+		"tick": 78,
+		"disc": 78,
+		"ring": 75,
+		"glow": 80,
+		"lerp": 78,
+		"uv": 54,
+		"cells": 75,
+		"stripes": 80,
+		"slant": 78,
+		"rect": 76,
+		"frame": 79,
+		"side": 79,
+		"plot": 76,
+		"wave": 80,
+		"move": 77,
+		"bounce": 74,
+		"fall": 76,
+		"swing": 73,
+		"wheel": 78,
+		"noise": 79,
+		"mirror": 80,
+		"over": 80,
+		"metric": 80,
+		"layers": 78,
+		"fade": 73,
+		"pair": 71,
+		"inshape": 78,
+		"gradshape": 71,
+		"tickshape": 79,
+		"slide": 74,
+		"movepat": 80
 	},
 	"droppedAsMeasured": [
 		{
@@ -42,8 +42,68 @@
 			"why": "draws a picture of the measuring set: solid"
 		},
 		{
+			"id": "v_fill:24",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_fill:29",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_fill:36",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_fill:59",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_fill:71",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_tick:24",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_tick:53",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_disc:14",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_disc:18",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
 			"id": "v_ring:13",
 			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_ring:40",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_ring:50",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_ring:63",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_ring:74",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_lerp:20",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_lerp:62",
+			"why": "draws a picture of the measuring set: gradient"
 		},
 		{
 			"id": "v_cells:10",
@@ -51,6 +111,118 @@
 		},
 		{
 			"id": "v_cells:11",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_cells:69",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_cells:70",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_cells:72",
+			"why": "draws a picture of the measuring set: checker"
+		},
+		{
+			"id": "v_slant:50",
+			"why": "draws a picture of the measuring set: checker"
+		},
+		{
+			"id": "v_slant:74",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_rect:23",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_rect:32",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_rect:41",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_rect:45",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_frame:36",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_side:27",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_plot:15",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_plot:23",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_plot:47",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_plot:78",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_move:34",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_move:43",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_move:52",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_bounce:19",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_bounce:44",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_bounce:46",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_bounce:47",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_bounce:70",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_bounce:71",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_fall:18",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_fall:45",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_fall:61",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_fall:73",
 			"why": "draws a picture of the measuring set: solid"
 		},
 		{
@@ -62,7 +234,43 @@
 			"why": "draws a picture of the measuring set: solid"
 		},
 		{
+			"id": "v_swing:15",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_swing:28",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_swing:54",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_swing:57",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_swing:68",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
 			"id": "v_wheel:13",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_wheel:75",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_noise:53",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_layers:56",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_layers:71",
 			"why": "draws a picture of the measuring set: solid"
 		},
 		{
@@ -70,12 +278,112 @@
 			"why": "draws a picture of the measuring set: solid"
 		},
 		{
+			"id": "v_fade:15",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
+			"id": "v_fade:26",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_fade:31",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_fade:34",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_fade:52",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_fade:54",
+			"why": "draws a picture of the measuring set: clock"
+		},
+		{
 			"id": "v_pair:4",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_pair:20",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_pair:30",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_pair:39",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_pair:43",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_pair:47",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_pair:48",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_pair:53",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_pair:55",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_inshape:25",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_inshape:61",
 			"why": "draws a picture of the measuring set: solid"
 		},
 		{
 			"id": "v_gradshape:9",
 			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_gradshape:19",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_gradshape:23",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_gradshape:34",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_gradshape:48",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_gradshape:49",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_gradshape:52",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_gradshape:56",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_gradshape:62",
+			"why": "draws a picture of the measuring set: gradient"
+		},
+		{
+			"id": "v_tickshape:30",
+			"why": "draws a picture of the measuring set: solid"
 		},
 		{
 			"id": "v_slide:3",
@@ -87,6 +395,18 @@
 		},
 		{
 			"id": "v_slide:13",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_slide:39",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_slide:56",
+			"why": "draws a picture of the measuring set: solid"
+		},
+		{
+			"id": "v_slide:76",
 			"why": "draws a picture of the measuring set: solid"
 		}
 	],
