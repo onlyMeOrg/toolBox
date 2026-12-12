@@ -8,6 +8,11 @@ O laço é o que a página vai rodar: o modelo escreve, o `rustc` de verdade com
 navegador), as correções que o próprio compilador sugere são aplicadas por código, o modelo conserta o
 que sobrar, e um teste escondido decide.
 
+O wllama do laboratório tem um Wasm compat da mesma versão, servido localmente para os
+navegadores que precisam dele. `AGENTE_WLLAMA` continua aceitando um motor alternativo e
+`AGENTE_WLLAMA_COMPAT` pode apontar para o Wasm compat correspondente. Consulte o
+[smoke comparativo v3/v4](results/wllama-v4-smoke/README.md) para números e limites.
+
 ## O conjunto de medição
 
 `tasks.mjs`, versão 1: 41 tarefas fáceis, cada uma com uma solução de referência.
