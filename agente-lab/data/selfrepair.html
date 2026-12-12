@@ -7,7 +7,7 @@
      reason exactly as the loop would show them in a repair request. Driven by selfrepair.mjs.
      ?model=file.gguf &n=600 &seed=1 &temp=0.3 -->
 <script type="module">
-import { Wllama } from '/wllama/index.js';
+import { createEngine } from '../engine.mjs';
 import { TILE_HEAD } from '../tasks.mjs';
 import { TILE_NOTE, chatml } from '../prompt.mjs';
 import { variants } from './variants.mjs';
@@ -51,7 +51,7 @@ const runTile = (b, times, w, h) => new Promise((ok) => { const wk = new Worker(
   wk.onmessage = (e) => { clearTimeout(t); wk.terminate(); ok(e.data); }; wk.onerror = (e) => { clearTimeout(t); ok({ error: e.message }); }; wk.postMessage({ bytes: b.bytes, memory: b.memory, w, h, times }); });
 
 // ---- model and the loop's first attempt (lab.html: generate, applyFixes, describe, clean)
-const wllama = new Wllama({ default: '/wllama/wasm/wllama.wasm' });
+const wllama = await createEngine();
 await Promise.all([kready, fetch('/model/' + MODEL).then((r) => r.blob()).then((blob) => wllama.loadModel([blob], { n_ctx: 4096, n_threads: +(P.get('threads') ?? 4) }))]);
 const applyFixes = (source, diags, kinds) => { const enc = new TextEncoder(); const bytes = enc.encode(source);
   const fixes = diags.filter((d) => d.level === 'error').flatMap((d) => d.fixes).filter((f) => kinds.includes(f.applicability) && f.start <= f.end && f.end <= bytes.length).sort((a, b) => a.start - b.start || a.end - b.end);
