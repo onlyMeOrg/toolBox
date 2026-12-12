@@ -11,6 +11,15 @@ const t2 = (id, needs, ask, points, body, times) => ({ ...tile(id, ask, (px, w) 
 const gray = `            pixels[i] = level;\n            pixels[i + 1] = level;\n            pixels[i + 2] = level;\n            pixels[i + 3] = 255;\n`;
 
 export const TASKS2 = [
+  t2('radial_glow', 'one', 'Draw a grayscale radial glow centred at (width / 2, height / 2). For each pixel, let d be its Euclidean distance to the centre. All three RGB channels are clamp(255 - 8 * d, 0, 255), truncated to an integer. Alpha is 255.',
+    [[32, 24, W, 1], [21, 24, [167, 167, 167], 2], [32, 13, [167, 167, 167], 2],
+      [29, 20, [215, 215, 215], 2], [35, 28, [215, 215, 215], 2],
+      [23, 12, [135, 135, 135], 2], [0, 0, K, 1], [63, 47, K, 1]],
+    `            let dx = x as f32 - (width / 2) as f32;
+            let dy = y as f32 - (height / 2) as f32;
+            let distance = (dx * dx + dy * dy).sqrt();
+            let level = (255.0 - 8.0 * distance).clamp(0.0, 255.0) as u8;
+` + gray),
   t2('disc_corner', 'one', 'Write a tile program that draws a filled red (255, 0, 0) disc of radius 12 centred on the top-left corner (0, 0), so only a quarter of it shows, on a white background. Alpha is 255.',
     [[0, 0, [255, 0, 0]], [11, 0, [255, 0, 0]], [0, 11, [255, 0, 0]], [8, 8, [255, 0, 0]], [10, 10, W], [14, 0, W], [40, 30, W]],
     `            let inside = x * x + y * y <= 144;\n            pixels[i] = 255;\n            pixels[i + 1] = if inside { 0 } else { 255 };\n            pixels[i + 2] = if inside { 0 } else { 255 };\n            pixels[i + 3] = 255;\n`),
