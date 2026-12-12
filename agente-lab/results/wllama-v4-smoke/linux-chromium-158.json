@@ -1,0 +1,133 @@
+[
+  {
+    "name": "3.13.0",
+    "engine": "158.0.8127.0",
+    "elapsedMs": 104861,
+    "loadMs": 3926,
+    "pass": 1,
+    "tasks": [
+      {
+        "id": "fib",
+        "pass": false,
+        "last": "test"
+      },
+      {
+        "id": "count_char",
+        "pass": false,
+        "last": "test"
+      },
+      {
+        "id": "gradient",
+        "pass": false,
+        "last": "wrong"
+      },
+      {
+        "id": "circle",
+        "pass": true,
+        "last": "pass"
+      }
+    ],
+    "tokens": 409,
+    "genMs": 97949,
+    "tokensPerSecond": 4.18,
+    "requests": [
+      [
+        "/wllama/index.js",
+        200
+      ],
+      [
+        "/model/agente-v8-q5_0.gguf",
+        200
+      ],
+      [
+        "/wllama/wasm/wllama.wasm",
+        200
+      ]
+    ]
+  },
+  {
+    "name": "4.0.0",
+    "engine": "158.0.8127.0",
+    "elapsedMs": 31278,
+    "loadMs": 4287,
+    "pass": 1,
+    "tasks": [
+      {
+        "id": "fib",
+        "pass": false,
+        "last": "test"
+      },
+      {
+        "id": "count_char",
+        "pass": false,
+        "last": "test"
+      },
+      {
+        "id": "gradient",
+        "pass": false,
+        "last": "wrong"
+      },
+      {
+        "id": "circle",
+        "pass": true,
+        "last": "pass"
+      }
+    ],
+    "tokens": 465,
+    "genMs": 24549,
+    "tokensPerSecond": 18.94,
+    "requests": [
+      [
+        "/wllama/index.js",
+        200
+      ],
+      [
+        "/wllama/config.json",
+        200
+      ],
+      [
+        "/model/agente-v8-q5_0.gguf",
+        200
+      ],
+      [
+        "/wllama/wasm/wllama.wasm",
+        200
+      ]
+    ]
+  },
+  {
+    "name": "4.0.0-compat",
+    "engine": "158.0.8127.0",
+    "elapsedMs": 10415,
+    "loadMs": 4235,
+    "pass": 1,
+    "tasks": [
+      {
+        "id": "fib",
+        "pass": true,
+        "last": "pass"
+      }
+    ],
+    "tokens": 93,
+    "genMs": 4964,
+    "tokensPerSecond": 18.73,
+    "requests": [
+      [
+        "/wllama/index.js",
+        200
+      ],
+      [
+        "/wllama/config.json",
+        200
+      ],
+      [
+        "/model/agente-v8-q5_0.gguf",
+        200
+      ],
+      [
+        "/wllama/compat.wasm",
+        200
+      ]
+    ]
+  }
+]
