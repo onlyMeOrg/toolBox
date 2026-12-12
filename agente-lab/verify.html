@@ -5,7 +5,46 @@ import { TASKS } from './tasks.mjs';
 import { TASKS2 } from './tasks2.mjs';
 import { RECIPES } from './recipes.mjs';
 import { SEEDS } from './data/seeds.mjs';
+import { Kernel, Process } from '/agente/kernel/kernel.js';
 const R = window.R = { rows: [] };
+// O kernel vem do site. A prova deve chamar os syscalls reais, não reimplementar o encoder.
+function verifyWasiArgs() {
+  const args = ['rustc', 'ação_🚀.rs', '', '--edition=2024'];
+  const kernel = new Kernel({ createWorker: () => { throw new Error('unexpected worker'); } });
+  const proc = new Process(kernel, 1, { args });
+  proc.memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+  const view = proc.view();
+  const sizes = BigInt64Array.of(0n, 4n);
+  const pointers = 8;
+  const start = 32;
+  const offsets = [0, 6, 21, 22, 37];
+  const byteCount = offsets.at(-1);
+  const check = (condition, message) => { if (!condition) throw new Error(message); };
+
+  check(kernel.sys_args_sizes_get(proc, sizes) === 0, 'args_sizes_get must succeed');
+  check(view.getUint32(0, true) === args.length, 'wrong argc');
+  const reported = view.getUint32(4, true);
+  check(reported === byteCount, `args_sizes_get: expected ${byteCount} UTF-8 bytes, got ${reported}`);
+  const bytes = proc.bytes(start, byteCount + 1);
+  bytes.fill(0xff);
+  check(kernel.sys_args_get(proc, BigInt64Array.of(BigInt(pointers), BigInt(start))) === 0, 'args_get must succeed');
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  for (let i = 0; i < args.length; i++) {
+    const end = offsets[i + 1] - 1;
+    check(view.getUint32(pointers + i * 4, true) === start + offsets[i], `wrong pointer for argument ${i}`);
+    check(bytes[end] === 0, `missing NUL for argument ${i}`);
+    // TextDecoder não aceita a memória Wasm compartilhada em todos os navegadores.
+    check(decoder.decode(bytes.slice(offsets[i], end)) === args[i], `UTF-8 argument ${i} changed`);
+  }
+  check(bytes[byteCount] === 0xff, 'args_get wrote past the declared buffer');
+}
+try {
+  verifyWasiArgs();
+  R.rows.push({ id: 'wasi_utf8_args', ok: true, why: '' });
+} catch (error) {
+  R.rows.push({ id: 'wasi_utf8_args', ok: false, why: String(error.message ?? error) });
+}
+
 const k = new Worker('/agente/build-worker.js', { type: 'module' });
 let job = 0; const waiting = new Map();
 const kready = new Promise((ok, bad) => { k.onmessage = (e) => { const m = e.data;
