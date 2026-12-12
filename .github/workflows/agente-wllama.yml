@@ -122,11 +122,18 @@ jobs:
           cp wllama/esm/index.js out/index.js
           cp wllama/esm/wasm/wllama.wasm out/wllama.wasm
           cp wllama/LICENCE out/LICENCE-wllama.txt
-          # llama.cpp's own licence and the ones of what it carries.
-          {
-            echo "llama.cpp ($(git -C wllama/llama.cpp rev-parse HEAD))"; echo; cat wllama/llama.cpp/LICENSE
-            for f in wllama/llama.cpp/licenses/*; do [ -f "$f" ] && { echo; echo "---- $(basename "$f") ----"; echo; cat "$f"; }; done
-          } > out/LICENSES-llama.cpp.txt
+          # llama.cpp's own licence and every licence file of what it carries (not its web interface nor
+          # its Python package, which are not in the binary). Some vendored headers state their licence
+          # inside the file instead (miniaudio, stb, sheredom): they are listed at the end.
+          (
+            cd wllama/llama.cpp
+            echo "llama.cpp ($(git rev-parse HEAD))"; echo; cat LICENSE
+            git ls-files | grep -iE '(^|/)(licen[sc]e|copying)[^/]*$' | grep -vE '^(LICENSE$|tools/ui/|gguf-py/)' | sort | while read -r f; do
+              echo; echo "---- $f ----"; echo; cat "$f"
+            done
+            echo; echo "---- vendored folders (a folder with no file above states its licence in its source files) ----"; echo
+            git ls-tree --name-only HEAD vendor/ | grep -v CMakeLists
+          ) > out/LICENSES-llama.cpp.txt
           cp NOTICE out/NOTICE.txt
           node - <<'JS'
           const { execSync } = require('node:child_process');
