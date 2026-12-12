@@ -5,6 +5,7 @@
   "scripts": {
     "site": "node fetch-site.mjs",
     "verify": "node verify.mjs",
+    "test:wasm-contracts": "node --test tests/wasm-contracts.test.mjs",
     "measure": "node run.mjs",
     "data": "node data/gen.mjs --per 3"
   },
