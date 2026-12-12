@@ -32,7 +32,7 @@ jobs:
           import { readFileSync } from 'node:fs';
           const { variants } = await import(`${process.cwd()}/data/variants.mjs`);
           const { compositions } = await import(`${process.cwd()}/data/compose.mjs`);
-          const made = new Map([...variants(14), ...compositions(1500)].map((v) => [v.id, v.code]));
+          const made = new Map([...variants(80), ...compositions(1500)].map((v) => [v.id, v.code]));
           let n = 0;
           for (const file of ['data/out/variants.jsonl', 'data/out/compose.jsonl']) for (const line of readFileSync(file, 'utf8').trim().split('\n')) {
             const row = JSON.parse(line);

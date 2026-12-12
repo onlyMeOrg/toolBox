@@ -33,6 +33,7 @@ parser.add_argument("--stop-at", type=int, default=0, help="stop after this step
 parser.add_argument("--stop-after", type=int, default=0, help="pause as Ctrl+C would once this session has trained this many seconds (exit code 3)")
 parser.add_argument("--threads", type=int, default=0, help="CPU threads (0 = what torch chooses)")
 parser.add_argument("--compose", type=int, default=0, help="use only the first N composed pictures (data/compose.mjs); 0 = all, -1 = none")
+parser.add_argument("--per-template", type=int, default=0, help="use only the first N variants of each recipe template (0 = all); 14 is what v5 to v10 were trained with")
 parser.add_argument("--write-copies", type=int, default=3, help="how many times a seed's write example is seen")
 parser.add_argument("--repairs", type=int, default=0, help="keep at most this many repair examples (0 = all that the sampling keeps)")
 parser.add_argument("--real-repairs", type=int, default=0, help="how many of the repairs are real mistakes (selfrepair.mjs) instead of mutations: at most this many, all there are if fewer (-1 = all); the rest of --repairs are mutations")
@@ -48,6 +49,8 @@ rows = [json.loads(line) for line in open(args.examples, encoding="utf8")]
 # --real-repairs the mix is exactly what it was before they existed.
 real = [r for r in rows if r.get("real")]
 rows = [r for r in rows if not r.get("real")]
+if args.per_template:
+    rows = [r for r in rows if not r.get("variant") or r["seed"] == "v_compose" or int(r["id"].split(":")[1]) < args.per_template]
 seeds = sorted({r["seed"] for r in rows if not r.get("variant")})
 held = set(seeds[5::11])  # whole seeds kept out: their loss says whether it learns or memorises
 # Variants of the recipe notebook: one in seven of each template is kept out instead (index 6 and 13).
