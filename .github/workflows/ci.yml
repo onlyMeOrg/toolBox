@@ -21,9 +21,9 @@ jobs:
         run: |
           node --version
           for f in $(git ls-files '*.mjs'); do node --check "$f"; done
-      - name: Contratos JS/Wasm
+      - name: Contratos JS/Wasm e formatação dos prompts
         working-directory: agente-lab
-        run: npm run test:wasm-contracts
+        run: npm test
       - name: Python
         run: python3 -m py_compile $(git ls-files '*.py')
       - name: Workflows
