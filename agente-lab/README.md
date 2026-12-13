@@ -49,10 +49,16 @@ conceitos.
 Primeira medição (modelo base, sem treino): as receitas no pedido não mudaram a nota. Números em
 `results/receitas/` e a leitura em `docs/agente-rust-wasm.md` do site.
 
+## Testes rápidos
+
+Nesta pasta, rode `npm test` com Node 22 ou mais novo. A [CI](../.github/workflows/ci.yml)
+executa os mesmos testes de contratos JS/Wasm e de formatação dos prompts. Eles usam só o
+Node. Para rodar apenas os contratos, use `npm run test:wasm-contracts`.
+
 ## Como rodar
 
-Precisa de Node 22 ou mais novo e do Playwright com o Chromium (instalado aqui ou globalmente:
-`npm install -g playwright && npx playwright install chromium`).
+Para medir um modelo, instale também o Playwright e o Chromium. A instalação pode ser local
+ou global. Para instalar globalmente, rode `npm install -g playwright && npx playwright install chromium`.
 
 ```sh
 npm install        # o motor de inferência (wllama)
