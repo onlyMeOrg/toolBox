@@ -15,54 +15,68 @@ base model written by this same script (the second command), not with the offici
 import argparse
 import os
 
-import torch
-from gguf import GGMLQuantizationType, GGUFReader, GGUFValueType, GGUFWriter, quants
-from transformers import AutoModelForCausalLM
-
 # GGUF name → Hugging Face name, inside a block and outside.
 BLOCK = {"attn_q": "self_attn.q_proj", "attn_k": "self_attn.k_proj", "attn_v": "self_attn.v_proj", "attn_output": "self_attn.o_proj",
          "ffn_gate": "mlp.gate_proj", "ffn_up": "mlp.up_proj", "ffn_down": "mlp.down_proj",
          "attn_norm": "input_layernorm", "ffn_norm": "post_attention_layernorm"}
 TOP = {"token_embd.weight": "model.embed_tokens.weight", "output.weight": "lm_head.weight", "output_norm.weight": "model.norm.weight"}
 
-parser = argparse.ArgumentParser()
-parser.add_argument("--base", required=True)
-parser.add_argument("--merged", required=True, help="a folder written by train.py, or a Hugging Face model name")
-parser.add_argument("--out", required=True)
-parser.add_argument("--adapter", help="an adapter folder written by train.py, merged in memory into --merged (then a model name): no 1.9 GB folder needed")
-parser.add_argument("--type", help="store the matrices the base file has in Q4_0 in this type instead (Q8_0, F16): to see what the 4 bits cost")
-args = parser.parse_args()
 
-reader = GGUFReader(args.base)
-model = AutoModelForCausalLM.from_pretrained(args.merged, revision=os.environ.get("BASE_REVISION") or None, dtype=torch.float32)
-if args.adapter:
-    from peft import PeftModel
-    model = PeftModel.from_pretrained(model, args.adapter).merge_and_unload()
-weights = model.state_dict()
-
-def source(name):
-    """The Hugging Face tensor for a GGUF tensor."""
+def hf_tensor_name(name):
+    """Map a GGUF tensor name to its Hugging Face state_dict key."""
     if name in TOP:
-        return weights[TOP[name]].numpy()
+        return TOP[name]
     _, block, part, kind = name.split(".")
-    return weights[f"model.layers.{block}.{BLOCK[part]}.{kind}"].numpy()
+    return f"model.layers.{block}.{BLOCK[part]}.{kind}"
 
-writer = GGUFWriter(args.out, arch=reader.fields["general.architecture"].contents())
-for name, field in reader.fields.items():
-    if name.startswith("GGUF.") or name == "general.architecture":
-        continue
-    kind = field.types[0]
-    writer.add_key_value(name, field.contents(), kind, sub_type=field.types[-1] if kind == GGUFValueType.ARRAY else None)
-for tensor in reader.tensors:
-    matrix = source(tensor.name)
-    kind = tensor.tensor_type
-    if args.type and kind == GGMLQuantizationType.Q4_0:
-        kind = GGMLQuantizationType[args.type]
-    data = quants.quantize(matrix, kind)
-    assert args.type or data.shape == tensor.data.shape, tensor.name
-    writer.add_tensor(tensor.name, data, raw_dtype=kind)
-writer.write_header_to_file()
-writer.write_kv_data_to_file()
-writer.write_tensors_to_file()
-writer.close()
-print(f"{args.out}: {len(reader.tensors)} tensors")
+
+def should_copy_field(name):
+    return not name.startswith("GGUF.") and name != "general.architecture"
+
+
+def build_parser():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--base", required=True)
+    parser.add_argument("--merged", required=True, help="a folder written by train.py, or a Hugging Face model name")
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--adapter", help="an adapter folder written by train.py, merged in memory into --merged (then a model name): no 1.9 GB folder needed")
+    parser.add_argument("--type", help="store the matrices the base file has in Q4_0 in this type instead (Q8_0, F16): to see what the 4 bits cost")
+    return parser
+
+
+def main(argv=None):
+    import torch
+    from gguf import GGMLQuantizationType, GGUFReader, GGUFValueType, GGUFWriter, quants
+    from transformers import AutoModelForCausalLM
+
+    args = build_parser().parse_args(argv)
+    reader = GGUFReader(args.base)
+    model = AutoModelForCausalLM.from_pretrained(args.merged, revision=os.environ.get("BASE_REVISION") or None, dtype=torch.float32)
+    if args.adapter:
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, args.adapter).merge_and_unload()
+    weights = model.state_dict()
+
+    writer = GGUFWriter(args.out, arch=reader.fields["general.architecture"].contents())
+    for name, field in reader.fields.items():
+        if not should_copy_field(name):
+            continue
+        kind = field.types[0]
+        writer.add_key_value(name, field.contents(), kind, sub_type=field.types[-1] if kind == GGUFValueType.ARRAY else None)
+    for tensor in reader.tensors:
+        matrix = weights[hf_tensor_name(tensor.name)].numpy()
+        kind = tensor.tensor_type
+        if args.type and kind == GGMLQuantizationType.Q4_0:
+            kind = GGMLQuantizationType[args.type]
+        data = quants.quantize(matrix, kind)
+        assert args.type or data.shape == tensor.data.shape, tensor.name
+        writer.add_tensor(tensor.name, data, raw_dtype=kind)
+    writer.write_header_to_file()
+    writer.write_kv_data_to_file()
+    writer.write_tensors_to_file()
+    writer.close()
+    print(f"{args.out}: {len(reader.tensors)} tensors")
+
+
+if __name__ == "__main__":
+    main()
