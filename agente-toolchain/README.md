@@ -6,7 +6,7 @@ o `rustc` (com o Cranelift gerando o código), a biblioteca padrão e o linker
 
 Esta pasta não tem código do compilador. Ela tem a receita: um workflow
 (`.github/workflows/agente-toolchain.yml`) que constrói os binários a partir de fontes fixadas e os
-publica numa release deste repositório, com a tag `toolchain-<data do nightly>-<commit da receita>`.
+publica numa release deste repositório quando solicitado, com a tag `toolchain-<data do nightly>-<commit da receita>`.
 
 ## De onde vem
 
