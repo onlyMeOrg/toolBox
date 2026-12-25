@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { loadPlaywright } from './browser.mjs';
 import { startServer } from './serve.mjs';
+import { fingerprintModel, observeAssets, provenance } from './provenance.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
@@ -25,14 +26,17 @@ if (args.includes('--few')) query.set('few', '1');
 if (args.includes('--cpu')) query.set('cpu', '1');
 const out = opt('out', `results/${model.replace(/\.gguf$/, '')}${opt('shard') ? `-${opt('shard').replace('/', 'of')}` : ''}.json`);
 
+const modelHash = await fingerprintModel(`${models}/${model}`);
 const server = await startServer();
-const browser = await loadPlaywright().chromium.launch();
+const browser = await loadPlaywright().chromium.launch({ args: ['--mute-audio'] });
 const page = await browser.newPage();
+const getAssets = observeAssets(page.context(), server.origin, model);
 page.on('pageerror', (e) => console.log('page error:', e.message));
 page.on('console', (m) => { if (/ \| (pass|compile|test|run|wrong) \| /.test(m.text())) console.log(m.text().slice(0, 200)); });
 await page.goto(`${server.origin}/lab/lab.html?${query}`);
 await page.waitForFunction(() => window.R?.done, null, { timeout: 6 * 3600_000 });
 const R = await page.evaluate(() => window.R);
+const metadata = provenance(R, modelHash(), await getAssets(), browser.version());
 await browser.close();
 server.close();
 
@@ -50,6 +54,6 @@ const summary = {
 	tokensPerSecond: +(tokens / seconds).toFixed(1), secondsPerTask: +(seconds / R.tasks.length).toFixed(1), loadMs: Math.round(R.loadMs),
 };
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, JSON.stringify({ summary, tasks: R.tasks }, null, '\t') + '\n');
+writeFileSync(out, JSON.stringify({ summary, provenance: metadata, tasks: R.tasks }, null, '\t') + '\n');
 console.log(JSON.stringify(summary));
 console.log(`passed ${summary.pass} of ${summary.tasks} (fn ${summary.passFn}/${summary.fn}, tile ${summary.passTile}/${summary.tile}); written to ${out}`);
