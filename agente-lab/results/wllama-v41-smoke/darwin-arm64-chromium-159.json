@@ -1,0 +1,149 @@
+[
+  {
+    "name": "4.0.0",
+    "engine": "159.0.8154.6",
+    "host": "darwin-arm64 (Apple M5)",
+    "elapsedMs": 14052,
+    "loadMs": 1335,
+    "threads": 4,
+    "multi": true,
+    "pass": 1,
+    "tasks": [
+      {
+        "id": "fib",
+        "pass": false,
+        "last": "test"
+      },
+      {
+        "id": "count_char",
+        "pass": false,
+        "last": "test"
+      },
+      {
+        "id": "gradient",
+        "pass": false,
+        "last": "wrong"
+      },
+      {
+        "id": "circle",
+        "pass": true,
+        "last": "pass"
+      }
+    ],
+    "tokens": 465,
+    "genMs": 11624,
+    "tokensPerSecond": 40,
+    "requests": [
+      [
+        "/wllama/index.js",
+        200
+      ],
+      [
+        "/wllama/config.json",
+        200
+      ],
+      [
+        "/model/agente-v8-q5_0.gguf",
+        200
+      ],
+      [
+        "/wllama/wasm/wllama.wasm",
+        200
+      ]
+    ],
+    "externalRequests": []
+  },
+  {
+    "name": "4.1.0",
+    "engine": "159.0.8154.6",
+    "host": "darwin-arm64 (Apple M5)",
+    "elapsedMs": 15108,
+    "loadMs": 1086,
+    "threads": 4,
+    "multi": true,
+    "pass": 1,
+    "tasks": [
+      {
+        "id": "fib",
+        "pass": false,
+        "last": "test"
+      },
+      {
+        "id": "count_char",
+        "pass": false,
+        "last": "test"
+      },
+      {
+        "id": "gradient",
+        "pass": false,
+        "last": "wrong"
+      },
+      {
+        "id": "circle",
+        "pass": true,
+        "last": "pass"
+      }
+    ],
+    "tokens": 465,
+    "genMs": 12996,
+    "tokensPerSecond": 35.78,
+    "requests": [
+      [
+        "/wllama/index.js",
+        200
+      ],
+      [
+        "/wllama/config.json",
+        200
+      ],
+      [
+        "/model/agente-v8-q5_0.gguf",
+        200
+      ],
+      [
+        "/wllama/wasm/wllama.wasm",
+        200
+      ]
+    ],
+    "externalRequests": []
+  },
+  {
+    "name": "4.1.0-compat",
+    "engine": "159.0.8154.6",
+    "host": "darwin-arm64 (Apple M5)",
+    "elapsedMs": 4174,
+    "loadMs": 1300,
+    "threads": 4,
+    "multi": true,
+    "pass": 1,
+    "tasks": [
+      {
+        "id": "fib",
+        "pass": true,
+        "last": "pass"
+      }
+    ],
+    "tokens": 93,
+    "genMs": 2224,
+    "tokensPerSecond": 41.82,
+    "requests": [
+      [
+        "/wllama/index.js",
+        200
+      ],
+      [
+        "/wllama/config.json",
+        200
+      ],
+      [
+        "/model/agente-v8-q5_0.gguf",
+        200
+      ],
+      [
+        "/wllama/compat.wasm",
+        200
+      ]
+    ],
+    "externalRequests": []
+  }
+]
