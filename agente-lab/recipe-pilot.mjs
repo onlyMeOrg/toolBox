@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { PILOT_BOOK, PILOT_MAX_BYTES, pick } from './recipes.mjs';
+import { RGB_BOOK, PILOT_MAX_BYTES, isPilotBook, pick } from './recipes.mjs';
 import { chatml, recipesText, TILE_NOTE } from './prompt.mjs';
 import { TASKS, TILE_HEAD, TILE_TAIL } from './tasks.mjs';
 import { TASKS2 } from './tasks2.mjs';
@@ -23,7 +23,7 @@ function check(ok, field) {
 
 function validate({ summary, tasks, provenance: p }, enabled) {
 	for (const [key, value] of Object.entries(settings)) check(summary[key] === value, key);
-	check(summary.recipes === Number(enabled) && summary.recipeBook === (enabled ? PILOT_BOOK : undefined), 'receitas');
+	check(summary.recipes === Number(enabled) && (enabled ? isPilotBook(summary.recipeBook) : summary.recipeBook === undefined), 'receitas');
 	check(tasks.length === plan.length && summary.pass === tasks.filter(t => t.pass).length, 'totais');
 	check(p.version === 1 && p.seedPolicy === 'legacy-global-counter-v1', 'política de sementes');
 	check(/^[a-f0-9]{40}$/.test(p.checkoutHead), 'commit');
@@ -36,8 +36,8 @@ function validate({ summary, tasks, provenance: p }, enabled) {
 		check(typeof task.pass === 'boolean' && task.modelCalls === 1 && step.what === 'write'
 			&& task.steps.slice(1).every(s => s.what === 'autofix'), id + ' / tentativas');
 		check(step.effectiveSeed === 1002 + i && step.temperature === settings.temp, id + ' / amostragem');
-		const chosen = enabled ? pick(reference.ask, 'tile', 1, PILOT_BOOK) : [];
-		const expected = enabled && recipe ? [recipe] : [];
+		const chosen = enabled ? pick(reference.ask, 'tile', 1, summary.recipeBook) : [];
+		const expected = enabled && recipe ? [summary.recipeBook === RGB_BOOK ? recipe + '_rgb' : recipe] : [];
 		check(JSON.stringify(chosen.map(r => r.id)) === JSON.stringify(expected)
 			&& JSON.stringify(enabled ? task.recipes : task.recipes ?? []) === JSON.stringify(expected), id + ' / receita');
 		const prompt = chatml(recipesText(chosen, TILE_TAIL) + reference.ask + TILE_NOTE, TILE_HEAD);
@@ -68,15 +68,15 @@ export function comparePilot(a, b) {
 		if (key.endsWith('Sha256')) check(/^[a-f0-9]{64}$/.test(x), key);
 		verified[key] = x;
 	}
-	const pairs = plan.map(([id, recipe], i) => {
+	const pairs = plan.map(([id], i) => {
 		const tasks = [a.tasks[i], b.tasks[i]];
 		const values = key => tasks.map(t => metric(t.steps[0][key]));
-		return { id, receita: recipe, semente: tasks[0].steps[0].effectiveSeed, passou: tasks.map(t => t.pass),
+		return { id, receita: tasks[1].recipes[0] ?? null, semente: tasks[0].steps[0].effectiveSeed, passou: tasks.map(t => t.pass),
 			tokensPrompt: values('promptTokens'), tokensGerados: values('tokens'), ms: values('genMs') };
 	});
 	const changed = pass => pairs.filter(r => r.passou[0] !== pass && r.passou[1] === pass).map(r => r.id);
 	return {
-		variavel: ['sem receitas', PILOT_BOOK], configuracao: settings, verificados: verified, naoVerificados: unverified,
+		variavel: ['sem receitas', b.summary.recipeBook], configuracao: settings, verificados: verified, naoVerificados: unverified,
 		promptsSha256: [a.provenance.promptsSha256, b.provenance.promptsSha256],
 		controles: pairs.filter(r => !r.receita).map(r => r.id), ganhos: changed(true), perdas: changed(false), pares: pairs,
 	};

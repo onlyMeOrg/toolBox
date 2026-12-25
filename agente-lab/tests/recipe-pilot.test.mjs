@@ -38,10 +38,10 @@ test('the original notebook keeps its ranking and the pilot only adds relevant e
 
 const ids = ['solid', 'border', 'disc_corner', 'ring', 'batched_linear_update', 'dynamic_growth_safety'];
 const hash = obj => sha(JSON.stringify(obj));
-function fixture(enabled) {
+function fixture(enabled, recipeBook = book) {
 	const rows = ids.map((id, i) => {
 		const task = tasks.find(t => t.id === id);
-		const recipes = enabled ? pick(task.ask, 'tile', 1, book) : [];
+		const recipes = enabled ? pick(task.ask, 'tile', 1, recipeBook) : [];
 		const prompt = chatml(recipesText(recipes, TILE_TAIL) + task.ask + TILE_NOTE, TILE_HEAD);
 		const step = { what: 'write', temperature: 0.3, effectiveSeed: 1002 + i,
 			promptSha256: sha(prompt), promptTokens: 400 + recipes.length * 100, genMs: 10, tokens: 20 };
@@ -51,7 +51,7 @@ function fixture(enabled) {
 	const digest = sha('fixture');
 	return {
 		summary: { seed: 1, temp: 0.3, calls: 1, retry: 0, retries: 0, set: 'all', kind: 'tile', few: false,
-			shard: '0/1', cpu: true, tasks: 6, pass: 1, recipes: +enabled, ...(enabled && { recipeBook: book }) },
+			shard: '0/1', cpu: true, tasks: 6, pass: 1, recipes: +enabled, ...(enabled && { recipeBook }) },
 		provenance: { version: 1, seedPolicy: 'legacy-global-counter-v1', modelSha256: digest, checkoutHead: 'a'.repeat(40),
 			catalogSha256: hash(rows.map(t => [t.id, t.kind, t.set])),
 			promptsSha256: hash(rows.map(t => [t.id, t.steps[0].promptSha256])),
@@ -125,4 +125,31 @@ test('pilot checks the requested book and the complete UTF-8 prompt before gener
 		for (const [key, value] of Object.entries(extra)) query.set(key, value);
 		assert.match(pilotError(query), /recipe-book/);
 	}
+});
+
+const typed = 'rust-wasm-v2';
+test('v2 keeps retrieval and four-byte writes separate from RGB tuple selection', () => {
+	for (const task of tasks) {
+		const before = pick(task.ask, task.kind, 1, book);
+		const after = pick(task.ask, task.kind, 1, typed);
+		assert.deepEqual(after.map(r => r.id), before.map(r => r.id + '_rgb'), task.id);
+		assert.ok(Buffer.byteLength(recipesText(after, TILE_TAIL)) <= Buffer.byteLength(recipesText(before, TILE_TAIL)));
+	}
+	for (const ask of ['Shift a mark by a bounded offset.', 'Reuse a single RGBA buffer.']) {
+		const [example] = pick(ask, 'tile', 1, typed);
+		assert.match(example.body, /let \(r, g, b\)/);
+		assert.match(example.body, /pixels\[i\.\.i \+ 4\]\.copy_from_slice\(&\[r, g, b, 255\]\)/);
+		assert.doesNotMatch(example.body, /vec!|Vec::|unsafe/);
+	}
+});
+
+test('both books have independent prompt identities and only compare against the bare baseline', async () => {
+	const { comparePilot } = await import('../recipe-pilot.mjs');
+	const a = fixture(false), b = fixture(true), c = fixture(true, typed);
+	assert.equal(a.provenance.promptsSha256, 'f329f33eba3387398c0f671f9687b00d5d1130341c0f5ca8c4771346e3d42c0e');
+	assert.equal(b.provenance.promptsSha256, '10599b6bf20d33baee4c9f84a9a1daee63bffa837020c00b384c67f1d3f9de0d');
+	assert.deepEqual(comparePilot(a, c).variavel, ['sem receitas', typed]);
+	assert.throws(() => comparePilot(b, c));
+	c.summary.recipeBook = book;
+	assert.throws(() => comparePilot(a, c));
 });

@@ -18,11 +18,13 @@ const noise = (x, y) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265
 // rust-wasm v1.7, references/memory-ffi-jspi.md §§1–2, ab3cb41e.
 // Só as palavras de intenção ativam estes exemplos. O texto do exemplo não entra na busca.
 export const PILOT_BOOK = 'rust-wasm-v1';
+export const RGB_BOOK = 'rust-wasm-v2';
+export const isPilotBook = book => book === PILOT_BOOK || book === RGB_BOOK;
 export const PILOT_MAX_BYTES = 3000;
 export function pilotError(query, prompt) {
-	if (query.getAll('recipeBook').length !== 1 || query.get('recipeBook') !== PILOT_BOOK ||
+	if (query.getAll('recipeBook').length !== 1 || !isPilotBook(query.get('recipeBook')) ||
 		query.get('calls') !== '1' || query.get('recipes') !== '1' || query.has('few')) {
-		return `Use --recipe-book ${PILOT_BOOK} com --recipes 1 --calls 1 e sem --few.`;
+		return `Use --recipe-book ${PILOT_BOOK} ou ${RGB_BOOK} com --recipes 1 --calls 1 e sem --few.`;
 	}
 	if (prompt !== undefined && new TextEncoder().encode(prompt).length > PILOT_MAX_BYTES) {
 		return `O prompt do piloto excede ${PILOT_MAX_BYTES} bytes UTF-8.`;
@@ -46,6 +48,24 @@ const pilot = [
             pixels[i..i + 4].copy_from_slice(&[31, tint, 173, 255]);
 `),
 ].map(r => ({ ...r, book: PILOT_BOOK }));
+
+// Mesmas intenções, desenhos e verificações da v1. Só a escrita final usa um array.
+const [offset, rgba] = pilot;
+function rgbExample(original, ask, body) {
+  const write = '            pixels[i..i + 4].copy_from_slice(&[r, g, b, 255]);\n';
+  const example = tile(original.id + '_rgb', 'RGB tuples', 'Choose a tuple. Copy four RGBA bytes.',
+    original.words, ask, original.check, body + write);
+  return { ...example, book: RGB_BOOK };
+}
+const typedPilot = [
+  rgbExample(offset, 'Repeat a teal stitch from column nine on plum.',
+    `            let stitch = x.checked_sub(9).is_some_and(|u| u < 3 && u == y % 3);
+            let (r, g, b) = if stitch { (15, 141, 129) } else { (73, 25, 68) };
+`),
+  rgbExample(rgba, 'Tint violet using the low four bits of x XOR y.',
+    `            let (r, g, b) = (31, ((x ^ y) & 15) as u8 * 9, 173);
+`),
+];
 
 export const RECIPES = [
   tile('r_dist', 'inside a circle', 'Compare the squared distance to the centre with the squared radius; no square root is needed. Use signed numbers for the differences.',
@@ -205,6 +225,7 @@ export const RECIPES = [
     'assert_eq!((0..9).map(|t| ping_pong(t, 3)).collect::<Vec<_>>(), vec![0, 1, 2, 3, 2, 1, 0, 1, 2]); assert_eq!(ping_pong(7, 0), 0); assert_eq!(ping_pong(1000, 63), 8);',
     `pub fn ping_pong(t: u32, span: u32) -> u32 {\n    if span == 0 {\n        return 0;\n    }\n    let p = t % (2 * span);\n    if p <= span { p } else { 2 * span - p }\n}\n`),
   ...pilot,
+  ...typedPilot,
 ];
 
 // ---- choosing recipes for a request: shared words, rarer words count more. No model involved.
@@ -213,7 +234,7 @@ const words = (text) => [...new Set(text.toLowerCase().match(/[a-z][a-z0-9]{2,}/
 const DOCS = RECIPES.map((r) => ({ r, bag: new Set(words(r.book ? r.words : `${r.concept} ${r.words} ${r.ask}`)) }));
 /** The k recipes of this kind closest to the request, best first; fewer when nothing is shared. */
 export function pick(ask, kind, k, book) {
-	if (book !== undefined && book !== PILOT_BOOK) throw new Error('recipeBook inválido');
+	if (book !== undefined && !isPilotBook(book)) throw new Error('recipeBook inválido');
 	const docs = DOCS.filter((d) => d.r.kind === kind && d.r.book === book);
 	const idf = (w) => Math.log(1 + docs.length / docs.filter((d) => d.bag.has(w)).length);
 	const q = words(ask);

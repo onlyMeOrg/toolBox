@@ -1,7 +1,7 @@
 // node compare.mjs results/v9/q5_0 results/v11-mac/q5_0 [--seeds 1,2,3]
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { PILOT_BOOK } from './recipes.mjs';
+import { isPilotBook } from './recipes.mjs';
 import { TASKS } from './tasks.mjs';
 import { TASKS2 } from './tasks2.mjs';
 
@@ -45,7 +45,7 @@ function load(file, seed, config) {
 	if (!Array.isArray(tasks) || !tasks.length) invalid('expected non-empty tasks');
 	if ('seed' in summary && summary.seed !== seed) invalid(`expected summary.seed ${seed}`);
 	const named = Object.hasOwn(summary, 'recipeBook');
-	if (named && (summary.recipeBook !== PILOT_BOOK || summary.recipes !== 1)) {
+	if (named && (!isPilotBook(summary.recipeBook) || summary.recipes !== 1)) {
 		invalid('invalid recipeBook or incompatible recipes count');
 	}
 	const missing = ['seed', ...Object.keys(settings)].filter(key => !(key in summary));
