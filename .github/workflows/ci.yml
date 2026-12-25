@@ -24,6 +24,8 @@ jobs:
       - name: Contratos JS/Wasm e formatação dos prompts
         working-directory: agente-lab
         run: npm test
+      - name: Profiler Wasm do toolchain
+        run: node --test agente-toolchain/test-profile-wasm.mjs
       - name: Python
         run: |
           test -z "$(git ls-files '*.pyc')"
