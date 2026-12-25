@@ -25,25 +25,46 @@ const ISOLATION_HEADERS = {
 };
 const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.wasm': 'application/wasm', '.json': 'application/json' };
 
-export function startServer(port = 8766) {
-	const server = createServer((req, res) => {
-		const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+export function createRequestHandler({ roots = ROOTS, compatWasm: compatPath = compatWasm } = {}) {
+	const mergedRoots = { ...ROOTS, ...roots };
+	return (req, res) => {
+		let path;
+		try {
+			path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+		} catch {
+			return res.writeHead(400).end();
+		}
 		if (path === '/wllama/config.json') {
 			res.writeHead(200, { ...ISOLATION_HEADERS, 'Content-Type': 'application/json' });
-			return res.end(JSON.stringify({ compatWasm: compatWasm ? COMPAT_URL : null }));
+			return res.end(JSON.stringify({ compatWasm: compatPath ? COMPAT_URL : null }));
 		}
-		if (path === COMPAT_URL && !compatWasm) return res.writeHead(404).end();
-		const root = Object.keys(ROOTS).find((r) => path.startsWith(r));
-		const file = path === COMPAT_URL ? compatWasm : root && normalize(ROOTS[root] + path.slice(root.length));
-		if (!file || (path !== COMPAT_URL && !file.startsWith(ROOTS[root])) || !existsSync(file) || statSync(file).isDirectory()) return res.writeHead(404).end();
+		if (path === COMPAT_URL && !compatPath) return res.writeHead(404).end();
+		const root = Object.keys(mergedRoots).find((r) => path.startsWith(r));
+		const file = path === COMPAT_URL ? compatPath : root && normalize(mergedRoots[root] + path.slice(root.length));
+		if (!file || (path !== COMPAT_URL && !file.startsWith(mergedRoots[root])) || !existsSync(file) || statSync(file).isDirectory()) return res.writeHead(404).end();
 		res.writeHead(200, {
 			'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
 			'Content-Length': statSync(file).size,
 			...ISOLATION_HEADERS,
 		});
 		createReadStream(file).pipe(res);
-	});
-	return new Promise((ok) => server.listen(port, '127.0.0.1', () => ok({ origin: `http://127.0.0.1:${port}`, close: () => server.close() })));
+	};
+}
+
+export function startServer(port = 8766, options = {}) {
+	const server = createServer(createRequestHandler(options));
+	return new Promise((ok) => server.listen(port, '127.0.0.1', () => {
+		const { port: boundPort } = server.address();
+		ok({
+			origin: `http://127.0.0.1:${boundPort}`,
+			port: boundPort,
+			close: () => {
+				server.close();
+				// Fecha conexões HTTP/1.1 keep-alive ociosas para encerrar o processo sem atraso.
+				server.closeIdleConnections?.();
+			},
+		});
+	}));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) console.log((await startServer()).origin);
