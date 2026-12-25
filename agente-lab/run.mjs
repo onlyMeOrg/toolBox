@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { loadPlaywright } from './browser.mjs';
+import { pilotError } from './recipes.mjs';
 import { startServer } from './serve.mjs';
 import { fingerprintModel, observeAssets, provenance } from './provenance.mjs';
 
@@ -24,6 +25,14 @@ if (opt('temp')) query.set('temp', opt('temp'));
 for (const name of ['set', 'kind', 'recipes', 'retry']) if (opt(name)) query.set(name, opt(name));
 if (args.includes('--few')) query.set('few', '1');
 if (args.includes('--cpu')) query.set('cpu', '1');
+for (const [i, arg] of args.entries()) {
+	if (arg === '--recipe-book') query.append('recipeBook', args[i + 1] ?? '');
+	if (arg.startsWith('--recipe-book=')) query.append('recipeBook', arg.slice('--recipe-book='.length));
+}
+if (query.has('recipeBook')) {
+	const error = pilotError(query);
+	if (error) { console.error(error); process.exit(2); }
+}
 const out = opt('out', `results/${model.replace(/\.gguf$/, '')}${opt('shard') ? `-${opt('shard').replace('/', 'of')}` : ''}.json`);
 
 const modelHash = await fingerprintModel(`${models}/${model}`);
@@ -36,15 +45,17 @@ page.on('console', (m) => { if (/ \| (pass|compile|test|run|wrong) \| /.test(m.t
 await page.goto(`${server.origin}/lab/lab.html?${query}`);
 await page.waitForFunction(() => window.R?.done, null, { timeout: 6 * 3600_000 });
 const R = await page.evaluate(() => window.R);
-const metadata = provenance(R, modelHash(), await getAssets(), browser.version());
+const metadata = R.error ? null : provenance(R, modelHash(), await getAssets(), browser.version());
 await browser.close();
 server.close();
+if (R.error) { console.error(R.error); process.exit(2); }
 
 const gens = R.tasks.flatMap((t) => t.steps.filter((s) => s.genMs));
 const tokens = gens.reduce((n, s) => n + (s.tokens ?? 0), 0);
 const seconds = gens.reduce((n, s) => n + s.genMs, 0) / 1000;
 const count = (f) => R.tasks.filter(f).length;
 const summary = {
+	...(query.has('recipeBook') && { recipeBook: query.get('recipeBook') }),
 	model, calls: +query.get('calls'), seed: +(query.get('seed') ?? 0), temp: +(query.get('temp') ?? 0), few: query.has('few'), set: query.get('set') ?? '1', kind: query.get('kind') ?? 'all', recipes: +(query.get('recipes') ?? 0), retry: +(query.get('retry') ?? 0), shard: query.get('shard') ?? '0/1',
 	tasks: R.tasks.length, pass: count((t) => t.pass), cpu: query.has('cpu'), firstTry: count((t) => t.pass && t.modelCalls === 1 && t.autofixes === 0),
 	passFn: count((t) => t.pass && t.kind === 'fn'), fn: count((t) => t.kind === 'fn'),
