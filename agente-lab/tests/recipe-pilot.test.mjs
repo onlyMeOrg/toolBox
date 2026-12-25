@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import test from 'node:test';
+import { RECIPES, pick } from '../recipes.mjs';
+import { chatml, TILE_NOTE, recipesText } from '../prompt.mjs';
+import { TASKS, TILE_HEAD, TILE_TAIL } from '../tasks.mjs';
+import { TASKS2 } from '../tasks2.mjs';
+
+const book = 'rust-wasm-v1';
+const tasks = [...TASKS, ...TASKS2];
+const selected = {
+	checker: 'rw_offset', border: 'rw_offset', disc_corner: 'rw_offset',
+	batched_linear_update: 'rw_rgba', dynamic_growth_safety: 'rw_rgba',
+};
+const sha = text => createHash('sha256').update(text).digest('hex');
+
+test('the original notebook keeps its ranking and the pilot only adds relevant examples', () => {
+	const original = { border: 'r_outline', disc_corner: 'r_dist', batched_linear_update: 'r_move', dynamic_growth_safety: 'r_move' };
+	for (const task of tasks) {
+		const standard = pick(task.ask, task.kind, 3);
+		assert.ok(standard.every(r => !r.book));
+		if (original[task.id]) assert.equal(standard[0].id, original[task.id]);
+		const chosen = pick(task.ask, task.kind, 1, book);
+		const expected = selected[task.id];
+		assert.deepEqual(chosen.map(r => r.id), expected ? [expected] : [], task.id);
+		const example = recipesText(chosen, TILE_TAIL);
+		if (!expected) assert.equal(example, '');
+		else {
+			assert.doesNotMatch(example, /unsafe|extern crate|Vec::|vec!|wasm_bindgen|JSPI|OPFS|--target|fn main/);
+			assert.ok(Buffer.byteLength(chatml(example + task.ask + TILE_NOTE, TILE_HEAD)) <= 3000);
+		}
+	}
+	assert.deepEqual(pick('RGBA buffer', 'fn', 1, book), []);
+	assert.deepEqual(pick('RGBA buffer', 'tile', 0, book), []);
+	assert.deepEqual(pick('a blue spiral', 'tile', 1, book), []);
+	assert.equal(RECIPES.filter(r => r.book === book).length, 2);
+});
+
+const ids = ['solid', 'border', 'disc_corner', 'ring', 'batched_linear_update', 'dynamic_growth_safety'];
+const hash = obj => sha(JSON.stringify(obj));
+function fixture(enabled) {
+	const rows = ids.map((id, i) => {
+		const task = tasks.find(t => t.id === id);
+		const recipes = enabled ? pick(task.ask, 'tile', 1, book) : [];
+		const prompt = chatml(recipesText(recipes, TILE_TAIL) + task.ask + TILE_NOTE, TILE_HEAD);
+		const step = { what: 'write', temperature: 0.3, effectiveSeed: 1002 + i,
+			promptSha256: sha(prompt), promptTokens: 400 + recipes.length * 100, genMs: 10, tokens: 20 };
+		return { id, set: task.set ?? 1, kind: 'tile', pass: enabled ? i === 1 : i === 2,
+			modelCalls: 1, ...(enabled && { recipes: recipes.map(r => r.id) }), steps: [step] };
+	});
+	const digest = sha('fixture');
+	return {
+		summary: { seed: 1, temp: 0.3, calls: 1, retry: 0, retries: 0, set: 'all', kind: 'tile', few: false,
+			shard: '0/1', cpu: true, tasks: 6, pass: 1, recipes: +enabled, ...(enabled && { recipeBook: book }) },
+		provenance: { version: 1, seedPolicy: 'legacy-global-counter-v1', modelSha256: digest, checkoutHead: 'a'.repeat(40),
+			catalogSha256: hash(rows.map(t => [t.id, t.kind, t.set])),
+			promptsSha256: hash(rows.map(t => [t.id, t.steps[0].promptSha256])),
+			taskSources: { tasksSha256: digest, tasks2Sha256: digest },
+			runtime: { variant: 'main', wasmSha256: digest, indexSha256: digest, threads: 4, backend: 'unknown' },
+			host: { platform: 'fixture', arch: 'fixture', browserVersion: 'fixture', hardware: 'unknown' },
+			compiler: { workerSha256: digest, manifestSha256: digest, tag: 'fixture' } },
+		tasks: rows,
+	};
+}
+
+test('report attributes only the intended prompts and includes losses, controls and missing metrics', async () => {
+	const { comparePilot } = await import('../recipe-pilot.mjs');
+	const a = fixture(false), b = fixture(true);
+	delete b.tasks[1].steps[0].tokens;
+	const report = comparePilot(a, b);
+	assert.deepEqual(report.ganhos, ['border']);
+	assert.deepEqual(report.perdas, ['disc_corner']);
+	assert.deepEqual(report.controles, ['solid', 'ring']);
+	assert.deepEqual(report.pares[1].tokensGerados, [20, null]);
+	assert.deepEqual(report.pares[1].tokensPrompt, [400, 500]);
+	assert.deepEqual(report.pares[1].ms, [10, 10]);
+	assert.ok(report.naoVerificados.includes('runtime.backend'));
+});
+
+test('a missing identity is never a match, even on both sides', async () => {
+	const { comparePilot } = await import('../recipe-pilot.mjs');
+	for (const change of [
+		(a, b) => { a.provenance.modelSha256 = b.provenance.modelSha256 = 'unknown'; },
+		(a, b) => { delete a.provenance.runtime.wasmSha256; delete b.provenance.runtime.wasmSha256; },
+		(a, b) => { a.provenance.runtime.threads = b.provenance.runtime.threads = 0; },
+		(a, b) => { a.provenance.runtime.variant = b.provenance.runtime.variant = 'unconfirmed'; },
+		(a, b) => b.provenance.runtime.indexSha256 = sha('other'),
+		(a, b) => b.tasks.reverse(),
+		(a, b) => b.tasks[0].steps[0].effectiveSeed++,
+		(a, b) => b.tasks[0].steps[0].promptSha256 = sha('changed control'),
+		(a, b) => b.tasks[1].steps[0].promptSha256 = a.tasks[1].steps[0].promptSha256,
+		(a, b) => b.tasks[1].steps[0].promptTokens = 3497,
+		(a, b) => b.summary.calls++,
+		(a, b) => b.summary.recipes = 0,
+		(a, b) => delete b.summary.recipeBook,
+	]) {
+		const a = fixture(false), b = fixture(true);
+		change(a, b);
+		assert.throws(() => comparePilot(a, b));
+	}
+});

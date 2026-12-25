@@ -15,6 +15,27 @@ const tile = (id, concept, note, words, ask, points, body, times) => ({ id, kind
 const fn = (id, concept, note, words, ask, tests, code) => ({ id, kind: 'fn', concept, note, words, ask, tests, code });
 const noise = (x, y) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) >>> 0; n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0; return n >>> 24; };
 
+// rust-wasm v1.7, references/memory-ffi-jspi.md §§1–2, ab3cb41e.
+// Só as palavras de intenção ativam estes exemplos. O texto do exemplo não entra na busca.
+export const PILOT_BOOK = 'rust-wasm-v1';
+const pilot = [
+  tile('rw_offset', 'bounded local coordinates', 'Subtract the origin with checked_sub. Ignore positions outside the small local range.',
+    'border corner offset bounds',
+    'Stamp a repeating three-step teal stitch starting at column nine on plum.',
+    [[8, 0, [73, 25, 68], 0], [9, 0, [15, 141, 129], 0], [10, 1, [15, 141, 129], 0], [11, 2, [15, 141, 129], 0], [12, 0, [73, 25, 68], 0]],
+    `            let stitch = x.checked_sub(9).is_some_and(|u| u < 3 && u == y % 3);
+            let ink = if stitch { [15, 141, 129, 255] } else { [73, 25, 68, 255] };
+            pixels[i..i + 4].copy_from_slice(&ink);
+`),
+  tile('rw_rgba', 'reuse a four-byte slot', 'Within the supplied loop, i starts a complete pixel. Copy four bytes in place without allocating or resizing.',
+    'rgba buffer allocating allocation memory',
+    'Make a violet texture with green intensity nine times the low four bits of x XOR y.',
+    [[0, 0, [31, 0, 173], 0], [5, 2, [31, 63, 173], 0], [32, 15, [31, 135, 173], 0], [63, 47, [31, 0, 173], 0]],
+    `            let tint = ((x ^ y) & 15) as u8 * 9;
+            pixels[i..i + 4].copy_from_slice(&[31, tint, 173, 255]);
+`),
+].map(r => ({ ...r, book: PILOT_BOOK }));
+
 export const RECIPES = [
   tile('r_dist', 'inside a circle', 'Compare the squared distance to the centre with the squared radius; no square root is needed. Use signed numbers for the differences.',
     'circle disc round radius centre center distance filled ball dot',
@@ -172,15 +193,16 @@ export const RECIPES = [
     'Write `pub fn ping_pong(t: u32, span: u32) -> u32` that counts 0, 1, ..., span, span - 1, ..., 1, 0, 1, ... as t grows; with span 0 it is always 0.',
     'assert_eq!((0..9).map(|t| ping_pong(t, 3)).collect::<Vec<_>>(), vec![0, 1, 2, 3, 2, 1, 0, 1, 2]); assert_eq!(ping_pong(7, 0), 0); assert_eq!(ping_pong(1000, 63), 8);',
     `pub fn ping_pong(t: u32, span: u32) -> u32 {\n    if span == 0 {\n        return 0;\n    }\n    let p = t % (2 * span);\n    if p <= span { p } else { 2 * span - p }\n}\n`),
+  ...pilot,
 ];
 
 // ---- choosing recipes for a request: shared words, rarer words count more. No model involved.
 const STOP = new Set('write tile program that the and with for from are its when where each all one into than then they this which while whose alpha 255 pixel pixels canvas draw draws drawn paint paints fill fills whole pub usize u32 i32 f32 returns return'.split(' '));
 const words = (text) => [...new Set(text.toLowerCase().match(/[a-z][a-z0-9]{2,}/g) ?? [])].map((w) => w.replace(/(?:es|s)$/, (m) => (w.length > 4 ? '' : m))).filter((w) => !STOP.has(w));
-const DOCS = RECIPES.map((r) => ({ r, bag: new Set(words(`${r.concept} ${r.words} ${r.ask}`)) }));
+const DOCS = RECIPES.map((r) => ({ r, bag: new Set(words(r.book ? r.words : `${r.concept} ${r.words} ${r.ask}`)) }));
 /** The k recipes of this kind closest to the request, best first; fewer when nothing is shared. */
-export function pick(ask, kind, k) {
-	const docs = DOCS.filter((d) => d.r.kind === kind);
+export function pick(ask, kind, k, book) {
+	const docs = DOCS.filter((d) => d.r.kind === kind && d.r.book === book);
 	const idf = (w) => Math.log(1 + docs.length / docs.filter((d) => d.bag.has(w)).length);
 	const q = words(ask);
 	return docs.map((d) => ({ r: d.r, score: q.reduce((s, w) => s + (d.bag.has(w) ? idf(w) : 0), 0) }))

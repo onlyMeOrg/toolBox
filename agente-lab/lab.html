@@ -15,6 +15,7 @@ const P = new URLSearchParams(location.search);
 const MODEL = P.get('model'), ONLY = P.get('only');
 const [SHARD, SHARDS] = (P.get('shard') ?? '0/1').split('/').map(Number);
 const SET = P.get('set') ?? '1', KIND = P.get('kind'), RECIPES = +(P.get('recipes') ?? 0);
+const BOOK = P.get('recipeBook') ?? undefined;
 const TASKS = (SET === '2' ? TASKS2 : SET === 'all' ? [...TASKS1, ...TASKS2] : TASKS1).filter((t) => !KIND || t.kind === KIND);
 const log = (...a) => { const t = a.join(' '); document.getElementById('log').textContent += t + '\n'; console.log(t); };
 const R = window.R = { tasks: [], seedPolicy: 'legacy-global-counter-v1' };
@@ -152,9 +153,17 @@ const RETRY = +(P.get('retry') ?? 0), RETRY_TEMPS = [0.9, 1.2];
 const sameFile = (a, b) => a.split('\n').map((l) => l.trimEnd()).join('\n').trim() === b.split('\n').map((l) => l.trimEnd()).join('\n').trim();
 for (const [n, task] of TASKS.entries()) {
   if (ONLY ? !ONLY.split(',').includes(task.id) : n % SHARDS !== SHARD) continue;
-  const chosen = RECIPES ? pick(task.ask, task.kind, RECIPES) : [];
+  let chosen = RECIPES ? pick(task.ask, task.kind, RECIPES, BOOK) : [];
+  const head = task.kind === 'tile' ? TILE_HEAD : '';
+  const request = task.ask + (task.kind === 'tile' ? TILE_NOTE : '');
+  let example = recipesText(chosen, TILE_TAIL);
+  // Limite conservador em bytes do prompt inteiro no piloto. Não é uma contagem de tokens.
+  if (BOOK && example && new TextEncoder().encode(chatml(example + request, head)).length > 3000) {
+    chosen = [];
+    example = '';
+  }
   const rec = { id: task.id, kind: task.kind, set: task.set ?? 1, ...(RECIPES ? { recipes: chosen.map((r) => r.id) } : {}), steps: [], pass: false, modelCalls: 0, autofixes: 0 }; R.tasks.push(rec);
-  const ask = shots(task) + recipesText(chosen, TILE_TAIL) + task.ask + (task.kind === 'tile' ? TILE_NOTE : ''); const head = task.kind === 'tile' ? TILE_HEAD : '';
+  const ask = shots(task) + example + request;
   let g = await generate(ask, head, TEMP); rec.modelCalls++; let code = g.code; rec.steps.push({ what: 'write', ...g });
   for (;;) {
     let v = await judge(task, code);

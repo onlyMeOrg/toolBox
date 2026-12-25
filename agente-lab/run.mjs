@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { loadPlaywright } from './browser.mjs';
+import { PILOT_BOOK } from './recipes.mjs';
 import { startServer } from './serve.mjs';
 import { fingerprintModel, observeAssets, provenance } from './provenance.mjs';
 
@@ -24,6 +25,13 @@ if (opt('temp')) query.set('temp', opt('temp'));
 for (const name of ['set', 'kind', 'recipes', 'retry']) if (opt(name)) query.set(name, opt(name));
 if (args.includes('--few')) query.set('few', '1');
 if (args.includes('--cpu')) query.set('cpu', '1');
+if (args.includes('--recipe-book')) {
+	if (opt('recipe-book') !== PILOT_BOOK || query.get('calls') !== '1' || query.get('recipes') !== '1' || query.has('few')) {
+		console.error(`Use --recipe-book ${PILOT_BOOK} com --recipes 1 --calls 1 e sem --few.`);
+		process.exit(2);
+	}
+	query.set('recipeBook', PILOT_BOOK);
+}
 const out = opt('out', `results/${model.replace(/\.gguf$/, '')}${opt('shard') ? `-${opt('shard').replace('/', 'of')}` : ''}.json`);
 
 const modelHash = await fingerprintModel(`${models}/${model}`);
@@ -45,6 +53,7 @@ const tokens = gens.reduce((n, s) => n + (s.tokens ?? 0), 0);
 const seconds = gens.reduce((n, s) => n + s.genMs, 0) / 1000;
 const count = (f) => R.tasks.filter(f).length;
 const summary = {
+	...(query.has('recipeBook') && { recipeBook: query.get('recipeBook') }),
 	model, calls: +query.get('calls'), seed: +(query.get('seed') ?? 0), temp: +(query.get('temp') ?? 0), few: query.has('few'), set: query.get('set') ?? '1', kind: query.get('kind') ?? 'all', recipes: +(query.get('recipes') ?? 0), retry: +(query.get('retry') ?? 0), shard: query.get('shard') ?? '0/1',
 	tasks: R.tasks.length, pass: count((t) => t.pass), cpu: query.has('cpu'), firstTry: count((t) => t.pass && t.modelCalls === 1 && t.autofixes === 0),
 	passFn: count((t) => t.pass && t.kind === 'fn'), fn: count((t) => t.kind === 'fn'),
