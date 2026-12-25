@@ -21,8 +21,15 @@ jobs:
         run: |
           node --version
           for f in $(git ls-files '*.mjs'); do node --check "$f"; done
+      - name: Contratos JS/Wasm e formatação dos prompts
+        working-directory: agente-lab
+        run: npm test
       - name: Python
-        run: python3 -m py_compile $(git ls-files '*.py')
+        run: |
+          test -z "$(git ls-files '*.pyc')"
+          python3 -m py_compile $(git ls-files '*.py')
+          python3 -B -m unittest discover -s agente-lab/train -p 'test_*.py'
+          python3 -B -m unittest discover -s agente-toolchain -p 'test_*.py'
       - name: Workflows
         run: python3 -c "import glob, yaml; [yaml.safe_load(open(f)) for f in glob.glob('.github/workflows/*.yml')]"
       - name: Os geradores de dados escrevem os mesmos programas
