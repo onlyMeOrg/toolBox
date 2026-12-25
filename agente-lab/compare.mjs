@@ -1,6 +1,7 @@
 // node compare.mjs results/v9/q5_0 results/v11-mac/q5_0 [--seeds 1,2,3]
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import { PILOT_BOOK } from './recipes.mjs';
 import { TASKS } from './tasks.mjs';
 import { TASKS2 } from './tasks2.mjs';
 
@@ -43,6 +44,10 @@ function load(file, seed, config) {
 	if (!summary || typeof summary !== 'object' || Array.isArray(summary)) invalid('invalid summary');
 	if (!Array.isArray(tasks) || !tasks.length) invalid('expected non-empty tasks');
 	if ('seed' in summary && summary.seed !== seed) invalid(`expected summary.seed ${seed}`);
+	const named = Object.hasOwn(summary, 'recipeBook');
+	if (named && (summary.recipeBook !== PILOT_BOOK || summary.recipes !== 1)) {
+		invalid('invalid recipeBook or incompatible recipes count');
+	}
 	const missing = ['seed', ...Object.keys(settings)].filter(key => !(key in summary));
 	if (missing.length) console.error(`${file}: missing summary fields (unchecked): ${missing.join(', ')}`);
 	for (const [key, valid] of Object.entries(settings)) {
@@ -51,6 +56,17 @@ function load(file, seed, config) {
 		if (!valid(value)) invalid(`invalid ${key} for complete comparison: ${value}`);
 		if (key in config && value !== config[key]) invalid(`incompatible ${key}: ${value}, expected ${config[key]}`);
 		config[key] = value;
+	}
+
+	// O histórico só identifica o caderno original quando registra o uso de receitas.
+	if (!Object.hasOwn(summary, 'recipes')) config.missingRecipes = true;
+	if (config.recipes > 0) {
+		if (config.missingRecipes) invalid('missing recipes count for notebook comparison');
+		const book = named ? summary.recipeBook : 'original';
+		if (config.recipeBook && book !== config.recipeBook) {
+			invalid(`incompatible recipeBook: ${book}, expected ${config.recipeBook}`);
+		}
+		config.recipeBook = book;
 	}
 
 	const results = new Map();

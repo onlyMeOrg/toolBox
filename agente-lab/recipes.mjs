@@ -18,6 +18,17 @@ const noise = (x, y) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265
 // rust-wasm v1.7, references/memory-ffi-jspi.md §§1–2, ab3cb41e.
 // Só as palavras de intenção ativam estes exemplos. O texto do exemplo não entra na busca.
 export const PILOT_BOOK = 'rust-wasm-v1';
+export const PILOT_MAX_BYTES = 3000;
+export function pilotError(query, prompt) {
+	if (query.getAll('recipeBook').length !== 1 || query.get('recipeBook') !== PILOT_BOOK ||
+		query.get('calls') !== '1' || query.get('recipes') !== '1' || query.has('few')) {
+		return `Use --recipe-book ${PILOT_BOOK} com --recipes 1 --calls 1 e sem --few.`;
+	}
+	if (prompt !== undefined && new TextEncoder().encode(prompt).length > PILOT_MAX_BYTES) {
+		return `O prompt do piloto excede ${PILOT_MAX_BYTES} bytes UTF-8.`;
+	}
+}
+
 const pilot = [
   tile('rw_offset', 'bounded local coordinates', 'Subtract the origin with checked_sub. Ignore positions outside the small local range.',
     'border corner offset bounds',
@@ -28,7 +39,7 @@ const pilot = [
             pixels[i..i + 4].copy_from_slice(&ink);
 `),
   tile('rw_rgba', 'reuse a four-byte slot', 'Within the supplied loop, i starts a complete pixel. Copy four bytes in place without allocating or resizing.',
-    'rgba buffer allocating allocation memory',
+    'rgba buffer allocating allocation',
     'Make a violet texture with green intensity nine times the low four bits of x XOR y.',
     [[0, 0, [31, 0, 173], 0], [5, 2, [31, 63, 173], 0], [32, 15, [31, 135, 173], 0], [63, 47, [31, 0, 173], 0]],
     `            let tint = ((x ^ y) & 15) as u8 * 9;
@@ -202,6 +213,7 @@ const words = (text) => [...new Set(text.toLowerCase().match(/[a-z][a-z0-9]{2,}/
 const DOCS = RECIPES.map((r) => ({ r, bag: new Set(words(r.book ? r.words : `${r.concept} ${r.words} ${r.ask}`)) }));
 /** The k recipes of this kind closest to the request, best first; fewer when nothing is shared. */
 export function pick(ask, kind, k, book) {
+	if (book !== undefined && book !== PILOT_BOOK) throw new Error('recipeBook inválido');
 	const docs = DOCS.filter((d) => d.r.kind === kind && d.r.book === book);
 	const idf = (w) => Math.log(1 + docs.length / docs.filter((d) => d.bag.has(w)).length);
 	const q = words(ask);

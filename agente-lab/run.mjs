@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { loadPlaywright } from './browser.mjs';
-import { PILOT_BOOK } from './recipes.mjs';
+import { pilotError } from './recipes.mjs';
 import { startServer } from './serve.mjs';
 import { fingerprintModel, observeAssets, provenance } from './provenance.mjs';
 
@@ -25,12 +25,13 @@ if (opt('temp')) query.set('temp', opt('temp'));
 for (const name of ['set', 'kind', 'recipes', 'retry']) if (opt(name)) query.set(name, opt(name));
 if (args.includes('--few')) query.set('few', '1');
 if (args.includes('--cpu')) query.set('cpu', '1');
-if (args.includes('--recipe-book')) {
-	if (opt('recipe-book') !== PILOT_BOOK || query.get('calls') !== '1' || query.get('recipes') !== '1' || query.has('few')) {
-		console.error(`Use --recipe-book ${PILOT_BOOK} com --recipes 1 --calls 1 e sem --few.`);
-		process.exit(2);
-	}
-	query.set('recipeBook', PILOT_BOOK);
+for (const [i, arg] of args.entries()) {
+	if (arg === '--recipe-book') query.append('recipeBook', args[i + 1] ?? '');
+	if (arg.startsWith('--recipe-book=')) query.append('recipeBook', arg.slice('--recipe-book='.length));
+}
+if (query.has('recipeBook')) {
+	const error = pilotError(query);
+	if (error) { console.error(error); process.exit(2); }
 }
 const out = opt('out', `results/${model.replace(/\.gguf$/, '')}${opt('shard') ? `-${opt('shard').replace('/', 'of')}` : ''}.json`);
 
@@ -44,9 +45,10 @@ page.on('console', (m) => { if (/ \| (pass|compile|test|run|wrong) \| /.test(m.t
 await page.goto(`${server.origin}/lab/lab.html?${query}`);
 await page.waitForFunction(() => window.R?.done, null, { timeout: 6 * 3600_000 });
 const R = await page.evaluate(() => window.R);
-const metadata = provenance(R, modelHash(), await getAssets(), browser.version());
+const metadata = R.error ? null : provenance(R, modelHash(), await getAssets(), browser.version());
 await browser.close();
 server.close();
+if (R.error) { console.error(R.error); process.exit(2); }
 
 const gens = R.tasks.flatMap((t) => t.steps.filter((s) => s.genMs));
 const tokens = gens.reduce((n, s) => n + (s.tokens ?? 0), 0);

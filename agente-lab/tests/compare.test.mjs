@@ -122,3 +122,46 @@ test('reject invalid settings even when both runs agree', t => {
 	}
 	rejected(compare('a', 'b', '--seeds'), /seeds/);
 });
+
+test('recipe count alone cannot identify the notebook across models or seeds', t => {
+	const { run, write, check } = fixtures(t);
+	const data = run();
+	Object.assign(data.summary, { set: 'all', kind: 'all', recipes: 1 });
+	data.tasks = [...TASKS, ...TASKS2].map(({ id }) => ({ id, pass: false }));
+	write('a-s1', data);
+	data.tasks[0].pass = true;
+	write('b-s1', data);
+	assert.match(check().stdout, /all: 0 → 1 of 59/);
+	data.summary.recipeBook = 'rust-wasm-v1';
+	write('b-s1', data);
+	rejected(check(), /recipeBook/);
+	write('a-s1', data);
+	assert.equal(check().status, 0);
+	data.summary.seed = 2;
+	delete data.summary.recipeBook;
+	for (const name of ['a-s2', 'b-s2']) write(name, data);
+	rejected(check('1,2'), /recipeBook/);
+});
+
+test('invalid, absent and inactive recipe settings remain distinct', t => {
+	const { run, write, check } = fixtures(t);
+	const data = run();
+	data.summary.recipes = 1;
+	for (const recipeBook of ['unknown', 'typo', '', null, false, 1]) {
+		data.summary.recipeBook = recipeBook;
+		for (const name of ['a-s1', 'b-s1']) write(name, data);
+		rejected(check(), /recipeBook/);
+	}
+	data.summary.recipeBook = 'rust-wasm-v1';
+	data.summary.recipes = 0;
+	write('a-s1', data);
+	rejected(check(), /recipeBook/);
+	delete data.summary.recipes;
+	write('a-s1', data);
+	rejected(check(), /recipeBook/);
+	delete data.summary.recipeBook;
+	write('a-s1', data);
+	data.summary.recipes = 1;
+	write('b-s1', data);
+	rejected(check(), /recipes/);
+});

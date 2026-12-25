@@ -99,3 +99,30 @@ test('a missing identity is never a match, even on both sides', async () => {
 		assert.throws(() => comparePilot(a, b));
 	}
 });
+
+test('pilot retrieval distinguishes buffer and coordinate requests from unrelated English prompts', () => {
+	for (const [ask, expected] of [
+		['Update the existing RGBA buffer without allocating.', 'rw_rgba'],
+		['Reuse a pixel buffer for each frame.', 'rw_rgba'],
+		['Shift the origin by an offset of seven columns.', 'rw_offset'],
+		['Keep the marks within bounds.', 'rw_offset'],
+		['Draw a memory game with four cards.', null],
+		['Use copper and plum for a repeating stitch.', null],
+		['Make a violet texture and fade it with time.', null],
+	]) {
+		assert.deepEqual(pick(ask, 'tile', 1, book).map(r => r.id), expected ? [expected] : [], ask);
+	}
+	assert.throws(() => pick('Reuse the RGBA buffer.', 'tile', 1, 'typo'), /recipeBook/);
+});
+
+test('pilot checks the requested book and the complete UTF-8 prompt before generation', async () => {
+	const { pilotError } = await import('../recipes.mjs');
+	const valid = new URLSearchParams({ recipeBook: book, calls: '1', recipes: '1' });
+	assert.equal(pilotError(valid, 'é'.repeat(1500)), undefined);
+	assert.match(pilotError(valid, 'é'.repeat(1501)), /3000/);
+	for (const extra of [{ recipeBook: '' }, { recipeBook: 'unknown' }, { recipes: '0' }, { calls: '2' }, { few: '1' }]) {
+		const query = new URLSearchParams(valid);
+		for (const [key, value] of Object.entries(extra)) query.set(key, value);
+		assert.match(pilotError(query), /recipe-book/);
+	}
+});

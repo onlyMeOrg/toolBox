@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { PILOT_BOOK, pick } from './recipes.mjs';
+import { PILOT_BOOK, PILOT_MAX_BYTES, pick } from './recipes.mjs';
 import { chatml, recipesText, TILE_NOTE } from './prompt.mjs';
 import { TASKS, TILE_HEAD, TILE_TAIL } from './tasks.mjs';
 import { TASKS2 } from './tasks2.mjs';
@@ -42,7 +42,7 @@ function validate({ summary, tasks, provenance: p }, enabled) {
 			&& JSON.stringify(enabled ? task.recipes : task.recipes ?? []) === JSON.stringify(expected), id + ' / receita');
 		const prompt = chatml(recipesText(chosen, TILE_TAIL) + reference.ask + TILE_NOTE, TILE_HEAD);
 		check(step.promptSha256 === sha(prompt), id + ' / prompt');
-		check(Buffer.byteLength(prompt) <= 3000 && (step.promptTokens == null ||
+		check(Buffer.byteLength(prompt) <= PILOT_MAX_BYTES && (step.promptTokens == null ||
 			(Number.isSafeInteger(step.promptTokens) && step.promptTokens > 0 && step.promptTokens + 600 <= 4096)), id + ' / contexto');
 	}
 	check(p.catalogSha256 === identity(tasks.map(t => [t.id, t.kind, t.set])), 'catálogo');
