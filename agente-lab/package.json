@@ -11,7 +11,7 @@
     "data": "node data/gen.mjs --per 3"
   },
   "dependencies": {
-    "@wllama/wllama": "4.0.0",
-    "@wllama/wllama-compat": "4.0.0"
+    "@wllama/wllama": "4.1.0",
+    "@wllama/wllama-compat": "4.1.0"
   }
 }

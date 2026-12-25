@@ -23,11 +23,11 @@ permissions:
 
 env:
   WLLAMA_REPO: https://github.com/ngxson/wllama
-  WLLAMA_VERSION: 3.13.0
-  # The tag 3.13.0, which is also the gitHead the npm package declares.
-  WLLAMA_COMMIT: 6647c1ea3837b2f0205a300c3bf5ff644aaa06bf
-  # The npm package's integrity, as in the site's package-lock.json: what the build is compared with.
-  NPM_INTEGRITY: sha512-ZvoRdQAn+E+18EvQ9qS036gudiI9rbZRBJgG/qNICPPwrA0Y6SMMdbziz/j7K/0WxcbJlhaRraVIYsnEy732NA==
+  WLLAMA_VERSION: 4.1.0
+  # The tag 4.1.0, which is also the gitHead the npm package declares.
+  WLLAMA_COMMIT: 334dd6b449006215d73f6597d35143a486aac088
+  # The npm package's integrity, as in agente-lab/package-lock.json: what the build is compared with.
+  NPM_INTEGRITY: sha512-xth8DsL5/pxqZXf48TiY7Y+kRz/mmpxe8DMwuxeid8Mbzj5NoymuLVk4NpAlHxg2R8eD3bcFJv/IIVqGlF8HxQ==
 
 jobs:
   wllama:
