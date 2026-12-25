@@ -6,7 +6,7 @@ o `rustc` (com o Cranelift gerando o código), a biblioteca padrão e o linker
 
 Esta pasta não tem código do compilador. Ela tem a receita: um workflow
 (`.github/workflows/agente-toolchain.yml`) que constrói os binários a partir de fontes fixadas e os
-publica numa release deste repositório, com a tag `toolchain-<data do nightly>-<commit da receita>`.
+publica numa release deste repositório quando solicitado, com a tag `toolchain-<data do nightly>-<commit da receita>`.
 
 ## De onde vem
 
@@ -47,3 +47,9 @@ bootstrap do Rust age como no CI do próprio Rust e procura um LLVM pronto que n
 Os binários publicados carregam código de centenas de projetos abertos (Rust, Cranelift, wild,
 wasi-libc e outros), quase todos sob MIT ou Apache-2.0; `licenses.html` lista cada um, gerado pelo
 `toolchain-licenses.py` com o gerador do próprio projeto de referência.
+
+## Profiling e restrições de otimização
+
+- **Modo de medição (`publish: false`, padrão no workflow):** executa `profile-wasm.mjs` antes e depois do `wasm-tools strip --all`, registrando tamanho bruto, Brotli `q=5`, seção `target_features` pré-strip (antes de ser removida pelo strip) e relatórios `twiggy top`, `dominators` e `monos` sem publicar release.
+- **`wizer` (`wasmtime wizer`):** não aplicável diretamente ao `rustc.wasm` nem ao `wild.wasm` compilados para `wasm32-wasip1-threads`, pois o `wizer` rejeita módulos que importam `WebAssembly.Memory` (memória compartilhada), `Table`, `Global` ou `externref`, além de aumentar a seção `Data` transferida no navegador.
+- **Alocadores em workers de longa duração (`talc#51`):** antes de substituir `dlmalloc` por `talc` em compilações consecutivas no mesmo Worker, é obrigatório medir o pico de memória linear (`WasmGrowAndClaim` pode reter 2–10× mais memória linear); manter `-C panic=abort` no perfil `wasm32`.
