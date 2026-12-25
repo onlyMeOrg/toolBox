@@ -299,7 +299,14 @@ tiles, set 2, two ideas: 1 → 1 of 18 (6% → 6%)
   never in either:   two_discs 0→0, bouncer 0→0, swing 0→0, blend 0→0, dashed 0→0
 
 all: 75 → 79 of 168
+paired: 25 gains, 21 losses, 54 both passed, 68 both failed
 ```
+
+Cada par reúne a mesma tarefa e semente. O comparador exige os mesmos IDs em todos os arquivos
+e o conjunto completo para `set` e `kind`, no catálogo atual ou no histórico de 56 tarefas.
+Rejeita fatias e configurações divergentes. Campos ausentes no histórico geram avisos em stderr.
+Os pares descrevem estas rodadas. Sem hash do GGUF e versão do runtime, e com máquinas diferentes,
+os tempos não isolam o efeito do modelo.
 
 O detalhe, tile a tile, na semente 1 do v11:
 
