@@ -17,7 +17,7 @@ const [SHARD, SHARDS] = (P.get('shard') ?? '0/1').split('/').map(Number);
 const SET = P.get('set') ?? '1', KIND = P.get('kind'), RECIPES = +(P.get('recipes') ?? 0);
 const TASKS = (SET === '2' ? TASKS2 : SET === 'all' ? [...TASKS1, ...TASKS2] : TASKS1).filter((t) => !KIND || t.kind === KIND);
 const log = (...a) => { const t = a.join(' '); document.getElementById('log').textContent += t + '\n'; console.log(t); };
-const R = window.R = { tasks: [] };
+const R = window.R = { tasks: [], seedPolicy: 'legacy-global-counter-v1' };
 
 // ---- compiler
 const k = new Worker('/agente/build-worker.js', { type: 'module' });
@@ -31,6 +31,7 @@ const kready = new Promise((ok, bad) => { k.onmessage = (e) => { const m = e.dat
     else if (m.type === 'done') { if (m.stage === 'compile') { w.compile = m; if (!m.runs) { waiting.delete(m.id); w.ok({ code: m.code, out: w.out, diags: w.diags ?? [], bytes: m.bytes, memory: m.memory, ms: m.ms }); } }
       else { waiting.delete(m.id); w.ok({ code: w.compile.code, out: w.out, diags: w.diags ?? [], run: m.code, timedOut: m.timedOut, ms: w.compile.ms }); } } } }; });
 const tc = await (await fetch('/agente/toolchain/current.json')).json();
+R.toolchainTag = tc.tag;
 k.postMessage({ type: 'load', base: new URL(`/agente/toolchain/${tc.tag}/`, location.href).href });
 const compile = (type, source) => new Promise((ok) => { const id = ++job; waiting.set(id, { ok, out: '' }); k.postMessage({ type, id, source }); });
 
@@ -121,8 +122,12 @@ const clean = (code) => code.replace(/\n(?:\/\/[^\n]*\n)*\s*$/, '\n').trimEnd() 
 let calls = 0;
 async function generate(user, prefill, temperature) {
   const g0 = performance.now(); calls++;
-  const res = await wllama.createCompletion({ prompt: chatml(user, prefill), max_tokens: 600, temperature, seed: SEED + 1 + calls, stop: ['\n```', '\nfn main', '\n#[cfg(test)]', '<|im_end|>'] });
-  return { code: clean(prefill + res.choices[0].text), genMs: Math.round(performance.now() - g0), tokens: res.usage?.completion_tokens, promptTokens: res.usage?.prompt_tokens };
+  const effectiveSeed = SEED + 1 + calls, prompt = chatml(user, prefill);
+  const res = await wllama.createCompletion({ prompt, max_tokens: 600, temperature, seed: effectiveSeed, stop: ['\n```', '\nfn main', '\n#[cfg(test)]', '<|im_end|>'] });
+  const code = clean(prefill + res.choices[0].text), genMs = Math.round(performance.now() - g0);
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(prompt));
+  const promptSha256 = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+  return { code, effectiveSeed, temperature, promptSha256, genMs, tokens: res.usage?.completion_tokens, promptTokens: res.usage?.prompt_tokens };
 }
 async function judge(task, code) {
   if (task.kind === 'fn') {
@@ -166,7 +171,8 @@ for (const [n, task] of TASKS.entries()) {
     const user = repairUser(ask, code, why);
     g = await generate(user, head, 0.5);
     for (let k = 0; k < RETRY && sameFile(g.code, code); k++) {
-      rec.steps.push({ what: 'same', genMs: g.genMs, tokens: g.tokens, promptTokens: g.promptTokens }); rec.retries = (rec.retries ?? 0) + 1;
+      const { code: discarded, ...attempt } = g;
+      rec.steps.push({ what: 'same', ...attempt }); rec.retries = (rec.retries ?? 0) + 1;
       g = await generate(user, head, RETRY_TEMPS[Math.min(k, RETRY_TEMPS.length - 1)]);
     }
     rec.modelCalls++; code = g.code; rec.steps.push({ what: 'repair', why: v.stage, ...g });
