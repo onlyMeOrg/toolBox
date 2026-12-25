@@ -75,6 +75,60 @@ const RUN = `onmessage = async (e) => { const { bytes, memory: lim, w, h, times,
 const runTile = (b, times = [0, 16, 33], growthBeforeLast = 0) => new Promise((ok) => { const w = new Worker(URL.createObjectURL(new Blob([RUN], { type: 'text/javascript' }))); const t = setTimeout(() => { w.terminate(); ok({ error: 'timeout' }); }, 3000);
   w.onmessage = (e) => { clearTimeout(t); w.terminate(); ok(e.data); }; w.postMessage({ bytes: b.bytes, memory: b.memory, w: 64, h: 48, times, growthBeforeLast }); });
 await kready;
+const hasWasmV1Magic = (bytes) => bytes && bytes.length >= 8
+  && bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6d
+  && bytes[4] === 0x01 && bytes[5] === 0x00 && bytes[6] === 0x00 && bytes[7] === 0x00;
+const sha256Hex = async (bytes) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+// Prova fim a fim que o toolchain wasm32-wasip1-threads gera trap RuntimeError (panic=abort, sem unwind).
+const PANIC_RUN = `onmessage = async (e) => { const { bytes, memory: lim } = e.data; try {
+  const module = await WebAssembly.compile(bytes); const memory = new WebAssembly.Memory({ initial: lim.initial, maximum: Math.min(lim.maximum ?? 4096, 4096), shared: true });
+  const dv = () => new DataView(memory.buffer); const wasi = { fd_write(fd, iovs, n, nw) { let t = 0; for (let i = 0; i < n; i++) t += dv().getUint32(iovs + i * 8 + 4, true); dv().setUint32(nw, t, true); return 0; },
+    environ_sizes_get(a, b) { dv().setUint32(a, 0, true); dv().setUint32(b, 0, true); return 0; }, environ_get() { return 0; }, clock_time_get(i, p, ptr) { dv().setBigUint64(ptr, 0n, true); return 0; }, sched_yield() { return 0; }, proc_exit(c) { throw new Error('exit ' + c); } };
+  const imports = {}; for (const im of WebAssembly.Module.imports(module)) { imports[im.module] ??= {}; imports[im.module][im.name] = im.kind === 'memory' ? memory : (wasi[im.name] || (() => 52)); }
+  const x = (await WebAssembly.instantiate(module, imports)).exports; x._initialize?.(); x.trigger_panic();
+  postMessage({ trapped: false, why: 'trigger_panic returned without trapping' });
+} catch (err) { postMessage({ trapped: err instanceof WebAssembly.RuntimeError, name: err?.name ?? '', why: String(err?.message || err) }); } };`;
+{
+  const built = await compile('build', '#[unsafe(no_mangle)]\npub extern "C" fn trigger_panic() {\n    panic!("boom");\n}\n');
+  let ok = false, why = '';
+  if (built.code !== 0) why = built.out.slice(0, 600);
+  else if (!hasWasmV1Magic(built.bytes) || !WebAssembly.validate(built.bytes)) why = 'invalid wasm output';
+  else {
+    const res = await new Promise((resolve) => {
+      const w = new Worker(URL.createObjectURL(new Blob([PANIC_RUN], { type: 'text/javascript' })));
+      const t = setTimeout(() => { w.terminate(); resolve({ trapped: false, why: 'timeout' }); }, 3000);
+      w.onmessage = (e) => { clearTimeout(t); w.terminate(); resolve(e.data); };
+      w.postMessage({ bytes: built.bytes, memory: built.memory });
+    });
+    ok = res.trapped === true;
+    why = ok ? '' : `${res.name}: ${res.why}`;
+  }
+  R.rows.push({ id: 'wasm32_panic_abort', ok, why }); console.log('wasm32_panic_abort', ok ? 'ok' : 'FAIL ' + why);
+}
+
+// Audita validade Wasm v1 e determinismo bit-exato (SHA-256 RGBA) nos tiles de memória linear do conjunto 2.
+{
+  let ok = true, why = '';
+  for (const id of ['batched_linear_update', 'dynamic_growth_safety']) {
+    const task = TASKS2.find((t) => t.id === id);
+    const built = await compile('build', task.solution);
+    if (built.code !== 0 || !hasWasmV1Magic(built.bytes) || !WebAssembly.validate(built.bytes)) {
+      ok = false; why = `${id}: invalid wasm build`; break;
+    }
+    const runA = await runTile(built, task.times, task.growthBytes);
+    const runB = await runTile(built, task.times, task.growthBytes);
+    if (!tileMatches(task, runA) || !tileMatches(task, runB)) {
+      ok = false; why = `${id}: tile check failed`; break;
+    }
+    const [hashA, hashB] = await Promise.all([sha256Hex(runA.px), sha256Hex(runB.px)]);
+    if (hashA !== hashB) {
+      ok = false; why = `${id}: non-deterministic RGBA hash (${hashA} !== ${hashB})`; break;
+    }
+  }
+  R.rows.push({ id: 'tile_wasm_audit_and_golden', ok, why }); console.log('tile_wasm_audit_and_golden', ok ? 'ok' : 'FAIL ' + why);
+}
+
 const MEASURED = [...TASKS, ...TASKS2], TILES = MEASURED.filter((t) => t.kind === 'tile');
 // A program that is not of the measuring set must not draw one of its pictures: run it against every tile check.
 const leaks = async (built) => { const hit = []; for (const t of TILES) { const p = await runTile(built, t.times, t.growthBytes); if (tileMatches(t, p)) hit.push(t.id); } return hit; };
