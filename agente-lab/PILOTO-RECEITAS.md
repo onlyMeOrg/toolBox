@@ -76,7 +76,56 @@ usar uma política própria que conserve a seleção original onde o piloto não
 Exija uma receita em ambos os lados e prompts idênticos nos controles antes de comparar.
 Não combine linhas de rodadas distintas para simular esse resultado.
 
-`recipe-pilot.mjs` aceita exclusivamente A sem receitas e B com o piloto. `compare.mjs` exige
+Para medir a inclusão de receitas, use A como referência e um caderno por vez.
+`compare.mjs` exige
 a mesma política nos dois lados e entre sementes. No histórico, só `recipes > 0` com o campo
 `recipeBook` ausente identifica o original. Caderno explícito desconhecido, vazio ou nulo
 invalida a comparação.
+
+## Repetir com tuplas RGB e arrays RGBA
+
+O [ensaio v2](results/piloto-receitas-v8-tipos.md) preserva A sem receitas e B com
+`rust-wasm-v1`. A condição C usa `rust-wasm-v2` com os mesmos termos de seleção,
+desenhos e verificadores de B. O exemplo escolhe uma tupla `(r, g, b)` e só cria o
+array de quatro bytes na cópia para o buffer. A explicação e o enunciado são mais
+curtos. O ensaio mede esse conjunto de mudanças.
+
+Com `opcoes` definido acima, use um diretório novo e execute A, C, B no mesmo commit.
+
+```bash
+destino=$(mktemp -d)
+node run.mjs "${opcoes[@]}" --recipes 0 --out "$destino/a.json" &&
+node run.mjs "${opcoes[@]}" --recipes 1 --recipe-book rust-wasm-v2 --out "$destino/c.json" &&
+node run.mjs "${opcoes[@]}" --recipes 1 --recipe-book rust-wasm-v1 --out "$destino/b.json" &&
+node recipe-pilot.mjs "$destino/a.json" "$destino/b.json" &&
+node recipe-pilot.mjs "$destino/a.json" "$destino/c.json"
+```
+
+Os relatórios compartilham A. Para comparar B e C, alinhe as linhas pelo ID e semente
+e confira `tasks[].last` nos JSONs da CLI. Uma tarefa que passou a compilar ainda pode
+errar a imagem. O comparador geral continua rejeitando cadernos diferentes.
+
+## Trocar apenas as cores do exemplo v2
+
+O [teste de paleta](results/piloto-receitas-v8-paleta.md) compara C (`rust-wasm-v2`)
+e D (`rust-wasm-v2-palette`). D usa a seleção de C e substitui apenas os dois
+valores RGB na receita de deslocamento. A descrição do exemplo fica idêntica,
+inclusive os nomes das cores. O verificador da receita D usa a nova paleta.
+
+Use o mesmo ambiente local. Defina `GGUF` como no primeiro experimento.
+`--palette-pilot` fixa as seis posições e impede filtros `--only` e `--shard`.
+Execute em um diretório de saída vazio.
+
+```bash
+destino=$(mktemp -d)
+paleta=(--model "${GGUF:?informe o nome do GGUF local}" --cpu --calls 1 --retry 0
+  --seed 1 --temp 0.3 --set all --kind tile --recipes 1 --palette-pilot)
+node run.mjs "${paleta[@]}" --recipe-book rust-wasm-v2 --out "$destino/c.json" &&
+node run.mjs "${paleta[@]}" --recipe-book rust-wasm-v2-palette --out "$destino/d.json" &&
+node recipe-pilot.mjs "$destino/c.json" "$destino/d.json"
+```
+
+Nesta comparação, as quatro tarefas com prompts idênticos são controles. Confira
+`tasks[].last` e `tasks[].samples` em cada JSON. As amostras RGBA vêm do último
+quadro no sandbox e só aparecem quando há imagem. Elas não alteram a nota.
+O comparador geral continua exigindo o mesmo caderno dos dois lados.

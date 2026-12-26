@@ -165,3 +165,14 @@ test('invalid, absent and inactive recipe settings remain distinct', t => {
 	write('b-s1', data);
 	rejected(check(), /recipes/);
 });
+
+test('the general comparator accepts v2 with itself and rejects v1 vs v2', t => {
+	const { run, write, check } = fixtures(t);
+	const data = run();
+	Object.assign(data.summary, { recipes: 1, recipeBook: 'rust-wasm-v2' });
+	for (const name of ['a-s1', 'b-s1']) write(name, data);
+	assert.equal(check().status, 0);
+	data.summary.recipeBook = 'rust-wasm-v1';
+	write('b-s1', data);
+	rejected(check(), /incompatible recipeBook/);
+});

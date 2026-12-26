@@ -29,7 +29,8 @@ for (const [i, arg] of args.entries()) {
 	if (arg === '--recipe-book') query.append('recipeBook', args[i + 1] ?? '');
 	if (arg.startsWith('--recipe-book=')) query.append('recipeBook', arg.slice('--recipe-book='.length));
 }
-if (query.has('recipeBook')) {
+if (args.includes('--palette-pilot')) query.set('palettePilot', '1');
+if (query.has('recipeBook') || query.has('palettePilot')) {
 	const error = pilotError(query);
 	if (error) { console.error(error); process.exit(2); }
 }

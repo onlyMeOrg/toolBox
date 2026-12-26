@@ -20,7 +20,8 @@ const TASKS = (SET === '2' ? TASKS2 : SET === 'all' ? [...TASKS1, ...TASKS2] : T
 const log = (...a) => { const t = a.join(' '); document.getElementById('log').textContent += t + '\n'; console.log(t); };
 const R = window.R = { tasks: [], seedPolicy: 'legacy-global-counter-v1' };
 
-if (BOOK !== undefined) {
+const palette = P.has('palettePilot') ? await import('./pilot-plan.mjs') : null;
+if (BOOK !== undefined || palette) {
   const error = pilotError(P);
   if (error) { R.error = error; R.done = true; log(error); throw new Error(error); }
 }
@@ -144,7 +145,8 @@ async function judge(task, code) {
   const r = await compile('build', code);
   if (r.code !== 0) return { stage: 'compile', diags: r.diags, out: r.out };
   const t = await runTile(r, task.times, task.growthBytes); if (t.error) return { stage: 'run', out: t.error };
-  return tileMatches(task, t) ? { stage: 'pass' } : { stage: 'wrong' };
+  const stage = tileMatches(task, t) ? 'pass' : 'wrong';
+  return palette ? { stage, samples: palette.sampleTile(t.px) } : { stage };
 }
 const trimErr = (s) => s.split('\n').filter((l) => !/^\s*$/.test(l)).slice(0, 25).join('\n').slice(0, 1200);
 const MODEL_CALLS = +(P.get('calls') ?? 3);
@@ -156,7 +158,9 @@ const SEED = 1000 * +(P.get('seed') ?? 0), TEMP = +(P.get('temp') ?? 0);
 // as model calls, so --calls keeps meaning the number of attempts judged.
 const RETRY = +(P.get('retry') ?? 0), RETRY_TEMPS = [0.9, 1.2];
 const sameFile = (a, b) => a.split('\n').map((l) => l.trimEnd()).join('\n').trim() === b.split('\n').map((l) => l.trimEnd()).join('\n').trim();
-for (const [n, task] of TASKS.entries()) {
+const schedule = palette ? palette.plan.map(([id]) => TASKS.find(t => t.id === id)) : TASKS;
+if (schedule.includes(undefined)) { R.error = 'Tarefa do piloto ausente'; R.done = true; throw new Error(R.error); }
+for (const [n, task] of schedule.entries()) {
   if (ONLY ? !ONLY.split(',').includes(task.id) : n % SHARDS !== SHARD) continue;
   const chosen = RECIPES ? pick(task.ask, task.kind, RECIPES, BOOK) : [];
   const head = task.kind === 'tile' ? TILE_HEAD : '';
@@ -177,6 +181,7 @@ for (const [n, task] of TASKS.entries()) {
     }
     log(task.id, '|', v.stage, '| calls', rec.modelCalls, 'autofixes', rec.autofixes, '|', g.genMs, 'ms', g.tokens, 'tok |', (v.stage === 'compile' ? describe(code, v.diags) : v.out ?? '').split('\n').slice(0, 2).join(' / ').slice(0, 170));
     rec.last = v.stage;
+    if (v.samples) rec.samples = v.samples;
     if (v.stage === 'pass') { rec.pass = true; break; }
     if (rec.modelCalls >= MODEL_CALLS) break;
     const why = whyText(v.stage, v.stage === 'compile' ? describe(code, v.diags) : v.out);

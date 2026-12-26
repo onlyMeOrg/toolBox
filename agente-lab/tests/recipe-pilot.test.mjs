@@ -38,10 +38,10 @@ test('the original notebook keeps its ranking and the pilot only adds relevant e
 
 const ids = ['solid', 'border', 'disc_corner', 'ring', 'batched_linear_update', 'dynamic_growth_safety'];
 const hash = obj => sha(JSON.stringify(obj));
-function fixture(enabled) {
+function fixture(enabled, recipeBook = book) {
 	const rows = ids.map((id, i) => {
 		const task = tasks.find(t => t.id === id);
-		const recipes = enabled ? pick(task.ask, 'tile', 1, book) : [];
+		const recipes = enabled ? pick(task.ask, 'tile', 1, recipeBook) : [];
 		const prompt = chatml(recipesText(recipes, TILE_TAIL) + task.ask + TILE_NOTE, TILE_HEAD);
 		const step = { what: 'write', temperature: 0.3, effectiveSeed: 1002 + i,
 			promptSha256: sha(prompt), promptTokens: 400 + recipes.length * 100, genMs: 10, tokens: 20 };
@@ -51,7 +51,7 @@ function fixture(enabled) {
 	const digest = sha('fixture');
 	return {
 		summary: { seed: 1, temp: 0.3, calls: 1, retry: 0, retries: 0, set: 'all', kind: 'tile', few: false,
-			shard: '0/1', cpu: true, tasks: 6, pass: 1, recipes: +enabled, ...(enabled && { recipeBook: book }) },
+			shard: '0/1', cpu: true, tasks: 6, pass: 1, recipes: +enabled, ...(enabled && { recipeBook }) },
 		provenance: { version: 1, seedPolicy: 'legacy-global-counter-v1', modelSha256: digest, checkoutHead: 'a'.repeat(40),
 			catalogSha256: hash(rows.map(t => [t.id, t.kind, t.set])),
 			promptsSha256: hash(rows.map(t => [t.id, t.steps[0].promptSha256])),
@@ -125,4 +125,90 @@ test('pilot checks the requested book and the complete UTF-8 prompt before gener
 		for (const [key, value] of Object.entries(extra)) query.set(key, value);
 		assert.match(pilotError(query), /recipe-book/);
 	}
+});
+
+const typed = 'rust-wasm-v2';
+test('v2 keeps retrieval and four-byte writes separate from RGB tuple selection', () => {
+	for (const task of tasks) {
+		const before = pick(task.ask, task.kind, 1, book);
+		const after = pick(task.ask, task.kind, 1, typed);
+		assert.deepEqual(after.map(r => r.id), before.map(r => r.id + '_rgb'), task.id);
+		assert.ok(Buffer.byteLength(recipesText(after, TILE_TAIL)) <= Buffer.byteLength(recipesText(before, TILE_TAIL)));
+	}
+	for (const ask of ['Shift a mark by a bounded offset.', 'Reuse a single RGBA buffer.']) {
+		const [example] = pick(ask, 'tile', 1, typed);
+		assert.match(example.body, /let \(r, g, b\)/);
+		assert.match(example.body, /pixels\[i\.\.i \+ 4\]\.copy_from_slice\(&\[r, g, b, 255\]\)/);
+		assert.doesNotMatch(example.body, /vec!|Vec::|unsafe/);
+	}
+});
+
+test('both books have independent prompt identities and only compare against the bare baseline', async () => {
+	const { comparePilot } = await import('../recipe-pilot.mjs');
+	const a = fixture(false), b = fixture(true), c = fixture(true, typed);
+	assert.equal(a.provenance.promptsSha256, 'f329f33eba3387398c0f671f9687b00d5d1130341c0f5ca8c4771346e3d42c0e');
+	assert.equal(b.provenance.promptsSha256, '10599b6bf20d33baee4c9f84a9a1daee63bffa837020c00b384c67f1d3f9de0d');
+	assert.deepEqual(comparePilot(a, c).variavel, ['sem receitas', typed]);
+	assert.throws(() => comparePilot(b, c));
+	c.summary.recipeBook = book;
+	assert.throws(() => comparePilot(a, c));
+});
+
+const palette = 'rust-wasm-v2-palette';
+test('the palette intervention changes only two RGB literals and checks its own pixels', () => {
+	const before = fixture(true, typed), after = fixture(true, palette);
+	assert.equal(before.provenance.promptsSha256, '10eb29a5ea36c4c6e806cb9c28813f14ecfdd5af19532eae2e33450bc00527c6');
+	const changed = [];
+	for (const id of ids) {
+		const task = tasks.find(t => t.id === id);
+		const prompt = name => chatml(recipesText(pick(task.ask, 'tile', 1, name), TILE_TAIL) + task.ask + TILE_NOTE, TILE_HEAD);
+		const original = prompt(typed), variant = prompt(palette);
+		assert.equal(variant, original.replace('(15, 141, 129)', '(95, 191, 159)').replace('(73, 25, 68)', '(13, 25, 88)'));
+		assert.equal(Buffer.byteLength(variant), Buffer.byteLength(original));
+		if (variant !== original) changed.push(id);
+	}
+	assert.deepEqual(changed, ['border', 'disc_corner']);
+	assert.notEqual(before.provenance.promptsSha256, after.provenance.promptsSha256);
+	const [example] = pick('A bounded offset', 'tile', 1, palette);
+	const px = new Uint8Array(64 * 48 * 4);
+	for (let i = 0; i < px.length; i += 4) px.set([13, 25, 88, 255], i);
+	for (let y = 0; y < 48; y++) px.set([95, 191, 159, 255], (64 * y + 9 + y % 3) * 4);
+	assert.ok(example.check(px, 64, 48));
+	assert.ok(!pick('A bounded offset', 'tile', 1, typed)[0].check(px, 64, 48));
+	px[9 * 4 + 3] = 0;
+	assert.ok(!example.check(px, 64, 48));
+});
+
+test('palette runs keep all six seeds, separate four controls and reject mixed settings', async () => {
+	const { comparePilot } = await import('../recipe-pilot.mjs');
+	const { pilotError } = await import('../recipes.mjs');
+	const before = fixture(true, typed), after = fixture(true, palette);
+	const result = comparePilot(before, after);
+	assert.deepEqual(result.variavel, [typed, palette]);
+	assert.deepEqual(result.controles, ['solid', 'ring', 'batched_linear_update', 'dynamic_growth_safety']);
+	assert.throws(() => comparePilot(fixture(false), after));
+	assert.throws(() => comparePilot(fixture(true), after));
+	after.tasks[1].steps[0].effectiveSeed++;
+	assert.throws(() => comparePilot(before, after), /amostragem/);
+	const query = new URLSearchParams({ recipeBook: palette, calls: '1', recipes: '1', palettePilot: '1', set: 'all', kind: 'tile', seed: '1', temp: '0.3', cpu: '1' });
+	assert.equal(pilotError(query), undefined);
+	for (const [key, value] of Object.entries({ only: 'border', shard: '0/2', set: '1', kind: 'fn', seed: '2', temp: '0', recipeBook: book, retry: '1' })) {
+		const invalid = new URLSearchParams(query);
+		invalid.set(key, value);
+		assert.ok(pilotError(invalid), key);
+	}
+});
+
+test('the fixed schedule reads independent RGBA samples at the promised coordinates', async () => {
+	const { plan, sampleTile } = await import('../pilot-plan.mjs');
+	assert.deepEqual(plan.map(([id]) => id), ids);
+	const px = new Uint8Array(64 * 48 * 4);
+	const expected = [[0, 0], [12, 12], [40, 30], [63, 47]].map(([x, y], i) => {
+		const rgba = [x, y, i, 255];
+		px.set(rgba, (64 * y + x) * 4);
+		return { x, y, rgba };
+	});
+	const samples = sampleTile(px);
+	px.fill(0);
+	assert.deepEqual(samples, expected);
 });

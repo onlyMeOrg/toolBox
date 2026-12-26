@@ -1,16 +1,12 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { PILOT_BOOK, PILOT_MAX_BYTES, pick } from './recipes.mjs';
+import { PILOT_BOOK, RGB_BOOK, PALETTE_BOOK, PILOT_MAX_BYTES, isPilotBook, pick } from './recipes.mjs';
 import { chatml, recipesText, TILE_NOTE } from './prompt.mjs';
 import { TASKS, TILE_HEAD, TILE_TAIL } from './tasks.mjs';
 import { TASKS2 } from './tasks2.mjs';
+import { plan } from './pilot-plan.mjs';
 
-// Ordem fixa do catálogo. O contador de sementes avança até nas tarefas de controle.
-const plan = [
-	['solid', null], ['border', 'rw_offset'], ['disc_corner', 'rw_offset'], ['ring', null],
-	['batched_linear_update', 'rw_rgba'], ['dynamic_growth_safety', 'rw_rgba'],
-];
 const settings = { calls: 1, seed: 1, temp: 0.3, set: 'all', kind: 'tile', few: false, cpu: true,
 	retry: 0, retries: 0, shard: '0/1', tasks: plan.length };
 const sha = text => createHash('sha256').update(text).digest('hex');
@@ -23,7 +19,7 @@ function check(ok, field) {
 
 function validate({ summary, tasks, provenance: p }, enabled) {
 	for (const [key, value] of Object.entries(settings)) check(summary[key] === value, key);
-	check(summary.recipes === Number(enabled) && summary.recipeBook === (enabled ? PILOT_BOOK : undefined), 'receitas');
+	check(summary.recipes === Number(enabled) && (enabled ? isPilotBook(summary.recipeBook) : summary.recipeBook === undefined), 'receitas');
 	check(tasks.length === plan.length && summary.pass === tasks.filter(t => t.pass).length, 'totais');
 	check(p.version === 1 && p.seedPolicy === 'legacy-global-counter-v1', 'política de sementes');
 	check(/^[a-f0-9]{40}$/.test(p.checkoutHead), 'commit');
@@ -36,8 +32,10 @@ function validate({ summary, tasks, provenance: p }, enabled) {
 		check(typeof task.pass === 'boolean' && task.modelCalls === 1 && step.what === 'write'
 			&& task.steps.slice(1).every(s => s.what === 'autofix'), id + ' / tentativas');
 		check(step.effectiveSeed === 1002 + i && step.temperature === settings.temp, id + ' / amostragem');
-		const chosen = enabled ? pick(reference.ask, 'tile', 1, PILOT_BOOK) : [];
-		const expected = enabled && recipe ? [recipe] : [];
+		const chosen = enabled ? pick(reference.ask, 'tile', 1, summary.recipeBook) : [];
+		const suffix = summary.recipeBook === PILOT_BOOK ? '' :
+			summary.recipeBook === PALETTE_BOOK && recipe === 'rw_offset' ? '_rgb_palette' : '_rgb';
+		const expected = enabled && recipe ? [recipe + suffix] : [];
 		check(JSON.stringify(chosen.map(r => r.id)) === JSON.stringify(expected)
 			&& JSON.stringify(enabled ? task.recipes : task.recipes ?? []) === JSON.stringify(expected), id + ' / receita');
 		const prompt = chatml(recipesText(chosen, TILE_TAIL) + reference.ask + TILE_NOTE, TILE_HEAD);
@@ -50,7 +48,9 @@ function validate({ summary, tasks, provenance: p }, enabled) {
 }
 
 export function comparePilot(a, b) {
-	validate(a, false);
+	const palette = b.summary.recipeBook === PALETTE_BOOK;
+	if (palette) check(a.summary.recipeBook === RGB_BOOK, 'referência da paleta');
+	validate(a, palette);
 	validate(b, true);
 	const read = (run, path) => path.split('.').reduce((obj, key) => obj?.[key], run.provenance);
 	const known = value => (typeof value === 'string' && value.trim() !== '' && value !== 'unknown') || Number.isFinite(value);
@@ -68,17 +68,17 @@ export function comparePilot(a, b) {
 		if (key.endsWith('Sha256')) check(/^[a-f0-9]{64}$/.test(x), key);
 		verified[key] = x;
 	}
-	const pairs = plan.map(([id, recipe], i) => {
+	const pairs = plan.map(([id], i) => {
 		const tasks = [a.tasks[i], b.tasks[i]];
 		const values = key => tasks.map(t => metric(t.steps[0][key]));
-		return { id, receita: recipe, semente: tasks[0].steps[0].effectiveSeed, passou: tasks.map(t => t.pass),
+		return { id, receita: tasks[1].recipes[0] ?? null, semente: tasks[0].steps[0].effectiveSeed, passou: tasks.map(t => t.pass),
 			tokensPrompt: values('promptTokens'), tokensGerados: values('tokens'), ms: values('genMs') };
 	});
 	const changed = pass => pairs.filter(r => r.passou[0] !== pass && r.passou[1] === pass).map(r => r.id);
 	return {
-		variavel: ['sem receitas', PILOT_BOOK], configuracao: settings, verificados: verified, naoVerificados: unverified,
+		variavel: [palette ? RGB_BOOK : 'sem receitas', b.summary.recipeBook], configuracao: settings, verificados: verified, naoVerificados: unverified,
 		promptsSha256: [a.provenance.promptsSha256, b.provenance.promptsSha256],
-		controles: pairs.filter(r => !r.receita).map(r => r.id), ganhos: changed(true), perdas: changed(false), pares: pairs,
+		controles: pairs.filter((r, i) => a.tasks[i].steps[0].promptSha256 === b.tasks[i].steps[0].promptSha256).map(r => r.id), ganhos: changed(true), perdas: changed(false), pares: pairs,
 	};
 }
 
