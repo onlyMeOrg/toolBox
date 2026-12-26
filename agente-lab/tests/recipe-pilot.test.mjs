@@ -212,3 +212,33 @@ test('the fixed schedule reads independent RGBA samples at the promised coordina
 	px.fill(0);
 	assert.deepEqual(samples, expected);
 });
+
+test('structural pairs preserve the v2 recipe IDs, controls and sampling contract', async () => {
+	const { comparePilot } = await import('../recipe-pilot.mjs');
+	const { pilotError } = await import('../recipes.mjs');
+	const structure = 'rust-wasm-v2-structure';
+	const c = fixture(true, typed), e = fixture(true, structure);
+	const result = comparePilot(c, e);
+	assert.deepEqual(result.variavel, [typed, structure]);
+	assert.deepEqual(result.controles, ['solid', 'ring']);
+	assert.deepEqual(c.tasks.map(t => t.recipes), e.tasks.map(t => t.recipes));
+	assert.throws(() => comparePilot(fixture(false), e));
+	assert.throws(() => comparePilot(fixture(true, palette), e));
+	e.tasks[1].recipes = e.tasks[4].recipes;
+	assert.throws(() => comparePilot(c, e), /receita/);
+	for (const id of ids) {
+		const ask = tasks.find(t => t.id === id).ask;
+		const text = recipesText(pick(ask, 'tile', 1, structure), TILE_TAIL);
+		assert.doesNotMatch(text, /xor|\^|teal|plum|violet|\(\d+, \d+, \d+\)/i);
+		assert.ok(Buffer.byteLength(text) <= Buffer.byteLength(recipesText(pick(ask, 'tile', 1, typed), TILE_TAIL)));
+	}
+	const query = new URLSearchParams({ recipeBook: structure, calls: '1', recipes: '1', structurePilot: '1', set: 'all', kind: 'tile', seed: '1', temp: '0.3', cpu: '1' });
+	assert.equal(pilotError(query), undefined);
+	for (const key of ['only', 'shard', 'palettePilot']) {
+		const mixed = new URLSearchParams(query);
+		mixed.set(key, '1');
+		assert.ok(pilotError(mixed));
+	}
+	query.delete('structurePilot');
+	assert.ok(pilotError(query));
+});

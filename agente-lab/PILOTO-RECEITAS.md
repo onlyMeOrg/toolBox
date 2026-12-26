@@ -129,3 +129,25 @@ Nesta comparação, as quatro tarefas com prompts idênticos são controles. Con
 `tasks[].last` e `tasks[].samples` em cada JSON. As amostras RGBA vêm do último
 quadro no sandbox e só aparecem quando há imagem. Elas não alteram a nota.
 O comparador geral continua exigindo o mesmo caderno dos dois lados.
+
+## Comparar exemplos estruturais
+
+O [relatório](results/piloto-receitas-v8-estrutura.md) separa a seleção bilíngue
+da geração em inglês. Rode `node --test tests/selector.test.mjs` sem modelo.
+Só avance se as operações e os negativos passarem nos dois idiomas.
+
+Defina `GGUF` como no primeiro piloto. C e E usam a seleção da v2 e a mesma
+ordem de seis tarefas. Cada receita mantém seu ID e muda de caderno. O modo
+`--structure-pilot` bloqueia recortes e coleta amostras como o teste de paleta.
+
+```bash
+destino=$(mktemp -d)
+estrutura=(--model "${GGUF:?informe o nome do GGUF local}" --cpu --calls 1 --retry 0
+  --seed 1 --temp 0.3 --set all --kind tile --recipes 1 --structure-pilot)
+node run.mjs "${estrutura[@]}" --recipe-book rust-wasm-v2 --out "$destino/c.json" &&
+node run.mjs "${estrutura[@]}" --recipe-book rust-wasm-v2-structure --out "$destino/e.json" &&
+node recipe-pilot.mjs "$destino/c.json" "$destino/e.json"
+```
+
+Confira `tasks[].autofixes`, `last` e `samples` antes de concluir sobre compilação
+e pixels. O comparador geral continua rejeitando cadernos diferentes.
