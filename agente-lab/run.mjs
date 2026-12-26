@@ -18,6 +18,7 @@ if (!model || !existsSync(`${models}/${model}`)) {
 	process.exit(2);
 }
 const query = new URLSearchParams({ model, calls: opt('calls', '3') });
+if (args.includes('--parity')) query.set('parity', opt('parity'));
 if (opt('only')) query.set('only', opt('only'));
 if (opt('shard')) query.set('shard', opt('shard'));
 if (opt('seed')) query.set('seed', opt('seed'));
@@ -33,6 +34,11 @@ if (args.includes('--palette-pilot')) query.set('palettePilot', '1');
 if (query.has('recipeBook') || query.has('palettePilot')) {
 	const error = pilotError(query);
 	if (error) { console.error(error); process.exit(2); }
+}
+if (query.has('parity')) {
+	const { checkConfig } = await import('./parity.mjs');
+	try { checkConfig(query); } catch (error) { console.error(error.message); process.exit(2); }
+	if (!opt('out')) { console.error('Informe --out.'); process.exit(2); }
 }
 const out = opt('out', `results/${model.replace(/\.gguf$/, '')}${opt('shard') ? `-${opt('shard').replace('/', 'of')}` : ''}.json`);
 
@@ -65,6 +71,7 @@ const summary = {
 	retries: R.tasks.reduce((n, t) => n + (t.retries ?? 0), 0),
 	tokensPerSecond: +(tokens / seconds).toFixed(1), secondsPerTask: +(seconds / R.tasks.length).toFixed(1), loadMs: Math.round(R.loadMs),
 };
+if (query.has('parity')) summary.parity = query.get('parity');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify({ summary, provenance: metadata, tasks: R.tasks }, null, '\t') + '\n');
 console.log(JSON.stringify(summary));
