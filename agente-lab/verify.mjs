@@ -5,7 +5,7 @@
 import { loadPlaywright } from './browser.mjs';
 import { startServer } from './serve.mjs';
 
-const server = await startServer();
+const server = await startServer(0);
 const browser = await loadPlaywright().chromium.launch();
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('page error:', e.message));
