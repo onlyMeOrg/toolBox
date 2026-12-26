@@ -16,7 +16,9 @@ const MODEL = P.get('model'), ONLY = P.get('only');
 const [SHARD, SHARDS] = (P.get('shard') ?? '0/1').split('/').map(Number);
 const SET = P.get('set') ?? '1', KIND = P.get('kind'), RECIPES = +(P.get('recipes') ?? 0);
 const BOOK = P.get('recipeBook') ?? undefined;
-const TASKS = (SET === '2' ? TASKS2 : SET === 'all' ? [...TASKS1, ...TASKS2] : TASKS1).filter((t) => !KIND || t.kind === KIND);
+const mode = P.get('modelPilot');
+const experiment = mode ? await import('./model-pilot.mjs') : null;
+const TASKS = experiment ? experiment.pilotPlan(P, TASKS1) : (SET === '2' ? TASKS2 : SET === 'all' ? [...TASKS1, ...TASKS2] : TASKS1).filter((t) => !KIND || t.kind === KIND);
 const log = (...a) => { const t = a.join(' '); document.getElementById('log').textContent += t + '\n'; console.log(t); };
 const R = window.R = { tasks: [], seedPolicy: 'legacy-global-counter-v1' };
 
@@ -129,12 +131,14 @@ const clean = (code) => code.replace(/\n(?:\/\/[^\n]*\n)*\s*$/, '\n').trimEnd() 
 let calls = 0;
 async function generate(user, prefill, temperature) {
   const g0 = performance.now(); calls++;
-  const effectiveSeed = SEED + 1 + calls, prompt = chatml(user, prefill);
-  const res = await wllama.createCompletion({ prompt, max_tokens: 600, temperature, seed: effectiveSeed, stop: ['\n```', '\nfn main', '\n#[cfg(test)]', '<|im_end|>'] });
+  const effectiveSeed = SEED + 1 + calls, base = chatml(user, prefill);
+  const prompt = experiment ? experiment.pilotPrompt(mode, base) : base;
+  const options = { prompt, max_tokens: 600, temperature, seed: effectiveSeed, stop: ['\n```', '\nfn main', '\n#[cfg(test)]', '<|im_end|>'] };
+  const res = experiment ? await experiment.complete(wllama, options) : await wllama.createCompletion(options);
   const code = clean(prefill + res.choices[0].text), genMs = Math.round(performance.now() - g0);
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(prompt));
   const promptSha256 = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
-  return { code, effectiveSeed, temperature, promptSha256, genMs, tokens: res.usage?.completion_tokens, promptTokens: res.usage?.prompt_tokens };
+  return { ...(experiment && res.metrics), code, effectiveSeed, temperature, promptSha256, genMs, tokens: res.usage?.completion_tokens, promptTokens: res.usage?.prompt_tokens };
 }
 async function judge(task, code) {
   if (task.kind === 'fn') {
@@ -171,9 +175,15 @@ for (const [n, task] of schedule.entries()) {
     if (error) { R.error = task.id + ' — ' + error; log(R.error); break; }
   }
   const rec = { id: task.id, kind: task.kind, set: task.set ?? 1, ...(RECIPES ? { recipes: chosen.map((r) => r.id) } : {}), steps: [], pass: false, modelCalls: 0, autofixes: 0 }; R.tasks.push(rec);
+  const started = experiment && performance.now();
+  if (experiment) {
+    const check = task.check;
+    task.check = (px, w, h) => { rec.wrongPixels = experiment.wrongPixels(task.id, px); return check(px, w, h); };
+  }
   let g = await generate(ask, head, TEMP); rec.modelCalls++; let code = g.code; rec.steps.push({ what: 'write', ...g });
   for (;;) {
     let v = await judge(task, code);
+    if (experiment) rec.initial = v.stage;
     // The compiler's own fixes first: sure ones, then the ones it is less sure of.
     for (let round = 0; v.stage === 'compile' && round < 4; round++) {
       const fixed = applyFixes(code, v.diags, ['MachineApplicable']) ?? applyFixes(code, v.diags, ['MaybeIncorrect']);
@@ -194,6 +204,7 @@ for (const [n, task] of schedule.entries()) {
     }
     rec.modelCalls++; code = g.code; rec.steps.push({ what: 'repair', why: v.stage, ...g });
   }
+  if (experiment) rec.elapsedMs = Math.round(performance.now() - started);
   rec.code = code;
 }
 R.done = true;
