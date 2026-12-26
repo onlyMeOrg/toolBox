@@ -36,6 +36,13 @@ if (query.has('recipeBook') || query.has('palettePilot')) {
 }
 const out = opt('out', `results/${model.replace(/\.gguf$/, '')}${opt('shard') ? `-${opt('shard').replace('/', 'of')}` : ''}.json`);
 
+if (args.includes('--model-pilot')) {
+	const { pilotPlan } = await import('./model-pilot.mjs');
+	const { TASKS } = await import('./tasks.mjs');
+	query.set('modelPilot', opt('model-pilot'));
+	try { pilotPlan(query, TASKS); } catch (error) { console.error(error.message); process.exit(2); }
+	if (!opt('out')) { console.error('Informe --out para o piloto.'); process.exit(2); }
+}
 const modelHash = await fingerprintModel(`${models}/${model}`);
 const server = await startServer(0);
 const browser = await loadPlaywright().chromium.launch({ args: ['--mute-audio'] });
@@ -43,6 +50,10 @@ const page = await browser.newPage();
 const getAssets = observeAssets(page.context(), server.origin, model);
 page.on('pageerror', (e) => console.log('page error:', e.message));
 page.on('console', (m) => { if (/ \| (pass|compile|test|run|wrong) \| /.test(m.text())) console.log(m.text().slice(0, 200)); });
+if (query.has('modelPilot')) {
+	await page.route('**/*', route => new URL(route.request().url()).origin === server.origin ? route.continue() : route.abort());
+	page.on('pageerror', error => page.evaluate(message => { window.R = { error: message, done: true }; }, error.message).catch(() => {}));
+}
 await page.goto(`${server.origin}/lab/lab.html?${query}`);
 await page.waitForFunction(() => window.R?.done, null, { timeout: 6 * 3600_000 });
 const R = await page.evaluate(() => window.R);
@@ -56,6 +67,7 @@ const tokens = gens.reduce((n, s) => n + (s.tokens ?? 0), 0);
 const seconds = gens.reduce((n, s) => n + s.genMs, 0) / 1000;
 const count = (f) => R.tasks.filter(f).length;
 const summary = {
+	...(query.has('modelPilot') && { modelPilot: query.get('modelPilot') }),
 	...(query.has('recipeBook') && { recipeBook: query.get('recipeBook') }),
 	model, calls: +query.get('calls'), seed: +(query.get('seed') ?? 0), temp: +(query.get('temp') ?? 0), few: query.has('few'), set: query.get('set') ?? '1', kind: query.get('kind') ?? 'all', recipes: +(query.get('recipes') ?? 0), retry: +(query.get('retry') ?? 0), shard: query.get('shard') ?? '0/1',
 	tasks: R.tasks.length, pass: count((t) => t.pass), cpu: query.has('cpu'), firstTry: count((t) => t.pass && t.modelCalls === 1 && t.autofixes === 0),
