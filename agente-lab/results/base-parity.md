@@ -1,9 +1,11 @@
 # Duas bases de instruções com a receita do v8
 
-**A seleção da base continua em aberto.** Antes do LoRA, o Qwen3 acertou
-a mesma função em dois idiomas na interface comum. Nenhum dos dois modelos
-acertou um quadro inteiro. São quatro famílias, uma semente nominal e duas
-formulações por família. A comparação não mede capacidade geral.
+**Manteria o Coder por enquanto.** Após o mesmo protocolo de ajuste, ambos
+acertaram apenas ano bissexto em inglês e português (2/8). O Qwen3 acertou
+direto e compilou os oito casos na interface comum. O Coder dependeu de
+duas correções automáticas, com download menor e geração mais rápida
+neste Mac. Nenhum produziu um quadro exato. São quatro famílias e uma
+semente nominal. A amostra não permite escolher uma base superior em geral.
 
 ## Antes do ajuste
 
@@ -49,6 +51,59 @@ Cada processo usa Chromium novo. As durações variaram entre blocos. A coleta
 externa via CDP e `ps -o rss=` a cada 500 ms considera apenas renderizadores
 do navegador de teste. O pico amostrado por processo não representa a RAM total.
 Não houve medição móvel.
+
+## Depois do ajuste
+
+A [segunda rodada](https://github.com/onlyMeOrg/toolBox/commit/b6323c645dcca432b6824812d9a04e97281bcbfa)
+usou a mesma CLI, os mesmos oráculos e a mesma ordem da primeira. O auditor
+pareou os 24 casos entre fases. Os 16 pares da interface comum e os 8 do
+prefixo alternativo compartilham os mesmos quatro problemas, sem aumentar
+a quantidade de famílias independentes. O SHA-256 do relatório local
+`pairs.json` foi `3d56c469390a7cbefa7ae425db1b9ce475470c3e0088ac6a5c235e6ce9c534b2`.
+Esse arquivo inclui tempos que variam a cada execução.
+
+| Indicador | Coder 0.5B comum | Qwen3 0.6B comum | Qwen3 sem raciocínio |
+|---|---:|---:|---:|
+| Compilou antes / após correções automáticas | 6 / 8 | 8 / 8 | 7 / 7 |
+| Acertos antes / após correções automáticas | 0 / 2 | 2 / 2 | 2 / 2 |
+| Funções corretas de 4 ao final | 2 | 2 | 2 |
+| Quadros exatos de 4 | 0 | 0 | 0 |
+| Acertos novos / perdidos / mantidos em relação à base crua | 2 / 0 / 0 | 0 / 0 / 2 | 1 / 0 / 1 |
+| Tokens de entrada / saída | 2122 / 947 | 2122 / 841 | 2154 / 794 |
+| Geração total em ms | 53295 | 76867 | 76918 |
+| Mediana por geração em ms | 6348,5 | 9474,5 | 9566 |
+| Carga local A / B em ms | 1802 / 1426 | 1599 / 1988 | 3154 / 1872 |
+| CLI completa A / B em ms | 30011 / 31942 | 43328 / 43147 | 49194 / 39306 |
+| Maior RSS amostrado de um renderizador em KiB | 1781232 | 1862608 | 1859456 |
+
+| Bloco | Pedido | Semente | Coder | Qwen3 | Qwen3 sem raciocínio |
+|---|---|---:|---|---|---|
+| A | Ano bissexto EN | 1002 | corrigido | acerto | acerto |
+| A | Braille PT | 1003 | 2272 | 3056 | execução |
+| A | Estacionamento PT | 1004 | erro | erro | erro |
+| A | Código de barras EN | 1005 | 1536 | execução | compilação |
+| B | Ano bissexto PT | 1002 | corrigido | acerto | acerto |
+| B | Braille EN | 1003 | execução | 1884 | 1488 |
+| B | Estacionamento EN | 1004 | erro | erro | erro |
+| B | Código de barras PT | 1005 | execução | 3072 | 3072 |
+
+Em ambos os idiomas, o Coder gerou a mesma função para ano bissexto.
+A correção automática removeu o ponto e vírgula da expressão final e a
+função passou a retornar o booleano. O Qwen3 acertou diretamente. No
+estacionamento em português, o Coder cobrou por minuto na primeira hora
+e o Qwen3 comum usou divisão inteira que descartou a fração da hora.
+Os seis erros finais de cada condição persistiram em termos de acerto,
+com mudanças no tipo de falha. Por exemplo, o código de barras em inglês
+do Qwen3 comum passou de quadro incorreto a falha de execução.
+
+Com o mesmo Q5_0, o Qwen3 ocupa mais 90.783.648 bytes (+18,5%). Na interface
+comum após o ajuste, o tempo total de geração foi 44% maior, apesar de
+106 tokens a menos na saída. A ordem espelhada reduz o efeito da ordem
+dos processos. Carga do Mac, cache e o intervalo entre fases ainda podem
+influenciar as durações. Não atribuo a diferença de tempo ao LoRA.
+Antes de trocar a base, ampliaria o conjunto reservado com outras famílias,
+mais sementes e medições no dispositivo móvel alvo, acompanhando os acertos
+diretos e os que dependem de correções automáticas.
 
 ## Auditoria do v8
 
@@ -130,12 +185,33 @@ do sandbox do laboratório.
 
 ## Treino local
 
-[Entrypoint medido](https://github.com/onlyMeOrg/toolBox/commit/600262db40f9d60cda13cade03f1c4cee741e1ab).
-Os dois testes de quatro passos salvaram checkpoints completos no passo 4 de
-815, com o agendamento da época inteira. O Coder levou 13 s de treino, o Qwen3
-16 s. Os picos RSS dos processos foram 4.611.162.112 e 4.735.926.272 bytes.
-A perda inicial do Coder (0,3027) coincide com o log do v8. Isso não estabelece
-equivalência do treino completo. Ainda faltam os escores após os dois ajustes.
+[Treinador medido](https://github.com/onlyMeOrg/toolBox/commit/600262db40f9d60cda13cade03f1c4cee741e1ab).
+Os dois ajustes completaram os 815 passos em CPU, um por vez. Cada execução
+salvou o primeiro checkpoint de pausa no passo 4 com o agendamento da época
+inteira e retomou dali. Conferi o hash da ordem, a quantidade de exemplos
+e a composição nos dois logs. O último registro de perda ocorre no passo 800.
+
+| Medida | Coder | Qwen3 |
+|---|---:|---:|
+| Primeiros 4 passos em s | 13 | 16 |
+| Tempo de treino em s, incluindo os 4 passos | 3074 | 4561 |
+| Perda suavizada no passo 1 | 0,3027 | 0,4003 |
+| Perda suavizada no passo 800 | 0,0716 | 0,0979 |
+
+Nos 41 pontos comuns ao log do v8 e ao Coder, a diferença máxima entre as
+perdas arredondadas foi de 0,0001. O GGUF do Coder difere do v8 publicado
+(`3747b48827c6d953b7ce6ff113c5573c40b5a55f9e39a98bf6ed09afe36b3c35`).
+As diferenças de ambiente, metadados e execução impedem alegar reprodução
+bit a bit. A perda de treino sozinha não indica qual modelo escolher.
+
+| Artefato local | Bytes | SHA-256 |
+|---|---:|---|
+| Adaptador Coder | 35237104 | `eb6cb9d78b3a90aac72e92894e4c5c09e341d3f1389550663a145955e4eea643` |
+| Adaptador Qwen3 | 40422168 | `900d62ed40e28d71f5bd061dee3c0b5fcab397d3b58856cd5d432f43ccfbd94b` |
+| Log Coder | 3921 | `9bedcfaae19f05827d5246a7e4aecc9e49ac0578b272020a19af9551bfeab15a` |
+| Log Qwen3 | 3932 | `2c2f738074fd6e8d12b9478f5a79c94c102c3c8c30d04d8eda1d585917ed916c` |
+| Coder ajustado Q5 | 490475392 | `5216c3ddad99077d8db884a8437d29fc7cd7a1445f1bc776094800fb0d47f956` |
+| Qwen3 ajustado Q5 | 581259040 | `6ededd0d3de776fe6ebc07df128f701512ca423cb16e2f7998f408286d65c726` |
 
 Para limitar o uso de memória, usei recomputação de ativações sem reentrância,
 sem cache KV, e guardei apenas adaptadores e checkpoints. Omiti as passagens de
@@ -189,7 +265,8 @@ O auditor confere a ordem, as sementes, os prompts reconstruídos, o runtime e o
 compilador dentro da rodada. O comando final cruza os dois diretórios e exige
 quatro hashes de modelo distintos, a mesma contagem de tokens de entrada e os
 mesmos registros de host, runtime, compilador e fontes. Confira os hashes dos
-pesos contra a tabela e confirme os campos desconhecidos por fora. A sonda de RSS do Mac é externa. A CLI não mede RAM por conta própria.
+pesos contra a tabela. Valores desconhecidos continuam sem comprovação.
+A sonda de RSS do Mac é externa. A CLI não mede RAM por conta própria.
 
 ```bash
 for id in 2 3; do
