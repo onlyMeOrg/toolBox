@@ -20,7 +20,8 @@ function measure(t, scenario, ...args) {
 	writeFileSync(local('lab.mjs'), script);
 	writeFileSync(local('fixture.gguf'), model);
 	copyFileSync(source('tests/fixtures/measurement-browser.mjs'), local('browser.mjs'));
-	writeFileSync(local('serve.mjs'), "export const startServer = () => ({ origin: 'http://localhost', close() {} });");
+	writeFileSync(local('serve.mjs'),
+		"export const startServer = (port) => { if (port !== 0) throw new Error(`expected ephemeral port 0, got ${port}`); return { origin: 'http://localhost', close() {} }; };");
 	writeFileSync(local('engine.mjs'), 'export const createEngine = () => globalThis.engine;');
 	const result = spawnSync(process.execPath, ['run.mjs', '--model', 'fixture.gguf', '--out', 'out.json',
 		'--seed', '1', '--temp', '0.3', ...args], {

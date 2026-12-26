@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startServer } from '../serve.mjs';
@@ -80,5 +82,92 @@ test('serve.mjs advertises null compatWasm and returns 404 on /wllama/compat.was
 		assert.equal(compatRes.status, 404);
 	} finally {
 		server.close();
+	}
+});
+
+function occupyPortIfFree(t, port) {
+	return new Promise((resolve, reject) => {
+		const blocker = createServer();
+		const onError = (err) => {
+			if (err.code === 'EADDRINUSE') return resolve();
+			reject(err);
+		};
+		blocker.once('error', onError);
+		blocker.listen(port, '127.0.0.1', () => {
+			blocker.off('error', onError);
+			t.after(() => new Promise((done) => blocker.close(done)));
+			resolve();
+		});
+	});
+}
+
+test('headless runners bind ephemeral port 0 even when ports 8766-8768 are occupied', async (t) => {
+	for (const port of [8766, 8767, 8768]) await occupyPortIfFree(t, port);
+
+	const dir = mkdtempSync(join(tmpdir(), 'toolbox-runners-'));
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+	mkdirSync(join(dir, 'data'), { recursive: true });
+	const source = (name) => new URL(`../${name}`, import.meta.url);
+	const local = (name) => join(dir, name);
+
+	for (const name of ['serve.mjs', 'run.mjs', 'verify.mjs', 'provenance.mjs', 'recipes.mjs', 'tasks.mjs', 'data/gen.mjs', 'data/variants-gen.mjs', 'data/selfrepair.mjs']) {
+		copyFileSync(source(name), local(name));
+	}
+	writeFileSync(local('data/seeds.mjs'), 'export const SEEDS = [];\n');
+	for (const html of ['lab.html', 'verify.html', 'data/gen.html', 'data/variants.html', 'data/selfrepair.html']) {
+		writeFileSync(local(html), '<!doctype html><title>stub</title>');
+	}
+	writeFileSync(local('fixture.gguf'), Buffer.alloc(32, 7));
+	writeFileSync(local('browser.mjs'), `import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+const blocked = new Set([8766, 8767, 8768]);
+const page = {
+	on() {},
+	context: () => new EventEmitter(),
+	async goto(url) {
+		const port = Number(new URL(url).port);
+		assert.ok(port > 0 && !blocked.has(port), \`expected ephemeral port outside 8766-8768, got \${url}\`);
+		const res = await fetch(url);
+		assert.equal(res.status, 200);
+		assert.equal(res.headers.get('cross-origin-embedder-policy'), 'require-corp');
+		await res.text();
+		globalThis.window = {
+			R: {
+				done: true,
+				seedPolicy: 'legacy-global-counter-v1',
+				loadMs: 1,
+				toolchain: 'mock',
+				tasks: [{ id: 'fib', kind: 'fn', set: 1, pass: true, modelCalls: 1, autofixes: 0, steps: [{ what: 'write', genMs: 10, tokens: 5, promptSha256: '${'a'.repeat(64)}' }] }],
+				rows: [{ id: 'v_disc:0', template: 'disc', ok: true, stage: 'compile' }],
+				seeds: [],
+				dropped: [],
+				judged: [{ stage: 'pass', genMs: 10 }],
+			},
+		};
+	},
+	waitForFunction: async (fn) => assert.ok(fn()),
+	evaluate: async (fn) => fn(),
+};
+export const loadPlaywright = () => ({
+	chromium: {
+		launch: async () => ({ newPage: async () => page, close() {}, version: () => 'mock' }),
+	},
+});
+`);
+
+	const cases = [
+		['verify.mjs'],
+		['run.mjs', '--model', 'fixture.gguf', '--out', 'out/run.json'],
+		['data/gen.mjs', '--out', 'out/pairs.jsonl'],
+		['data/variants-gen.mjs', '--out', 'out/variants.jsonl'],
+		['data/selfrepair.mjs', '--model', 'fixture.gguf', '--out', 'out/selfrepair.jsonl'],
+	];
+	for (const args of cases) {
+		const result = spawnSync(process.execPath, args, {
+			cwd: dir,
+			encoding: 'utf8',
+			env: { PATH: process.env.PATH, AGENTE_MODELS: dir },
+		});
+		assert.equal(result.status, 0, `${args[0]} failed:\n${result.stderr}\n${result.stdout}`);
 	}
 });

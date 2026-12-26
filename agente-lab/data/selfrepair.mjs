@@ -17,7 +17,7 @@ if (!model || !existsSync(`${models}/${model}`)) { console.error(`model not foun
 const query = new URLSearchParams({ model, n: opt('n', '600'), seed: opt('seed', '1'), temp: opt('temp', '0.3') });
 const out = opt('out', 'data/out/selfrepair.jsonl');
 
-const server = await startServer(+opt('port', '8768'));
+const server = await startServer(+opt('port', '0'));
 const browser = await loadPlaywright().chromium.launch();
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('page error:', e.message));

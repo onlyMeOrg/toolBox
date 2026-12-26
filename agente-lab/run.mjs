@@ -36,7 +36,7 @@ if (query.has('recipeBook')) {
 const out = opt('out', `results/${model.replace(/\.gguf$/, '')}${opt('shard') ? `-${opt('shard').replace('/', 'of')}` : ''}.json`);
 
 const modelHash = await fingerprintModel(`${models}/${model}`);
-const server = await startServer();
+const server = await startServer(0);
 const browser = await loadPlaywright().chromium.launch({ args: ['--mute-audio'] });
 const page = await browser.newPage();
 const getAssets = observeAssets(page.context(), server.origin, model);
