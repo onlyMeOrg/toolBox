@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { PILOT_BOOK, RGB_BOOK, PALETTE_BOOK, PILOT_MAX_BYTES, isPilotBook, pick } from './recipes.mjs';
+import { PILOT_BOOK, RGB_BOOK, PALETTE_BOOK, STRUCTURE_BOOK, PILOT_MAX_BYTES, isPilotBook, pick } from './recipes.mjs';
 import { chatml, recipesText, TILE_NOTE } from './prompt.mjs';
 import { TASKS, TILE_HEAD, TILE_TAIL } from './tasks.mjs';
 import { TASKS2 } from './tasks2.mjs';
@@ -48,9 +48,9 @@ function validate({ summary, tasks, provenance: p }, enabled) {
 }
 
 export function comparePilot(a, b) {
-	const palette = b.summary.recipeBook === PALETTE_BOOK;
-	if (palette) check(a.summary.recipeBook === RGB_BOOK, 'referência da paleta');
-	validate(a, palette);
+	const paired = [PALETTE_BOOK, STRUCTURE_BOOK].includes(b.summary.recipeBook);
+	if (paired) check(a.summary.recipeBook === RGB_BOOK, 'referência v2');
+	validate(a, paired);
 	validate(b, true);
 	const read = (run, path) => path.split('.').reduce((obj, key) => obj?.[key], run.provenance);
 	const known = value => (typeof value === 'string' && value.trim() !== '' && value !== 'unknown') || Number.isFinite(value);
@@ -76,7 +76,7 @@ export function comparePilot(a, b) {
 	});
 	const changed = pass => pairs.filter(r => r.passou[0] !== pass && r.passou[1] === pass).map(r => r.id);
 	return {
-		variavel: [palette ? RGB_BOOK : 'sem receitas', b.summary.recipeBook], configuracao: settings, verificados: verified, naoVerificados: unverified,
+		variavel: [paired ? RGB_BOOK : 'sem receitas', b.summary.recipeBook], configuracao: settings, verificados: verified, naoVerificados: unverified,
 		promptsSha256: [a.provenance.promptsSha256, b.provenance.promptsSha256],
 		controles: pairs.filter((r, i) => a.tasks[i].steps[0].promptSha256 === b.tasks[i].steps[0].promptSha256).map(r => r.id), ganhos: changed(true), perdas: changed(false), pares: pairs,
 	};

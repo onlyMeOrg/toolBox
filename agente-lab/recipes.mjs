@@ -20,18 +20,22 @@ const noise = (x, y) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265
 export const PILOT_BOOK = 'rust-wasm-v1';
 export const RGB_BOOK = 'rust-wasm-v2';
 export const PALETTE_BOOK = 'rust-wasm-v2-palette';
-export const isPilotBook = book => book === PILOT_BOOK || book === RGB_BOOK || book === PALETTE_BOOK;
+export const STRUCTURE_BOOK = 'rust-wasm-v2-structure';
+export const isPilotBook = book => book === PILOT_BOOK || book === RGB_BOOK || book === PALETTE_BOOK || book === STRUCTURE_BOOK;
 export const PILOT_MAX_BYTES = 3000;
 export function pilotError(query, prompt) {
 	if (query.getAll('recipeBook').length !== 1 || !isPilotBook(query.get('recipeBook')) ||
 		query.get('calls') !== '1' || query.get('recipes') !== '1' || query.has('few')) {
-		return `Use --recipe-book ${PILOT_BOOK}, ${RGB_BOOK} ou ${PALETTE_BOOK} (com --palette-pilot) com --recipes 1 --calls 1 e sem --few.`;
+		return `Use --recipe-book conforme PILOTO-RECEITAS.md com --recipes 1 --calls 1 e sem --few.`;
 	}
-	if (query.has('palettePilot') || query.get('recipeBook') === PALETTE_BOOK) {
-		if (!query.has('palettePilot') || ![RGB_BOOK, PALETTE_BOOK].includes(query.get('recipeBook')) ||
+	const palette = query.has('palettePilot'), structure = query.has('structurePilot');
+	const book = query.get('recipeBook');
+	if (palette || structure || book === PALETTE_BOOK || book === STRUCTURE_BOOK) {
+		const variant = structure ? STRUCTURE_BOOK : PALETTE_BOOK;
+		if (palette === structure || ![RGB_BOOK, variant].includes(book) ||
 			query.has('only') || query.has('shard') || !query.has('cpu') || query.get('set') !== 'all' ||
 			query.get('kind') !== 'tile' || query.get('seed') !== '1' || query.get('temp') !== '0.3' ||
-			(query.get('retry') ?? '0') !== '0') return 'Confira as opções de --palette-pilot em PILOTO-RECEITAS.md.';
+			(query.get('retry') ?? '0') !== '0') return 'Confira as opções do piloto em PILOTO-RECEITAS.md.';
 	}
 	if (prompt !== undefined && new TextEncoder().encode(prompt).length > PILOT_MAX_BYTES) {
 		return `O prompt do piloto excede ${PILOT_MAX_BYTES} bytes UTF-8.`;
@@ -83,6 +87,17 @@ const paletteOffset = {
      [11, 2, [95, 191, 159], 0], [12, 0, [13, 25, 88], 0]], paletteBody),
   book: PALETTE_BOOK,
 };
+
+// O caderno identifica a versão. A intervenção conserva o ID selecionado pela v2.
+const structural = new Map([
+  rgbExample({ ...offset, check: all([[5, 1, [0, 1, 5], 0], [39, 3, [7, 3, 39], 0]]) }, 'Encode a clamped local offset.',
+    `            let u = x.saturating_sub(width / 2);
+            let (r, g, b) = (u as u8, y as u8, x as u8);
+`),
+  rgbExample({ ...rgba, check: all([[1, 7, [1, 7, 33], 0], [48, 4, [48, 4, 33], 0]]) }, 'Store position and time in place.',
+    `            let (r, g, b) = (x as u8, y as u8, t_ms as u8);
+`),
+].map(r => [r.id, { ...r, book: STRUCTURE_BOOK }]));
 
 export const RECIPES = [
   tile('r_dist', 'inside a circle', 'Compare the squared distance to the centre with the squared radius; no square root is needed. Use signed numbers for the differences.',
@@ -244,6 +259,8 @@ export const RECIPES = [
   ...pilot,
   ...typedPilot,
   paletteOffset,
+  // Os relatórios de verify exibem apenas o ID, sem o nome do caderno.
+  ...Array.from(structural.values(), r => ({ ...r, id: r.id + '_structure' })),
 ];
 
 // ---- choosing recipes for a request: shared words, rarer words count more. No model involved.
@@ -253,10 +270,30 @@ const DOCS = RECIPES.map((r) => ({ r, bag: new Set(words(r.book ? r.words : `${r
 /** The k recipes of this kind closest to the request, best first; fewer when nothing is shared. */
 export function pick(ask, kind, k, book) {
 	if (book !== undefined && !isPilotBook(book)) throw new Error('recipeBook inválido');
+	if (book === STRUCTURE_BOOK) return pick(ask, kind, k, RGB_BOOK).map(r => structural.get(r.id));
 	if (book === PALETTE_BOOK) return pick(ask, kind, k, RGB_BOOK).map(r => r === stitch ? paletteOffset : r);
 	const docs = DOCS.filter((d) => d.r.kind === kind && d.r.book === book);
 	const idf = (w) => Math.log(1 + docs.length / docs.filter((d) => d.bag.has(w)).length);
 	const q = words(ask);
 	return docs.map((d) => ({ r: d.r, score: q.reduce((s, w) => s + (d.bag.has(w) ? idf(w) : 0), 0) }))
 		.filter((d) => d.score > 0).sort((a, b) => b.score - a.score).slice(0, k).map((d) => d.r);
+}
+
+// Ensaio lexical isolado. Não participa de pick, do prompt nem do treino.
+export function selectTechnical(ask, kind, version) {
+	if (version !== 'technical-en-pt-v1') throw new Error('Unknown selector version');
+	if (kind !== 'tile') return null;
+	const text = ask.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+	const image = /\b(?:rgba|pixels?)\b/.test(text);
+	const avoidReuse = /\b(?:not|never|nao|nunca)\s+(?:reus\w*|reutiliz\w*)\b/.test(text);
+	const reuse = !avoidReuse && /\b(?:keep|existing|reutiliz\w*|reus\w*|mantenha|existente)\b/.test(text);
+	const inPlace = /\b(?:without allocat\w*|sem aloc\w*)\b/.test(text);
+	if (image && (inPlace || (reuse && /\bbuffer\b/.test(text)))) return 'rw_rgba_rgb';
+
+	const centered = /\b(?:cent(?:er|re|ered|red)|centro|centrad[oa])\b/.test(text);
+	const edge = /\b(?:corner|canto)\b|\(\s*0\s*,\s*0\s*\)/.test(text);
+	const subtract = /\b(?:subtract\w*|subtra\w*|underflow)\b/.test(text);
+	if ((centered && edge && /\b(?:disc|disk|circle|disco|circulo)\b/.test(text)) ||
+		(subtract && /\b(?:offset|deslocamento)\b/.test(text))) return 'rw_offset_rgb';
+	return null;
 }

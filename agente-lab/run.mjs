@@ -30,7 +30,8 @@ for (const [i, arg] of args.entries()) {
 	if (arg.startsWith('--recipe-book=')) query.append('recipeBook', arg.slice('--recipe-book='.length));
 }
 if (args.includes('--palette-pilot')) query.set('palettePilot', '1');
-if (query.has('recipeBook') || query.has('palettePilot')) {
+if (args.includes('--structure-pilot')) query.set('structurePilot', '1');
+if (query.has('recipeBook') || query.has('palettePilot') || query.has('structurePilot')) {
 	const error = pilotError(query);
 	if (error) { console.error(error); process.exit(2); }
 }
