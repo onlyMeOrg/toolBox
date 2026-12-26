@@ -51,6 +51,17 @@ class ToGgufMappingTests(unittest.TestCase):
             "model.layers.7.post_attention_layernorm.weight",
         )
 
+    def test_v8_precision_is_independent_of_gguf_mould(self):
+        for axis in ("q", "k"):
+            self.assertEqual(self.to_gguf.hf_tensor_name(f"blk.4.attn_{axis}_norm.weight"),
+                             f"model.layers.4.self_attn.{axis}_norm.weight")
+        self.assertEqual(self.to_gguf.v8_type("output.weight", 2), "Q8_0")
+        self.assertEqual(self.to_gguf.v8_type("token_embd.weight", 2), "Q5_0")
+        self.assertEqual(self.to_gguf.v8_type("blk.2.ffn_gate.weight", 2), "Q5_0")
+        self.assertEqual(self.to_gguf.v8_type("blk.2.attn_q.bias", 1), "F32")
+        with self.assertRaises(ValueError):
+            self.to_gguf.v8_type("unknown", 3)
+
     def test_rejects_unknown_tensor_part(self):
         with self.assertRaises(KeyError):
             self.to_gguf.hf_tensor_name("blk.0.unknown_proj.weight")
