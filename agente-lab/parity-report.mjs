@@ -16,7 +16,7 @@ export function audit(runs) {
 	const ref = runs[0].provenance;
 	assert.match(ref.checkoutHead, /^[0-9a-f]{40}$/);
 	assert.notEqual(ref.modelSha256, runs[1].provenance.modelSha256);
-	for (const hash of [ref.runtime.wasmSha256, ref.runtime.indexSha256, ref.compiler.workerSha256, ref.compiler.manifestSha256]) {
+	for (const hash of [ref.taskSources.tasksSha256, ref.taskSources.tasks2Sha256, ref.runtime.wasmSha256, ref.runtime.indexSha256, ref.compiler.workerSha256, ref.compiler.manifestSha256]) {
 		assert.match(hash, digest);
 	}
 	assert.equal(ref.runtime.packageVersion, '4.1.0');
@@ -32,13 +32,15 @@ export function audit(runs) {
 		for (const k of ['checkoutHead', 'runtime', 'compiler', 'host', 'taskSources']) assert.deepEqual(p[k], ref[k], k);
 		const plan = holdout(block);
 		assert.equal(tasks.length, plan.length);
+		assert.equal(s.tasks, tasks.length);
+		assert.equal(p.catalogSha256, sha(JSON.stringify(plan.map(t => [t.id, t.kind, 1]))));
 		assert.equal(s.pass, tasks.filter(t => t.pass).length);
 		assert.equal(p.promptsSha256, sha(JSON.stringify(tasks.map(t => [t.id, t.steps[0].promptSha256]))));
 		return tasks.map((t, i) => {
 			const { id, kind, ask } = plan[i], tile = kind === 'tile', step = t.steps[0];
 			const prompt = chatml(ask + (tile ? TILE_NOTE : ''), tile ? TILE_HEAD : '');
-			assert.deepEqual([t.id, t.kind, t.modelCalls, step.what, step.effectiveSeed, step.temperature],
-				[id, kind, 1, 'write', 1002 + i, 0.3]);
+			assert.deepEqual([t.id, t.kind, t.set, t.modelCalls, step.what, step.effectiveSeed, step.temperature],
+				[id, kind, 1, 1, 'write', 1002 + i, 0.3]);
 			assert.equal(step.promptSha256, sha(format(prompt, parity)));
 			assert.ok(['compile', 'test', 'run', 'wrong', 'pass'].includes(t.last));
 			assert.equal(t.pass, t.last === 'pass');
@@ -57,7 +59,21 @@ export function audit(runs) {
 	});
 }
 
+export function pair(raw, tuned) {
+	const before = audit(raw), after = audit(tuned);
+	assert.equal(new Set([...raw, ...tuned].map(r => r.provenance.modelSha256)).size, 4);
+	for (const k of ['runtime', 'compiler', 'host', 'taskSources']) {
+		assert.deepEqual(raw[0].provenance[k], tuned[0].provenance[k], k);
+	}
+	return before.map((row, i) => {
+		assert.equal(row.input, after[i].input);
+		return { before: row, after: after[i] };
+	});
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-	const rows = audit(order.map(k => JSON.parse(readFileSync(join(process.argv[2], k + '.json'), 'utf8'))));
+	const load = dir => order.map(k => JSON.parse(readFileSync(join(dir, k + '.json'), 'utf8')));
+	const runs = load(process.argv[2]);
+	const rows = process.argv[3] ? pair(runs, load(process.argv[3])) : audit(runs);
 	console.log(JSON.stringify(rows, null, 2));
 }

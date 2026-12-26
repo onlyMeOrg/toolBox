@@ -44,7 +44,7 @@ test('separate non-thinking header, no other treatment or subset allowed', () =>
 });
 
 test('parity audit rejects prompt, seed, model and runtime drift', async () => {
-	const { audit } = await import('../parity-report.mjs');
+	const { audit, pair } = await import('../parity-report.mjs');
 	const { createHash } = await import('node:crypto');
 	const { TILE_HEAD } = await import('../tasks.mjs');
 	const { TILE_NOTE } = await import('../prompt.mjs');
@@ -55,15 +55,17 @@ test('parity audit rejects prompt, seed, model and runtime drift', async () => {
 			const tasks = holdout(key[1]).map(({ id, kind, ask }, i) => {
 				const tile = kind === 'tile';
 				const prompt = format(chatml(ask + (tile ? TILE_NOTE : ''), tile ? TILE_HEAD : ''), parity);
-				return { id, kind, pass: true, last: 'pass', modelCalls: 1, autofixes: 0, ...(tile && { wrongPixels: 0 }),
+				return { id, kind, set: 1, pass: true, last: 'pass', modelCalls: 1, autofixes: 0, ...(tile && { wrongPixels: 0 }),
 					steps: [{ what: 'write', temperature: 0.3, effectiveSeed: 1002 + i, promptSha256: digest(prompt), tokens: 10, promptTokens: 100, genMs: 30 }] };
 			});
 			const hash = digest('fixture');
-			return { tasks, summary: { parity, seed: 1, calls: 1, temp: 0.3, cpu: true, recipes: 0, few: false, retry: 0, pass: 4 },
+			return { tasks, summary: { tasks: 4, parity, seed: 1, calls: 1, temp: 0.3, cpu: true, recipes: 0, few: false, retry: 0, pass: 4 },
 				provenance: { checkoutHead: hash.slice(0, 40), modelSha256: digest(key[0]), seedPolicy: 'legacy-global-counter-v1',
 					runtime: { wasmSha256: hash, indexSha256: hash, threads: 4, packageVersion: '4.1.0' },
 					compiler: { tag: 'test', workerSha256: hash, manifestSha256: hash },
 					host: { platform: 'darwin', browserVersion: 'test', arch: 'arm64' },
+					taskSources: { tasksSha256: hash, tasks2Sha256: hash },
+					catalogSha256: digest(JSON.stringify(tasks.map(t => [t.id, t.kind, t.set]))),
 					promptsSha256: digest(JSON.stringify(tasks.map(t => [t.id, t.steps[0].promptSha256]))) } };
 		});
 	}
@@ -73,11 +75,26 @@ test('parity audit rejects prompt, seed, model and runtime drift', async () => {
 		r => r.tasks[0].steps[0].promptSha256 = digest('wrong'),
 		r => r.provenance.modelSha256 = digest('other'),
 		r => r.provenance.runtime.threads++,
+		r => r.summary.tasks--,
+		r => delete r.provenance.catalogSha256,
 		r => r.tasks[1].wrongPixels = 1,
 		r => delete r.provenance.compiler.workerSha256,
 	]) {
 		const runs = fixture();
 		change(runs[3]);
 		assert.throws(() => audit(runs));
+	}
+	const raw = fixture(), tuned = fixture();
+	for (const { provenance: p } of tuned) p.modelSha256 = digest(p.modelSha256);
+	assert.equal(pair(raw, tuned).length, 24);
+	assert.throws(() => pair(raw, raw));
+	for (const change of [
+		r => r.provenance.compiler.tag = 'other',
+		r => r.provenance.host.browserVersion = 'other',
+		r => r.tasks[0].steps[0].promptTokens++,
+	]) {
+		const drift = structuredClone(tuned);
+		drift.forEach(change);
+		assert.throws(() => pair(raw, drift));
 	}
 });

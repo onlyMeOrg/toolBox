@@ -186,8 +186,10 @@ measure raw
 ```
 
 O auditor confere a ordem, as sementes, os prompts reconstruídos, o runtime e o
-compilador dentro da rodada. Compare também os hashes de execução entre as
-rodadas. A sonda de RSS do Mac é externa. A CLI não mede RAM por conta própria.
+compilador dentro da rodada. O comando final cruza os dois diretórios e exige
+quatro hashes de modelo distintos, a mesma contagem de tokens de entrada e os
+mesmos registros de host, runtime, compilador e fontes. Confira os hashes dos
+pesos contra a tabela e confirme os campos desconhecidos por fora. A sonda de RSS do Mac é externa. A CLI não mede RAM por conta própria.
 
 ```bash
 for id in 2 3; do
@@ -198,6 +200,7 @@ for id in 2 3; do
 done
 convert tuned
 measure tuned
+node parity-report.mjs "$work/raw" "$work/tuned" > "$work/pairs.json"
 ```
 
 Para reproduzir a pausa inicial, use `--stop-at 4` com `--save-every 3`.
