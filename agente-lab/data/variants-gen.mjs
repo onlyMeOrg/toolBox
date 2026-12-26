@@ -14,7 +14,7 @@ const query = new URLSearchParams();
 for (const name of ['per', 'salt', 'only', 'source', 'n']) if (opt(name)) query.set(name, opt(name));
 const out = opt('out', opt('source') === 'compose' ? 'data/out/compose.jsonl' : 'data/out/variants.jsonl');
 
-const server = await startServer(+opt('port', '8767'));
+const server = await startServer(+opt('port', '0'));
 const browser = await loadPlaywright().chromium.launch();
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('page error:', e.message));

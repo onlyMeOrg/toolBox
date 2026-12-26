@@ -19,7 +19,7 @@ const query = new URLSearchParams();
 for (const name of ['only', 'shard', 'per']) if (opt(name)) query.set(name, opt(name));
 const out = opt('out', 'data/out/pairs.jsonl');
 
-const server = await startServer(+opt('port', '8766'));
+const server = await startServer(+opt('port', '0'));
 const browser = await loadPlaywright().chromium.launch();
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('page error:', e.message));
