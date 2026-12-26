@@ -42,3 +42,42 @@ test('separate non-thinking header, no other treatment or subset allowed', () =>
 	assert.equal(format(plain, 'a-common'), plain);
 	assert.equal(format(plain, 'b-off'), plain.replace('assistant\n', 'assistant\n<think>\n\n</think>\n\n'));
 });
+
+test('parity audit rejects prompt, seed, model and runtime drift', async () => {
+	const { audit } = await import('../parity-report.mjs');
+	const { createHash } = await import('node:crypto');
+	const { TILE_HEAD } = await import('../tasks.mjs');
+	const { TILE_NOTE } = await import('../prompt.mjs');
+	const digest = s => createHash('sha256').update(s).digest('hex');
+	function fixture() {
+		return ['2a','3a','3aoff','3boff','3b','2b'].map(key => {
+			const parity = key[1] + (key.endsWith('off') ? '-off' : '-common');
+			const tasks = holdout(key[1]).map(({ id, kind, ask }, i) => {
+				const tile = kind === 'tile';
+				const prompt = format(chatml(ask + (tile ? TILE_NOTE : ''), tile ? TILE_HEAD : ''), parity);
+				return { id, kind, pass: true, last: 'pass', modelCalls: 1, autofixes: 0, ...(tile && { wrongPixels: 0 }),
+					steps: [{ what: 'write', temperature: 0.3, effectiveSeed: 1002 + i, promptSha256: digest(prompt), tokens: 10, promptTokens: 100, genMs: 30 }] };
+			});
+			const hash = digest('fixture');
+			return { tasks, summary: { parity, seed: 1, calls: 1, temp: 0.3, cpu: true, recipes: 0, few: false, retry: 0, pass: 4 },
+				provenance: { checkoutHead: hash.slice(0, 40), modelSha256: digest(key[0]), seedPolicy: 'legacy-global-counter-v1',
+					runtime: { wasmSha256: hash, indexSha256: hash, threads: 4, packageVersion: '4.1.0' },
+					compiler: { tag: 'test', workerSha256: hash, manifestSha256: hash },
+					host: { platform: 'darwin', browserVersion: 'test', arch: 'arm64' },
+					promptsSha256: digest(JSON.stringify(tasks.map(t => [t.id, t.steps[0].promptSha256]))) } };
+		});
+	}
+	assert.equal(audit(fixture()).length, 24);
+	for (const change of [
+		r => r.tasks[0].steps[0].effectiveSeed++,
+		r => r.tasks[0].steps[0].promptSha256 = digest('wrong'),
+		r => r.provenance.modelSha256 = digest('other'),
+		r => r.provenance.runtime.threads++,
+		r => r.tasks[1].wrongPixels = 1,
+		r => delete r.provenance.compiler.workerSha256,
+	]) {
+		const runs = fixture();
+		change(runs[3]);
+		assert.throws(() => audit(runs));
+	}
+});
