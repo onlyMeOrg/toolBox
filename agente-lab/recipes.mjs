@@ -19,12 +19,19 @@ const noise = (x, y) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265
 // Só as palavras de intenção ativam estes exemplos. O texto do exemplo não entra na busca.
 export const PILOT_BOOK = 'rust-wasm-v1';
 export const RGB_BOOK = 'rust-wasm-v2';
-export const isPilotBook = book => book === PILOT_BOOK || book === RGB_BOOK;
+export const PALETTE_BOOK = 'rust-wasm-v2-palette';
+export const isPilotBook = book => book === PILOT_BOOK || book === RGB_BOOK || book === PALETTE_BOOK;
 export const PILOT_MAX_BYTES = 3000;
 export function pilotError(query, prompt) {
 	if (query.getAll('recipeBook').length !== 1 || !isPilotBook(query.get('recipeBook')) ||
 		query.get('calls') !== '1' || query.get('recipes') !== '1' || query.has('few')) {
-		return `Use --recipe-book ${PILOT_BOOK} ou ${RGB_BOOK} com --recipes 1 --calls 1 e sem --few.`;
+		return `Use --recipe-book ${PILOT_BOOK}, ${RGB_BOOK} ou ${PALETTE_BOOK} (com --palette-pilot) com --recipes 1 --calls 1 e sem --few.`;
+	}
+	if (query.has('palettePilot') || query.get('recipeBook') === PALETTE_BOOK) {
+		if (!query.has('palettePilot') || ![RGB_BOOK, PALETTE_BOOK].includes(query.get('recipeBook')) ||
+			query.has('only') || query.has('shard') || !query.has('cpu') || query.get('set') !== 'all' ||
+			query.get('kind') !== 'tile' || query.get('seed') !== '1' || query.get('temp') !== '0.3' ||
+			(query.get('retry') ?? '0') !== '0') return 'Confira as opções de --palette-pilot em PILOTO-RECEITAS.md.';
 	}
 	if (prompt !== undefined && new TextEncoder().encode(prompt).length > PILOT_MAX_BYTES) {
 		return `O prompt do piloto excede ${PILOT_MAX_BYTES} bytes UTF-8.`;
@@ -66,6 +73,16 @@ const typedPilot = [
     `            let (r, g, b) = (31, ((x ^ y) & 15) as u8 * 9, 173);
 `),
 ];
+
+// Intervenção só nas cores do exemplo. A seleção continua a usar o índice da v2.
+const stitch = typedPilot[0];
+const paletteBody = stitch.body.replace('(15, 141, 129)', '(95, 191, 159)').replace('(73, 25, 68)', '(13, 25, 88)');
+const paletteOffset = {
+  ...tile('rw_offset_rgb_palette', stitch.concept, stitch.note, stitch.words, stitch.ask,
+    [[8, 0, [13, 25, 88], 0], [9, 0, [95, 191, 159], 0], [10, 1, [95, 191, 159], 0],
+     [11, 2, [95, 191, 159], 0], [12, 0, [13, 25, 88], 0]], paletteBody),
+  book: PALETTE_BOOK,
+};
 
 export const RECIPES = [
   tile('r_dist', 'inside a circle', 'Compare the squared distance to the centre with the squared radius; no square root is needed. Use signed numbers for the differences.',
@@ -226,6 +243,7 @@ export const RECIPES = [
     `pub fn ping_pong(t: u32, span: u32) -> u32 {\n    if span == 0 {\n        return 0;\n    }\n    let p = t % (2 * span);\n    if p <= span { p } else { 2 * span - p }\n}\n`),
   ...pilot,
   ...typedPilot,
+  paletteOffset,
 ];
 
 // ---- choosing recipes for a request: shared words, rarer words count more. No model involved.
@@ -235,6 +253,7 @@ const DOCS = RECIPES.map((r) => ({ r, bag: new Set(words(r.book ? r.words : `${r
 /** The k recipes of this kind closest to the request, best first; fewer when nothing is shared. */
 export function pick(ask, kind, k, book) {
 	if (book !== undefined && !isPilotBook(book)) throw new Error('recipeBook inválido');
+	if (book === PALETTE_BOOK) return pick(ask, kind, k, RGB_BOOK).map(r => r === stitch ? paletteOffset : r);
 	const docs = DOCS.filter((d) => d.r.kind === kind && d.r.book === book);
 	const idf = (w) => Math.log(1 + docs.length / docs.filter((d) => d.bag.has(w)).length);
 	const q = words(ask);

@@ -1,16 +1,12 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { RGB_BOOK, PILOT_MAX_BYTES, isPilotBook, pick } from './recipes.mjs';
+import { PILOT_BOOK, RGB_BOOK, PALETTE_BOOK, PILOT_MAX_BYTES, isPilotBook, pick } from './recipes.mjs';
 import { chatml, recipesText, TILE_NOTE } from './prompt.mjs';
 import { TASKS, TILE_HEAD, TILE_TAIL } from './tasks.mjs';
 import { TASKS2 } from './tasks2.mjs';
+import { plan } from './pilot-plan.mjs';
 
-// Ordem fixa do catálogo. O contador de sementes avança até nas tarefas de controle.
-const plan = [
-	['solid', null], ['border', 'rw_offset'], ['disc_corner', 'rw_offset'], ['ring', null],
-	['batched_linear_update', 'rw_rgba'], ['dynamic_growth_safety', 'rw_rgba'],
-];
 const settings = { calls: 1, seed: 1, temp: 0.3, set: 'all', kind: 'tile', few: false, cpu: true,
 	retry: 0, retries: 0, shard: '0/1', tasks: plan.length };
 const sha = text => createHash('sha256').update(text).digest('hex');
@@ -37,7 +33,9 @@ function validate({ summary, tasks, provenance: p }, enabled) {
 			&& task.steps.slice(1).every(s => s.what === 'autofix'), id + ' / tentativas');
 		check(step.effectiveSeed === 1002 + i && step.temperature === settings.temp, id + ' / amostragem');
 		const chosen = enabled ? pick(reference.ask, 'tile', 1, summary.recipeBook) : [];
-		const expected = enabled && recipe ? [summary.recipeBook === RGB_BOOK ? recipe + '_rgb' : recipe] : [];
+		const suffix = summary.recipeBook === PILOT_BOOK ? '' :
+			summary.recipeBook === PALETTE_BOOK && recipe === 'rw_offset' ? '_rgb_palette' : '_rgb';
+		const expected = enabled && recipe ? [recipe + suffix] : [];
 		check(JSON.stringify(chosen.map(r => r.id)) === JSON.stringify(expected)
 			&& JSON.stringify(enabled ? task.recipes : task.recipes ?? []) === JSON.stringify(expected), id + ' / receita');
 		const prompt = chatml(recipesText(chosen, TILE_TAIL) + reference.ask + TILE_NOTE, TILE_HEAD);
@@ -50,7 +48,9 @@ function validate({ summary, tasks, provenance: p }, enabled) {
 }
 
 export function comparePilot(a, b) {
-	validate(a, false);
+	const palette = b.summary.recipeBook === PALETTE_BOOK;
+	if (palette) check(a.summary.recipeBook === RGB_BOOK, 'referência da paleta');
+	validate(a, palette);
 	validate(b, true);
 	const read = (run, path) => path.split('.').reduce((obj, key) => obj?.[key], run.provenance);
 	const known = value => (typeof value === 'string' && value.trim() !== '' && value !== 'unknown') || Number.isFinite(value);
@@ -76,9 +76,9 @@ export function comparePilot(a, b) {
 	});
 	const changed = pass => pairs.filter(r => r.passou[0] !== pass && r.passou[1] === pass).map(r => r.id);
 	return {
-		variavel: ['sem receitas', b.summary.recipeBook], configuracao: settings, verificados: verified, naoVerificados: unverified,
+		variavel: [palette ? RGB_BOOK : 'sem receitas', b.summary.recipeBook], configuracao: settings, verificados: verified, naoVerificados: unverified,
 		promptsSha256: [a.provenance.promptsSha256, b.provenance.promptsSha256],
-		controles: pairs.filter(r => !r.receita).map(r => r.id), ganhos: changed(true), perdas: changed(false), pares: pairs,
+		controles: pairs.filter((r, i) => a.tasks[i].steps[0].promptSha256 === b.tasks[i].steps[0].promptSha256).map(r => r.id), ganhos: changed(true), perdas: changed(false), pares: pairs,
 	};
 }
 
