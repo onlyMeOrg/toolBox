@@ -179,6 +179,21 @@ class TrainDatasetSplitTests(unittest.TestCase):
         ]
         self.assertEqual(composed_ids, ["comp:0"])
 
+    def test_local_checkpoint_identity_binds_weights_and_content(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            for name in ['model.safetensors', 'config.json', 'tokenizer.json', 'tokenizer_config.json', 'examples.jsonl']:
+                (root / name).write_text(name)
+            identity = self.train_mod.local_identity
+            before = identity(root, root / 'examples.jsonl')
+            (root / 'model.safetensors').write_text('changed')
+            after = identity(root, root / 'examples.jsonl')
+            self.assertNotEqual(before, after)
+            (root / 'examples.jsonl').write_text('changed')
+            self.assertNotEqual(after, identity(root, root / 'examples.jsonl'))
+            self.assertNotIn(str(root), before)
+
     def test_checkpoint_key_tracks_hyperparameters_and_exact_order(self):
         k1 = self.train_mod.checkpoint_key(
             "Qwen/Base",

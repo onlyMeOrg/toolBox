@@ -16,6 +16,10 @@ MODULES = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down
 
 def build_parser():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--local-base", type=Path, help="offline Hugging Face snapshot with one safetensors file")
+    parser.add_argument("--adapter-only", action="store_true", help="skip the redundant merged checkpoint")
+    parser.add_argument("--skip-held-loss", action="store_true", help="omit diagnostic passes for local timing probes")
+    parser.add_argument("--recompute", action="store_true", help="trade CPU for lower activation memory")
     parser.add_argument("--examples", default="data/out/examples.jsonl")
     parser.add_argument("--out", required=True)
     parser.add_argument("--epochs", type=int, default=1)
@@ -95,6 +99,16 @@ def prepare_splits(
     return {"train": train, "check": check, "check_variants": check_variants, "held": held}
 
 
+def local_identity(root, examples):
+    # O caminho local não identifica uma versão e não deve ir para o relatório.
+    paths = [root / f for f in ("model.safetensors", "config.json", "tokenizer.json", "tokenizer_config.json")]
+    hashes = []
+    for path in [*paths, Path(examples)]:
+        with path.open("rb") as handle:
+            hashes.append(hashlib.file_digest(handle, "sha256").hexdigest())
+    return ":".join(hashes)
+
+
 def checkpoint_key(base, *, rank, lr, epochs, max_tokens, seed, order_ids):
     return hashlib.sha256(
         json.dumps([base, rank, lr, epochs, max_tokens, seed, order_ids]).encode()
@@ -130,8 +144,16 @@ def main(argv=None):
         splits["held"],
     )
 
-    REVISION = os.environ.get("BASE_REVISION") or None
-    tok = AutoTokenizer.from_pretrained(BASE, revision=REVISION)
+    base = args.local_base or BASE
+    if args.local_base:
+        identity = local_identity(base, args.examples)
+        source = {"local_files_only": True}
+    else:
+        identity = BASE
+        source = {"revision": os.environ.get("BASE_REVISION") or None}
+    tok = AutoTokenizer.from_pretrained(base, **source)
+    if args.local_base:
+        source["use_safetensors"] = True
 
     def encode(r):
         prompt = tok(r["prompt"], add_special_tokens=False).input_ids
@@ -140,8 +162,11 @@ def main(argv=None):
         labels = ([-100] * len(prompt) + answer)[-len(ids):]
         return torch.tensor([ids], device=device), torch.tensor([labels], device=device)
 
-    model = AutoModelForCausalLM.from_pretrained(BASE, revision=REVISION, torch_dtype=torch.float32)
+    model = AutoModelForCausalLM.from_pretrained(base, dtype=torch.float32, **source)
     model = get_peft_model(model, LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05, target_modules=MODULES, task_type="CAUSAL_LM"))
+    if args.recompute:
+        model.config.use_cache = False
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.to(device)
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
 
@@ -165,7 +190,7 @@ def main(argv=None):
     out = Path(args.out)
     ckpt = out / "checkpoint.pt"
     key = checkpoint_key(
-        BASE,
+        identity + (":recompute" if args.recompute else "") + (":skip-held" if args.skip_held_loss else ""),
         rank=args.rank,
         lr=args.lr,
         epochs=args.epochs,
@@ -177,8 +202,11 @@ def main(argv=None):
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 20) * max(0.05, 1 - s / steps))
     adapter = lambda: {n: p.detach().cpu() for n, p in model.named_parameters() if p.requires_grad}
 
-    log = {"base": BASE, "rank": args.rank, "lr": args.lr, "epochs": args.epochs, "trainable": trainable,
+    log = {"base": identity, "rank": args.rank, "lr": args.lr, "epochs": args.epochs, "trainable": trainable,
            "examples": len(train), "variants": sum(1 for r in train if r.get("variant")), "composed": sum(1 for r in train if r["seed"] == "v_compose"), "repairs": sum(1 for r in train if r["kind"] == "repair"), "realRepairs": sum(1 for r in train if r.get("real")), "heldVariants": len(check_variants), "heldSeeds": sorted(held), "heldExamples": len(check), "device": args.device, "threads": torch.get_num_threads(), "steps": []}
+    if args.local_base:
+        log.update(modelType=model.config.model_type, recompute=args.recompute, skipHeldLoss=args.skip_held_loss,
+                   orderSha256=hashlib.sha256(json.dumps([r["id"] for r in order]).encode()).hexdigest())
     step = 0
     running = None
     spent = 0.0
@@ -200,6 +228,7 @@ def main(argv=None):
         print(f"continuing from step {step}/{steps}", flush=True)
     else:
         print(json.dumps({k: v for k, v in log.items() if k != "steps"}), flush=True)
+    if not args.resume and not args.skip_held_loss:
         log["heldBefore"] = held_loss()
         log["heldVariantsBefore"] = held_loss(check_variants)
         print("held-out loss before", round(log["heldBefore"], 4), "variants", round(log["heldVariantsBefore"], 4), flush=True)
@@ -225,7 +254,7 @@ def main(argv=None):
             opt.step(); sched.step(); opt.zero_grad()
             step += 1
             running = loss.item() if running is None else 0.95 * running + 0.05 * loss.item()
-            if step % 20 == 0 or step == 1:
+            if step % 20 == 0 or step == 1 or step == args.stop_at or (args.local_base and step <= 5):
                 log["steps"].append({"step": step, "loss": round(running, 4), "seconds": round(spent + time.time() - start)})
                 print(f"step {step}/{steps} loss {running:.4f} {spent + time.time() - start:.0f} s", flush=True)
             if args.save_every and step % args.save_every == 0 and step < last:
@@ -238,18 +267,22 @@ def main(argv=None):
     except KeyboardInterrupt:
         opt.zero_grad()
         save()
+        if args.local_base:
+            (out / "progress.json").write_text(json.dumps(log, indent=2) + "\n")
         print(f"stopped at step {step}/{steps}; the same command with --resume continues", flush=True)
         raise SystemExit(3 if paused else 1)
 
-    log["heldAfter"] = held_loss()
-    log["heldVariantsAfter"] = held_loss(check_variants)
-    log["seconds"] = round(spent + time.time() - start)
-    print("held-out loss after", round(log["heldAfter"], 4), "variants", round(log["heldVariantsAfter"], 4), flush=True)
+    if not args.skip_held_loss:
+        log["heldAfter"] = held_loss()
+        log["heldVariantsAfter"] = held_loss(check_variants)
+        print("held-out loss after", round(log["heldAfter"], 4), "variants", round(log["heldVariantsAfter"], 4), flush=True)
     out.mkdir(parents=True, exist_ok=True)
+    log["seconds"] = round(spent + time.time() - start)
     model.save_pretrained(out / "adapter")
-    merged = model.merge_and_unload().to("cpu")
-    merged.save_pretrained(out / "merged")
-    tok.save_pretrained(out / "merged")
+    if not args.adapter_only:
+        merged = model.merge_and_unload().to("cpu")
+        merged.save_pretrained(out / "merged")
+        tok.save_pretrained(out / "merged")
     (out / "log.json").write_text(json.dumps(log, indent="\t") + "\n")
     ckpt.unlink(missing_ok=True)
     print("written to", out)
