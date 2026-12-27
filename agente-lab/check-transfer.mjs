@@ -1,0 +1,17 @@
+import { loadPlaywright } from './browser.mjs';
+import { startServer } from './serve.mjs';
+
+const server = await startServer(0);
+const browser = await loadPlaywright().chromium.launch({ args:['--mute-audio'] });
+try {
+	const page = await browser.newPage();
+	page.on('pageerror',e=>console.error(e.message));
+	await page.goto(server.origin+'/lab/lab.html?checkTransfer=1');
+	await page.waitForFunction(()=>window.R?.done,null,{ timeout:180000 });
+	const result = await page.evaluate(()=>window.R);
+	if (result.error || !result.checked?.length) throw new Error(result.error || 'Sem controles.');
+	console.log(JSON.stringify(result.checked));
+} finally {
+	await browser.close();
+	server.close();
+}
