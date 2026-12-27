@@ -1,12 +1,13 @@
 import { loadPlaywright } from './browser.mjs';
 import { startServer } from './serve.mjs';
 
+const mode = process.argv[2] === '--curriculum' ? 'curriculum' : 'controls';
 const server = await startServer(0);
 const browser = await loadPlaywright().chromium.launch({ args:['--mute-audio'] });
 try {
 	const page = await browser.newPage();
 	page.on('pageerror',e=>console.error(e.message));
-	await page.goto(server.origin+'/lab/lab.html?checkTransfer=1');
+	await page.goto(server.origin+'/lab/lab.html?checkTransfer='+mode);
 	await page.waitForFunction(()=>window.R?.done,null,{ timeout:180000 });
 	const result = await page.evaluate(()=>window.R);
 	if (result.error || !result.checked?.length) throw new Error(result.error || 'Sem controles.');

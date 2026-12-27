@@ -2,6 +2,10 @@ import { plan } from './transfer.mjs';
 import { TILE_HEAD, TILE_TAIL } from './tasks.mjs';
 
 export async function verify(judge) {
+	if (new URLSearchParams(location.search).get('checkTransfer') === 'curriculum') {
+		const { curriculum } = await import('./data/transfer-curriculum.mjs');
+		return curriculum(judge);
+	}
 	const checked = [];
 	async function expect(task,code,stage) {
 		const result = await judge(task,code);
