@@ -1,5 +1,8 @@
 # agente-lab
 
+Para avaliar a criação visual, comece pela [auditoria do treino e dos testes](results/auditoria-visual.md).
+O histórico abaixo inclui versões com outros catálogos e misturas.
+
 O laboratório do agente de [outropedro.com.br/agente/](https://outropedro.com.br/agente/): um conjunto
 de medição e o laço do agente, rodando num Chromium sem tela com o mesmo compilador de Rust que a
 página usa. Serve para dar um número a cada versão do modelo e do laço.
@@ -151,8 +154,11 @@ O que foi medido e o que não foi:
   operação faltar, `PYTORCH_ENABLE_MPS_FALLBACK=1` antes do comando faz essa parte voltar para a CPU.
 - **O treino continua de onde parou.** A cada 25 passos (`--save-every`) ele grava
   `runs/<nome>/checkpoint.pt` (uns 100 MB, apagado ao terminar), e também ao receber Ctrl+C. O mesmo
-  comando com `--resume` no fim continua dali; se as opções ou os exemplos mudaram, ele recusa em vez
-  de misturar. Conferido em CPU: parar no passo 3 e continuar até o 6 deu exatamente os mesmos pesos
+  comando com `--resume` no fim continua dali. A chave remota agora inclui o SHA-256 dos
+  exemplos e a revisão resolvida pelo modelo ou, na ausência dela, `BASE_REVISION`.
+  Fixe essa variável no commit completo. Sem revisão identificável, mudanças na origem
+  podem passar despercebidas. Para retomar checkpoints remotos anteriores, use o commit
+  que os gerou. A chave local foi preservada. Use só checkpoints próprios e confiáveis. Conferido em CPU: parar no passo 3 e continuar até o 6 deu exatamente os mesmos pesos
   que rodar os 6 direto (diferença 0). Se a máquina desligar sem aviso, perdem-se no máximo os
   passos desde a última gravação. Com `--device mps` a continuação funciona, mas a igualdade exata
   não foi conferida. `--stop-after S` faz a pausa sozinho: depois de S segundos de treino nesta
