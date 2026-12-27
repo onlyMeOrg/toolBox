@@ -38,3 +38,19 @@ test('technical-en-pt-v1 selects by operation in both languages without model ca
 	assert.throws(() => selectTechnical('Reuse the RGBA buffer.', 'tile', 'unknown'));
 	assert.throws(() => pick('Reuse the RGBA buffer.', 'tile', 1, selector));
 });
+
+// Casos revelados depois do desenvolvimento. Registrar as limitações de v1
+// separadamente do contrato desejado, sem promover nenhuma decisão a pick.
+test('technical-en-pt-v1 diagnostic records five known mistakes on disclosed contrasts', async () => {
+	const { selectTechnical } = await import('../recipes.mjs');
+	const contrasts = [
+		['origin-en', null, 'Draw a circle centered at (32,24). Mark (0,0) with a dot.'],
+		['origin-pt', null, 'Desenhe um círculo com centro em (32,24). Marque um ponto em (0,0).'],
+		['deny-en', null, 'Reuse of the RGBA buffer is forbidden.'],
+		['deny-pt', null, 'É proibido reutilizar o buffer de pixels.'],
+		['reuse-pt', buffer, 'Reaproveite o buffer RGBA.'],
+	];
+	const actual = contrasts.map(([, , text]) => selectTechnical(text, 'tile', selector));
+	assert.deepEqual(actual, [offset,offset,buffer,buffer,null]);
+	assert.ok(contrasts.every(([, expected], i) => actual[i] !== expected));
+});

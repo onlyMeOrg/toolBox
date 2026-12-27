@@ -18,6 +18,21 @@ de recorte, subtração ou reuso de memória. Normalizar acentos facilita a busc
 Os termos de cada idioma são explícitos. São testes de desenvolvimento, sem
 tradução automática, avaliação independente ou inferência em português.
 
+### Limites do seletor experimental
+
+Na avaliação independente comunicada na revisão, v1 acertou 7 de 12
+pedidos. A lista original completa não acompanha este PR. Os cinco
+[contrastes diagnósticos](../tests/selector.test.mjs) registram os tipos
+de erro observados, com frases explícitas para reprodução. Um marcador
+em (0,0) não determina o centro de outro objeto, uma proibição pode vir
+depois da operação e “reaproveite” também pede reuso.
+
+Esses exemplos agora pertencem ao desenvolvimento. O teste registra
+as divergências de v1 e não certifica correção. Uma versão futura precisa
+de outra avaliação independente. Mantive a seleção de v2 no piloto,
+a variante estrutural sob opção explícita e o padrão sem receitas.
+A [avaliação posterior das bases](base-parity.md) atualiza a revisão histórica abaixo.
+
 ## Conteúdo com seleção fixa
 
 C e E usaram os mesmos IDs escolhidos pela v2, inclusive em `border`. O seletor
