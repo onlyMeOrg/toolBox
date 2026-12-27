@@ -40,3 +40,20 @@ test('composition runs reject mixing training conditions', async()=>{
 	q.set('retry','1');
 	assert.throws(()=>checkConfig(q));
 });
+
+test('visual audit rejects a pass without measurements and a frozen sequence',async()=>{
+	const {auditTasks}=await import('../transfer-report.mjs');
+	const {chatml,TILE_NOTE}=await import('../prompt.mjs');
+	const {TILE_HEAD}=await import('../tasks.mjs');
+	const {createHash}=await import('node:crypto');
+	const rows=compositions().map((t,i)=>({
+		id:t.id,kind:t.kind,pass:true,modelCalls:1,autofixes:0,direct:'pass',last:'pass',
+		visual:assess(t,framesAt(t.field)),steps:[{what:'write',temperature:0.3,effectiveSeed:5002+i,genMs:10,
+			tokens:12,promptTokens:100,promptSha256:createHash('sha256').update(chatml(t.ask+TILE_NOTE,TILE_HEAD)).digest('hex')}]
+	}));
+	assert.equal(auditTasks(rows,5,compositions())[0].length,12);
+	rows[0].visual.motion=0;
+	assert.throws(()=>auditTasks(rows,5,compositions()));
+	delete rows[0].visual;
+	assert.throws(()=>auditTasks(rows,5,compositions()));
+});

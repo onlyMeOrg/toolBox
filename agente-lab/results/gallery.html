@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forma e fase · Outro Pedro</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101115;color:#f5f2ea;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1130px;margin:auto;padding:28px 4vw 64px}
+header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid #35363d}
+small,output,code,header{font:13px/1.6 ui-monospace,monospace;letter-spacing:.02em}
+header,small,p{color:#b5b7bf}header b,output{color:#dcf760}
+h1,h2{font-weight:500;letter-spacing:-.055em;line-height:1.08}
+h1{font-size:clamp(40px,6vw,76px);margin:30px 0 12px}
+h2{font-size:32px;margin:10px 0}
+p{margin:8px 0 18px;max-width:66ch}
+button,select{cursor:pointer;background:#1d1f26;color:inherit;border:1px solid #444550;padding:10px 15px;border-radius:30px;font:inherit}
+button:hover,select:hover{border-color:#dcf760}button[aria-pressed=true]{background:#dcf760;color:#14141c;border-color:#dcf760}
+nav{justify-content:start;margin:24px 0 20px}
+section{display:grid;grid-template-columns:1.35fr 1fr;gap:32px;align-items:center}
+canvas{display:block;width:100%;height:auto;border-radius:12px}#live{aspect-ratio:4/3}
+input{width:100%;accent-color:#dcf760;cursor:pointer;margin:10px 0 18px}
+code{display:block;color:#f3cc9b;margin:10px 0 20px;padding:12px;background:#202027;border-radius:8px}
+footer{border-top:1px solid #35363d;margin-top:40px;padding-top:28px}
+.refs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.refs small{display:block;margin-top:5px}
+@media(max-width:760px){section{grid-template-columns:1fr;gap:14px}.refs{grid-template-columns:1fr 1fr}nav button{padding:8px 10px;font-size:14px}}
+</style>
+<main>
+<header><b>OUTRO PEDRO　/　AGENTE</b><span>LABORATÓRIO DE EQUAÇÕES　01—04</span></header>
+<h1>Forma e fase</h1>
+<p>Explore como uma equação desenha luz. Mude um parâmetro, escolha uma paleta ou percorra um ciclo inteiro.</p>
+<nav id="tabs" aria-label="Estudos"></nav>
+<section>
+<div><canvas width="512" height="384" id="live" aria-label="Equação desenhada ao vivo"></canvas><small>Simulação contínua · JavaScript · sem inferência</small></div>
+<div>
+<h2 id="title"></h2><p id="effect"></p><code id="eq"></code>
+<div class="line"><label for="param" id="label"></label><output id="value"></output></div>
+<input type="range" id="param">
+<div class="line"><label for="phase">Fase</label><output id="clock"></output></div>
+<input type="range" id="phase" min="0" max="1000" value="0">
+<div class="line"><select aria-label="Paleta" id="color"><option>Lagoa</option><option>Coral</option><option>Jade</option><option>Ametista</option></select><button id="play">Animar</button><button id="reset">Restaurar</button></div>
+</div>
+</section>
+<footer>
+<h2>Referências em Rust</h2>
+<p>Os dois primeiros quadros isolam o efeito de k. Os dois últimos combinam equações reservadas para avaliação. São referências autorais renderizadas em Wasm, com 64 × 48 pixels. Mova a fase para comparar cinco instantes.</p>
+<div class="refs" id="refs"></div>
+</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), {sin,cos,exp,hypot,atan2,abs,PI}=Math;
+const sets=[
+ ['Faixas','Frequência','Aumentar k aproxima as cristas. A amplitude permanece em seis pixels.','L = ½ + ½ cos(0,42 (y − 6 sen(kx + p)))',.02,.5,.01,.1,.32,(x,y,p,k)=>(1+cos(.42*(y-6*sin(k*x+p))))/2],
+ ['Roseta','Pétalas','Cada unidade de k acrescenta uma pétala. A fase desloca a curva polar e gira a flor.','L = exp(−0,42 |r − 14 − 6 cos(kθ − p)|)',2,12,1,3,7,(x,y,p,k)=>exp(-.42*abs(hypot(x,y)-14-6*cos(k*atan2(y,x)-p)))],
+ ['Losango','Suavização','Quanto maior k, mais lentamente a luz decai para os dois lados do contorno.','L = exp(−||x| + |y| − 19 − 4 sen(p)| / k)',.5,14,.5,1,8,(x,y,p,k)=>exp(-abs(abs(x)+abs(y)-19-4*sin(p))/k)],
+ ['Interferência','Inclinação','A segunda onda cruza a primeira. Aumentar k estreita as regiões em que as duas se anulam.','L = ½ + ¼ (sen(0,4x + p) + sen(0,35x + ky − p))',0,.6,.01,.05,.26,(x,y,p,k)=>.5+.25*(sin(.4*x+p)+sin(.35*x+k*y-p))]
+];
+const colors=[[[11,8,42],[19,151,181],[250,246,176]],[[18,5,40],[196,36,90],[255,223,132]],[[8,25,45],[34,169,141],[239,248,210]],[[23,8,54],[124,61,199],[253,188,141]]];
+const ctx=$('live').getContext('2d'), img=ctx.createImageData(512,384), sprite=new Image();
+let selected=1, playing=false, stamp=0;
+const mini=Array.from({length:4},()=>{
+ const box=document.createElement('div'),c=document.createElement('canvas'),s=document.createElement('small');
+ c.width=64;c.height=48;box.append(c,s);$('refs').append(box);return [c.getContext('2d'),s];
+});
+function draw(){
+ const d=sets[selected],k=+$('param').value,t=+$('phase').value,p=t*PI/500,pal=colors[$('color').selectedIndex];
+ $('value').textContent='k = '+k.toLocaleString('pt-BR');$('clock').textContent=t+' ms';
+ for(let y=0;y<384;y++)for(let x=0;x<512;x++){
+  const i=4*(512*y+x),l=2*d[9](x/8-32,y/8-24,p,k),j=l<1?0:1;
+  for(let c=0;c<3;c++)img.data[i+c]=(1+j-l)*pal[j][c]+(l-j)*pal[j+1][c];
+  img.data[i+3]=255;
+ }
+ ctx.putImageData(img,0,0);
+ if(sprite.naturalWidth)mini.forEach(([g,s],i)=>{
+  const n=Math.round(t/250);
+  g.drawImage(sprite,64*n,48*[selected*2,selected*2+1,8,9][i],64,48,0,0,64,48);
+  s.textContent=[...d.slice(7,9).map(v=>'k = '+v.toLocaleString('pt-BR')),'Maré','Lanterna'][i]+' · '+n*250+' ms';
+ });
+}
+function pause(){playing=false;$('play').textContent='Animar'}
+function choose(i){
+ pause();selected=i;const d=sets[i];
+ [...$('tabs').children].forEach((b,n)=>b.setAttribute('aria-pressed',i===n));
+ $('title').textContent=d[0];$('label').textContent=d[1];$('effect').textContent=d[2];$('eq').textContent=d[3];
+ Object.assign($('param'),{min:d[4],max:d[5],step:d[6],value:d[8]});
+ $('phase').value=0;$('color').selectedIndex=i;draw();
+}
+sets.forEach((d,i)=>{const b=document.createElement('button');b.textContent=d[0];b.onclick=()=>choose(i);$('tabs').append(b)});
+function tick(now){
+ if(!playing)return;
+ if(now-stamp>=40){$('phase').value=(+$('phase').value+Math.round((now-stamp)/5))%1000;stamp=now;draw()}
+ requestAnimationFrame(tick);
+}
+$('play').onclick=()=>{if(playing)return pause();playing=true;$('play').textContent='Pausar';stamp=performance.now();requestAnimationFrame(tick)};
+$('reset').onclick=()=>choose(selected);
+$('phase').oninput=()=>{pause();draw()};$('param').oninput=$('color').oninput=draw;
+sprite.onload=draw;sprite.src='equations.png';choose(1);
+</script>
+</html>
