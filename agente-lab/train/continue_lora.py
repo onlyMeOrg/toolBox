@@ -31,6 +31,12 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def training_rate(arm):
+    if arm not in ("standard", "low"):
+        raise ValueError(arm)
+    return 0.000005 if arm == "low" else 0.00002
+
+
 def main():
     import torch
     from peft import PeftModel
@@ -41,6 +47,7 @@ def main():
     parser.add_argument("--index", required=True, type=int, choices=[0, 1])
     parser.add_argument("--data", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--arm", choices=["standard", "low"], default="standard")
     args = parser.parse_args()
     torch.set_num_threads(2)
     torch.manual_seed(1)
@@ -54,7 +61,7 @@ def main():
                parent=sha(args.adapter/"adapter_model.safetensors"), order=[p[0] for p in pairs],
                tokenHash=hashlib.sha256(json.dumps(pairs).encode()).hexdigest(),
                tokens=sum(len(p)+len(a) for _,p,a in pairs), labels=sum(len(a) for _,_,a in pairs),
-               seed=1, lr=0.00002, steps=[])
+               seed=1, lr=training_rate(args.arm), steps=[])
     raw = AutoModelForCausalLM.from_pretrained(base, local_files_only=True, use_safetensors=True, dtype=torch.float32)
     model = PeftModel.from_pretrained(raw, args.adapter, is_trainable=True, local_files_only=True)
     model.config.use_cache = False

@@ -6,6 +6,15 @@ export async function verify(judge) {
 		const { curriculum } = await import('./data/transfer-curriculum.mjs');
 		return curriculum(judge);
 	}
+	if (new URLSearchParams(location.search).get('checkTransfer')==='mix') {
+		const { curriculum } = await import('./data/transfer-curriculum.mjs');
+		const { examples, dev } = await import('./data/review-curriculum.mjs');
+		const { review, assertSeparate } = await import('./review.mjs');
+		assertSeparate(review(),[...examples,...dev]);
+		assertSeparate(dev,examples);
+		await curriculum(judge,dev);
+		return curriculum(judge,examples);
+	}
 	const checked = [];
 	async function expect(task,code,stage) {
 		const result = await judge(task,code);

@@ -16,3 +16,10 @@ class CurriculumTest(unittest.TestCase):
                 prepare(bad, str.encode, str.encode)
         with self.assertRaises(ValueError):
             prepare(rows, str.encode, lambda s: str.encode(s+'x'))
+
+    def test_review_rate_is_opt_in(self):
+        from continue_lora import training_rate
+        self.assertEqual(training_rate("standard"), 2e-5)
+        self.assertEqual(training_rate("low"), 5e-6)
+        with self.assertRaises(ValueError):
+            training_rate("auto")

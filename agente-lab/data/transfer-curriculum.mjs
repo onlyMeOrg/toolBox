@@ -45,9 +45,9 @@ const samples = [
 		(x,y,t)=>x===Math.floor(t/25)%64 ? [255,0,255,255] : [0,0,0,255]),
 ];
 
-export async function curriculum(judge) {
+export async function curriculum(judge,tasks=samples) {
 	const rows = [];
-	for (const task of samples) {
+	for (const task of tasks) {
 		const { id, ask, solution, broken, stage } = task;
 		const good = await judge(task,solution);
 		const bad = await judge(task,broken);

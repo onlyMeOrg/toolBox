@@ -27,3 +27,17 @@ test('review uses separate seeds and refuses extra treatments', async () => {
 	q.set('seed','1'); assert.throws(()=>checkConfig(q));
 	q.set('seed','3'); q.set('recipes','1'); assert.throws(()=>checkConfig(q));
 });
+
+test('review curriculum separates holdout and dev from eight verified solutions', async () => {
+	const { examples, dev } = await import('../data/review-curriculum.mjs');
+	const { curriculum } = await import('../data/transfer-curriculum.mjs');
+	assertSeparate(review(),examples);
+	assertSeparate(review(),dev);
+	assertSeparate(dev,examples);
+	assert.equal(examples.filter(t=>t.replay).length,2);
+	const rows = await curriculum(async(t,s)=>({stage:s===t.solution?'pass':t.stage,
+		diags:[{level:'error',code:'E0308',message:'types'}]}),examples);
+	assert.equal(rows.length,16);
+	assert.equal(rows.filter(r=>r.stage==='compile').length,4);
+	assert.equal(rows.filter(r=>r.stage==='wrong').length,3);
+});
