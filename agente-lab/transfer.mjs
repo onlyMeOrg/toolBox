@@ -91,10 +91,11 @@ export function score(task, { frames, viewBytes, memoryBytes, lastFrameGrowth })
 }
 
 export function checkConfig(q) {
-	const review = q.get('transfer')==='review';
-	const args = { calls:'1', cpu:'1', temp:'0.3', transfer:review?'review':'1' };
-	if (!(review?['3','4']:['1','2']).includes(q.get('seed')) || Object.entries(args).some(([k,v]) => q.get(k)!==v) ||
+	const mode = q.get('transfer');
+	const seeds = mode==='visual'?['5']:mode==='review'?['3','4']:['1','2'];
+	const args = { calls:'1', cpu:'1', temp:'0.3', transfer:mode==='visual'||mode==='review'?mode:'1' };
+	if (!seeds.includes(q.get('seed')) || Object.entries(args).some(([k,v]) => q.get(k)!==v) ||
 		[...q.keys()].some(k => !Object.hasOwn(args,k) && !['seed','model'].includes(k))) {
-		throw new Error('Use --transfer com semente 1 ou 2 ou --review com 3 ou 4. Exige --calls 1 --cpu --temp 0.3 sem outros tratamentos.');
+		throw new Error('Use --transfer com semente 1 ou 2, --review com 3 ou 4, ou --visual com 5. Exige --calls 1 --cpu --temp 0.3 sem outros tratamentos.');
 	}
 }

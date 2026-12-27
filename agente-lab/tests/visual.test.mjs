@@ -18,3 +18,25 @@ test('art direction tolerates palette changes but requires shape, motion, alpha 
 		assert.ok(!assess(task,frames).pass);
 	}
 });
+
+test('visual pairs vary a parameter, reject their opposite and keep held compositions separate',async()=>{
+	const {studies,checkStudy}=await import('../data/equations.mjs');
+	const {assertSeparate}=await import('../review.mjs');
+	assertSeparate(studies,compositions());
+	assert.equal(studies.length,8);
+	for (const [i,s] of studies.entries()) {
+		const other=studies[i^1];
+		assert.ok(checkStudy(s,framesAt(s.field),false));
+		assert.ok(!checkStudy(s,framesAt(other.field),false));
+		assert.notEqual(s.en,s.pt);
+		assert.equal(s.family,other.family);
+	}
+});
+
+test('composition runs reject mixing training conditions', async()=>{
+	const {checkConfig}=await import('../transfer.mjs');
+	const q=new URLSearchParams('transfer=visual&seed=5&cpu=1&calls=1&temp=0.3');
+	checkConfig(q);
+	q.set('retry','1');
+	assert.throws(()=>checkConfig(q));
+});

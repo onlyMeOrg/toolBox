@@ -1,7 +1,10 @@
 import { loadPlaywright } from './browser.mjs';
 import { startServer } from './serve.mjs';
 
-const mode = process.argv[2] === '--mix' ? 'mix' : process.argv[2] === '--review' ? 'review' : process.argv[2] === '--curriculum' ? 'curriculum' : 'controls';
+import { writeFileSync } from 'node:fs';
+
+const mode = (process.argv[2] ?? '--controls').slice(2);
+if (!['visual','mix','review','curriculum','controls'].includes(mode)) throw new Error('Modo inválido');
 const server = await startServer(0);
 const browser = await loadPlaywright().chromium.launch({ args:['--mute-audio'] });
 try {
@@ -11,6 +14,7 @@ try {
 	await page.waitForFunction(()=>window.R?.done,null,{ timeout:180000 });
 	const result = await page.evaluate(()=>window.R);
 	if (result.error || !result.checked?.length) throw new Error(result.error || 'Sem controles.');
+	if (result.sheet && process.argv[3]) writeFileSync(process.argv[3],Buffer.from(result.sheet.split(',')[1],'base64'),{flag:'wx'});
 	console.log(JSON.stringify(result.checked));
 } finally {
 	await browser.close();

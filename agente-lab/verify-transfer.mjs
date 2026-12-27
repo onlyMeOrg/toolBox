@@ -2,6 +2,26 @@ import { plan } from './transfer.mjs';
 import { TILE_HEAD, TILE_TAIL } from './tasks.mjs';
 
 export async function verify(judge) {
+	if (new URLSearchParams(location.search).get('checkTransfer')==='visual') {
+		const { visualPairs, studies } = await import('./data/equations.mjs');
+		const { compositions } = await import('./visual.mjs');
+		const { assertSeparate } = await import('./review.mjs');
+		assertSeparate(compositions(),studies);
+		const {rows,snapshots} = await visualPairs(judge);
+		for (const task of compositions().filter(t=>t.id.endsWith('-pt'))) {
+			const ref=await judge(task,task.solution);
+			const frozen=await judge(task,task.solution.replace('t_ms as f32','0.0'));
+			if (ref.stage!=='pass' || frozen.stage!=='wrong') throw new Error(task.id+' '+JSON.stringify(ref.visual));
+			snapshots.push(ref.frames);
+		}
+		const canvas=document.createElement('canvas');
+		canvas.width=320; canvas.height=48*snapshots.length;
+		const ctx=canvas.getContext('2d');
+		snapshots.forEach((frames,y)=>frames.forEach((px,x)=>
+			ctx.putImageData(new ImageData(new Uint8ClampedArray(px),64,48),64*x,48*y)));
+		window.R.sheet=canvas.toDataURL();
+		return rows;
+	}
 	if (new URLSearchParams(location.search).get('checkTransfer') === 'curriculum') {
 		const { curriculum } = await import('./data/transfer-curriculum.mjs');
 		return curriculum(judge);

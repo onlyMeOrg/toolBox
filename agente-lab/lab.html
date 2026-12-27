@@ -29,7 +29,8 @@ if (BOOK !== undefined || palette) {
 const transfer = P.has('transfer') || P.has('checkTransfer') ? await import('./transfer.mjs') : null;
 if (transfer) {
   if (!P.has('checkTransfer')) transfer.checkConfig(P);
-  const rows = P.get('transfer')==='review' ? (await import('./review.mjs')).review() : transfer.plan();
+  const rows = P.get('transfer')==='visual' ? (await import('./visual.mjs')).compositions()
+    : P.get('transfer')==='review' ? (await import('./review.mjs')).review() : transfer.plan();
   TASKS.splice(0, TASKS.length, ...rows);
 }
 const parity = P.has('parity') ? await import('./parity.mjs') : null;
@@ -174,6 +175,16 @@ async function judge(task, code) {
   const r = await compile('build', code);
   if (r.code !== 0) return { stage: 'compile', diags: r.diags, out: r.out };
   const t = await runTile(r, task.times, task.growthBytes); if (t.error) return { stage: 'run', out: t.error };
+  if (task.field) {
+    if (t.lastFrameGrowth<task.growthBytes || t.viewBytes!==t.memoryBytes) return {stage:'run',out:'stale view'};
+    if (task.palette) {
+      const {checkStudy} = await import('./data/equations.mjs');
+      return {stage:checkStudy(task,t.frames)?'pass':'wrong',frames:t.frames};
+    }
+    const {assess} = await import('./visual.mjs');
+    const visual = assess(task,t.frames);
+    return {stage:visual.pass?'pass':'wrong',visual,frames:t.frames};
+  }
   if (task.rgba) {
     const result = transfer.score(task,t);
     return { stage: result.pass ? 'pass' : 'wrong', errors:result.errors };
@@ -214,6 +225,7 @@ for (const [n, task] of schedule.entries()) {
     }
     log(task.id, '|', v.stage, '| calls', rec.modelCalls, 'autofixes', rec.autofixes, '|', g.genMs, 'ms', g.tokens, 'tok |', (v.stage === 'compile' ? describe(code, v.diags) : v.out ?? '').split('\n').slice(0, 2).join(' / ').slice(0, 170));
     rec.last = v.stage;
+    if (v.visual) rec.visual = v.visual;
     if (v.errors) rec.frameErrors = v.errors;
     if (v.samples) rec.samples = v.samples;
     if (v.stage === 'pass') { rec.pass = true; break; }
