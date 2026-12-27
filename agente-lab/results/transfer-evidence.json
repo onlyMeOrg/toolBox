@@ -1,0 +1,218 @@
+{
+  "models": {
+    "2-raw": "21475d6f27686e21967afe8ef3386c4fa59863acd0bc64b46f6843bea45492b8",
+    "3-raw": "28f6a6e66fd060450842d760445a5968e7c7cec1cd45cc3e8668dd0ba1fb641d",
+    "2-tuned": "5216c3ddad99077d8db884a8437d29fc7cd7a1445f1bc776094800fb0d47f956",
+    "3-tuned": "6ededd0d3de776fe6ebc07df128f701512ca423cb16e2f7998f408286d65c726",
+    "2-plus": "55d8fd2d7430fa8adb1a60f06642782d64856f60cc66c1e3394d5105a0cc6411",
+    "3-plus": "8da1dc145565d1336b19c4721458f48027ec97c96ae244d045d0479ae70b6276"
+  },
+  "sources": {
+    "transfer.mjs": "4b372a39063ec8197f3ec9ac9a278ca39da9364fd543fe2733e5b0ffe2c0c317",
+    "lab.html": "2bd8334c3bcb934dbeba81193447a66d3141167778d5211589f3bac02e5c7463",
+    "tasks.mjs": "f75dd7c024226f60b9508f5454a28b7b25c629930b5bc8eea916d3be94cc3948",
+    "prompt.mjs": "a42dd96cb27b7e0263bc111569b4a733f0c1dd67fdf5dc1d20d777c2b15d69e2",
+    "engine.mjs": "b6dcf45da448a8ef06f4d22ef3dcb265f79eb3bc25e793b5b6717d3b1f934636",
+    "run.mjs": "4638d232b18ee73a6705e542d700b75c57e747706b6617dc3aa33f1ad76d54de",
+    "data/transfer-curriculum.mjs": "dee5be8ba1b68eeb946d2530d39bb234ea23e714f782bb10a0767680f73b962d",
+    "train/continue_lora.py": "1366cafecc9c788daaae926243a92fb6ed41f2dde9c7b08053545ed819fb0330"
+  },
+  "provenance": {
+    "seedPolicy": "legacy-global-counter-v1",
+    "promptsSha256": "b0d06c2a3e34885b1b75b90b599842a620ba2f1835600b867a81f482830ba088",
+    "catalogSha256": "9431a7f0aeaada4e0cbf0030bab22efaa5b8ca705fe2536ae7bbf5f72999a562",
+    "runtime": {
+      "variant": "main",
+      "variantEvidence": "http-response",
+      "wasmSha256": "4479bbad00e1d88b434c846313ceac3e47b4fb96107e691546e78ea3d99f62f5",
+      "mainSha256": "4479bbad00e1d88b434c846313ceac3e47b4fb96107e691546e78ea3d99f62f5",
+      "compatSha256": "unknown",
+      "indexSha256": "39fe66c525981b00933f01f2d974cca051fd408cac27cf00720f8daf0421ac39",
+      "packageVersion": "4.1.0",
+      "compatPackageVersion": "4.1.0",
+      "backend": "unknown",
+      "threads": 4,
+      "multithread": true
+    },
+    "compiler": {
+      "tag": "toolchain-2026-10-19-f529863",
+      "workerSha256": "d239f786ee7cb8153aaab2eedd6be1b05be15dac8e1e2f2244b95ad5ea41a7b3",
+      "manifestSha256": "da4d9109b6eab3a990bcd4ace97741429c383036d2222f4d61f0df2f213a8845",
+      "declaredRustcGzipSha256": "18b07e38ca14e3e3490911e29071670c29ab63355d4d8cc9301e2b9d6679d20e",
+      "declaredWildGzipSha256": "956fe2e2ceb3e9b4e1092720d9277af55f0f0b1de26472a0a94075d031621eef"
+    },
+    "host": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "hardware": "unknown",
+      "browserVersion": "159.0.8154.6"
+    }
+  },
+  "training": {
+    "2": {
+      "data": "35d8d8f97e78f4976e0634ec8f7baa79ef437d58b71df01a44fdf9a78fd5d20b",
+      "base": "f9523886352217ded3aeeef552b381af79d568c6d49a4b9e423288cea56b0a44",
+      "parent": "eb6cb9d78b3a90aac72e92894e4c5c09e341d3f1389550663a145955e4eea643",
+      "order": [
+        "prefix-write",
+        "bands-write",
+        "debt-write",
+        "runner-write",
+        "clock-write",
+        "vacancy-repair",
+        "prefix-repair",
+        "ruler-write",
+        "clock-repair",
+        "bands-repair",
+        "runner-repair",
+        "debt-repair",
+        "ramp-write",
+        "ramp-repair",
+        "ruler-repair",
+        "vacancy-write"
+      ],
+      "tokenHash": "8c24934b931e47744cd3461e2ed76919ac09798cfad6a3e8c8e5c48a618e6759",
+      "tokens": 6062,
+      "labels": 736,
+      "seed": 1,
+      "lr": 2e-05,
+      "trainable": 8798208,
+      "half": "817df3a57f373d88543c28d6ae943f0947528b4145718582cfe9e08736e14f3a",
+      "adapter": "36380f20cf31b67ef970a349649b8a0bcfe8db6d07343b4a0fe64bac0f3866ed",
+      "logSha256": "cbc2acf62098f9406a6bc326f53da415f810483dea132b286e76057da18c523e",
+      "seconds": 55.68
+    },
+    "3": {
+      "data": "35d8d8f97e78f4976e0634ec8f7baa79ef437d58b71df01a44fdf9a78fd5d20b",
+      "base": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+      "parent": "900d62ed40e28d71f5bd061dee3c0b5fcab397d3b58856cd5d432f43ccfbd94b",
+      "order": [
+        "prefix-write",
+        "bands-write",
+        "debt-write",
+        "runner-write",
+        "clock-write",
+        "vacancy-repair",
+        "prefix-repair",
+        "ruler-write",
+        "clock-repair",
+        "bands-repair",
+        "runner-repair",
+        "debt-repair",
+        "ramp-write",
+        "ramp-repair",
+        "ruler-repair",
+        "vacancy-write"
+      ],
+      "tokenHash": "8c24934b931e47744cd3461e2ed76919ac09798cfad6a3e8c8e5c48a618e6759",
+      "tokens": 6062,
+      "labels": 736,
+      "seed": 1,
+      "lr": 2e-05,
+      "trainable": 10092544,
+      "half": "9925dc408e4e77e9a3b5c05b1c4c001bd05c3a6995df735c010a9931c4e4942e",
+      "adapter": "c4e7d599b2cec3ac96139142fd0f36b4d9a8c4514777f72676881b5c8d9ffda2",
+      "logSha256": "478b1ac77469813f834698986bd446422c8ec05bad778cb14c1524c9e20584cd",
+      "seconds": 64.46
+    }
+  },
+  "measurements": {
+    "2-raw1": {
+      "checkoutHead": "3a37906c42feec709edf1528c4aad49810d2f620",
+      "sha256": "23b852c774b8c678fffa4a1d3c5c6eaba74f024929c860a3ea348d47788e9e0f",
+      "loadMs": 1179,
+      "cliMs": 54811,
+      "maxRendererRssKiB": 1533040,
+      "observations": 107
+    },
+    "2-raw2": {
+      "checkoutHead": "3a37906c42feec709edf1528c4aad49810d2f620",
+      "sha256": "db1c6b9e12aad7ff242ef99e9054334362ca02a787de541d007d5d621018365b",
+      "loadMs": 2637,
+      "cliMs": 125576,
+      "maxRendererRssKiB": 1335712,
+      "observations": 247
+    },
+    "3-raw1": {
+      "checkoutHead": "3a37906c42feec709edf1528c4aad49810d2f620",
+      "sha256": "a20f57e3d9290a81795d46ae95498f5f64be35349884128dccea4017821ea34f",
+      "loadMs": 1768,
+      "cliMs": 148532,
+      "maxRendererRssKiB": 1762304,
+      "observations": 293
+    },
+    "3-raw2": {
+      "checkoutHead": "3a37906c42feec709edf1528c4aad49810d2f620",
+      "sha256": "0fa6bd616ba3a715ce39fd59c155eb456d92f20afcda18c47f63cad54432776e",
+      "loadMs": 3375,
+      "cliMs": 202814,
+      "maxRendererRssKiB": 1689856,
+      "observations": 400
+    },
+    "2-tuned1": {
+      "checkoutHead": "3a37906c42feec709edf1528c4aad49810d2f620",
+      "sha256": "30c31fdb9a15913a4cec5c5b84c8f0749babeb0cb0af3f678d14aa645d8c7851",
+      "loadMs": 2451,
+      "cliMs": 95694,
+      "maxRendererRssKiB": 1374000,
+      "observations": 188
+    },
+    "2-tuned2": {
+      "checkoutHead": "3a37906c42feec709edf1528c4aad49810d2f620",
+      "sha256": "26a34ecafcc189258d8d9ce07a128eeaea327a57420d61144ed613447d701200",
+      "loadMs": 2412,
+      "cliMs": 100729,
+      "maxRendererRssKiB": 1263344,
+      "observations": 198
+    },
+    "3-tuned1": {
+      "checkoutHead": "3a37906c42feec709edf1528c4aad49810d2f620",
+      "sha256": "0f460241930a1a06182053355e1424fa5d806660f727caf06c0b7ef623372c46",
+      "loadMs": 2993,
+      "cliMs": 145737,
+      "maxRendererRssKiB": 1841056,
+      "observations": 287
+    },
+    "3-tuned2": {
+      "checkoutHead": "3a37906c42feec709edf1528c4aad49810d2f620",
+      "sha256": "2a87373d9489d8f03e541c17fe82e4bad5a862bbad395f98d32c9ff101debcac",
+      "loadMs": 3273,
+      "cliMs": 143149,
+      "maxRendererRssKiB": 1792800,
+      "observations": 282
+    },
+    "2-plus1": {
+      "checkoutHead": "a8df57b75295cf65b4caa9ff4b00c737cbb40ca2",
+      "sha256": "dbb6e22ac4a934fa1aa4e5c06e00ed20997fe73458d5357f942b508b2a27a421",
+      "loadMs": 952,
+      "cliMs": 83056,
+      "maxRendererRssKiB": 1826880,
+      "observations": 163
+    },
+    "2-plus2": {
+      "checkoutHead": "a8df57b75295cf65b4caa9ff4b00c737cbb40ca2",
+      "sha256": "44e473631d119846f4e9f6c025a7ddb9b547ba94458a842b9051059ae69ed2db",
+      "loadMs": 1613,
+      "cliMs": 84563,
+      "maxRendererRssKiB": 1327520,
+      "observations": 166
+    },
+    "3-plus1": {
+      "checkoutHead": "a8df57b75295cf65b4caa9ff4b00c737cbb40ca2",
+      "sha256": "c3c16f223c9759544434baff7e11a6a9bc1af3b6d41d9a27543ee275dc10a3f0",
+      "loadMs": 1878,
+      "cliMs": 154515,
+      "maxRendererRssKiB": 2052976,
+      "observations": 305
+    },
+    "3-plus2": {
+      "checkoutHead": "a8df57b75295cf65b4caa9ff4b00c737cbb40ca2",
+      "sha256": "e3b3de40e491095fcea131b856027068d69a526dd983cd5746809d700e4f4dd7",
+      "loadMs": 2627,
+      "cliMs": 135739,
+      "maxRendererRssKiB": 2192624,
+      "observations": 268
+    }
+  },
+  "csvSha256": "902018b18e154db379646da3f7195c0280d422d1269a0e98bffe820314c876fd"
+}

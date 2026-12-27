@@ -18,6 +18,9 @@ if (!model || !existsSync(`${models}/${model}`)) {
 	process.exit(2);
 }
 const query = new URLSearchParams({ model, calls: opt('calls', '3') });
+const modes = ['--review','--transfer','--visual'].filter(flag=>args.includes(flag));
+if (modes.length>1) throw new Error('Escolha apenas um conjunto.');
+if (modes.length) query.set('transfer', modes[0]==='--transfer'?'1':modes[0].slice(2));
 if (args.includes('--parity')) query.set('parity', opt('parity'));
 if (opt('only')) query.set('only', opt('only'));
 if (opt('shard')) query.set('shard', opt('shard'));
@@ -34,6 +37,11 @@ if (args.includes('--palette-pilot')) query.set('palettePilot', '1');
 if (query.has('recipeBook') || query.has('palettePilot')) {
 	const error = pilotError(query);
 	if (error) { console.error(error); process.exit(2); }
+}
+if (query.has('transfer')) {
+	const { checkConfig } = await import('./transfer.mjs');
+	checkConfig(query);
+	if (!opt('out')) throw new Error('Informe --out.');
 }
 if (query.has('parity')) {
 	const { checkConfig } = await import('./parity.mjs');
@@ -71,6 +79,7 @@ const summary = {
 	retries: R.tasks.reduce((n, t) => n + (t.retries ?? 0), 0),
 	tokensPerSecond: +(tokens / seconds).toFixed(1), secondsPerTask: +(seconds / R.tasks.length).toFixed(1), loadMs: Math.round(R.loadMs),
 };
+if (query.has('transfer')) summary.transfer = query.get('transfer')==='1'?1:query.get('transfer');
 if (query.has('parity')) summary.parity = query.get('parity');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify({ summary, provenance: metadata, tasks: R.tasks }, null, '\t') + '\n');
