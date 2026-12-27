@@ -29,7 +29,8 @@ if (BOOK !== undefined || palette) {
 const transfer = P.has('transfer') || P.has('checkTransfer') ? await import('./transfer.mjs') : null;
 if (transfer) {
   if (!P.has('checkTransfer')) transfer.checkConfig(P);
-  TASKS.splice(0, TASKS.length, ...transfer.plan());
+  const rows = P.get('transfer')==='review' ? (await import('./review.mjs')).review() : transfer.plan();
+  TASKS.splice(0, TASKS.length, ...rows);
 }
 const parity = P.has('parity') ? await import('./parity.mjs') : null;
 if (parity) {

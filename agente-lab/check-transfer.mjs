@@ -1,7 +1,7 @@
 import { loadPlaywright } from './browser.mjs';
 import { startServer } from './serve.mjs';
 
-const mode = process.argv[2] === '--curriculum' ? 'curriculum' : 'controls';
+const mode = process.argv[2] === '--review' ? 'review' : process.argv[2] === '--curriculum' ? 'curriculum' : 'controls';
 const server = await startServer(0);
 const browser = await loadPlaywright().chromium.launch({ args:['--mute-audio'] });
 try {

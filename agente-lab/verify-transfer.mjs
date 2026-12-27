@@ -12,6 +12,18 @@ export async function verify(judge) {
 		if (result.stage !== stage) throw new Error(task.id+' '+stage+' '+JSON.stringify(result).slice(0,500));
 		checked.push([task.id,stage]);
 	}
+	if (new URLSearchParams(location.search).get('checkTransfer')==='review') {
+		const { review, lateControl } = await import('./review.mjs');
+		for (const task of [...review().filter(t=>t.id.endsWith('-en')),lateControl()]) {
+			await expect(task,task.solution,'pass');
+			if (!task.mutant) continue;
+			await expect(task,task.mutant,task.rgba?'wrong':'test');
+			if (task.rgba && task.id!=='punch-en') {
+				await expect({...task,times:[0,16,33,99,100,199,200]},task.mutant,'pass');
+			}
+		}
+		return checked;
+	}
 	for (const task of plan().filter(t => t.id.endsWith('-en'))) {
 		await expect(task,task.solution,'pass');
 		if (task.broken) await expect(task,task.broken,task.stage);

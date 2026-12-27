@@ -18,7 +18,8 @@ if (!model || !existsSync(`${models}/${model}`)) {
 	process.exit(2);
 }
 const query = new URLSearchParams({ model, calls: opt('calls', '3') });
-if (args.includes('--transfer')) query.set('transfer', '1');
+if (args.includes('--review') && args.includes('--transfer')) throw new Error('Escolha apenas um conjunto.');
+if (args.includes('--transfer') || args.includes('--review')) query.set('transfer', args.includes('--review')?'review':'1');
 if (args.includes('--parity')) query.set('parity', opt('parity'));
 if (opt('only')) query.set('only', opt('only'));
 if (opt('shard')) query.set('shard', opt('shard'));
@@ -77,7 +78,7 @@ const summary = {
 	retries: R.tasks.reduce((n, t) => n + (t.retries ?? 0), 0),
 	tokensPerSecond: +(tokens / seconds).toFixed(1), secondsPerTask: +(seconds / R.tasks.length).toFixed(1), loadMs: Math.round(R.loadMs),
 };
-if (query.has('transfer')) summary.transfer = 1;
+if (query.has('transfer')) summary.transfer = query.get('transfer')==='review'?'review':1;
 if (query.has('parity')) summary.parity = query.get('parity');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify({ summary, provenance: metadata, tasks: R.tasks }, null, '\t') + '\n');
