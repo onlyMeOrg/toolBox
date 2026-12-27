@@ -95,7 +95,7 @@ if (P.has('checkTransfer')) {
 }
 const wllama = await createEngine();
 let t0 = performance.now();
-await Promise.all([kready, fetch('/model/' + MODEL).then((r) => r.blob()).then((blob) => wllama.loadModel([blob], { n_ctx: 4096, ...(P.has('cpu') ? { n_gpu_layers: 0 } : {}), n_threads: +(P.get('threads') ?? 4) }))]);
+await Promise.all([kready, fetch('/model/' + MODEL).then((r) => r.blob()).then((blob) => wllama.loadModel([blob], { n_ctx: 4096, ...(P.has('cpu') ? { n_gpu_layers: 0 } : {}), n_threads: P.get('transfer')==='curves' ? 2 : +(P.get('threads') ?? 4) }))]);
 R.loadMs = performance.now() - t0; R.threads = wllama.getNumThreads?.(); R.multi = wllama.isMultithread?.();
 log('ready', Math.round(R.loadMs), 'ms; threads', R.threads, 'multi', R.multi);
 
@@ -175,6 +175,12 @@ async function judge(task, code) {
   const r = await compile('build', code);
   if (r.code !== 0) return { stage: 'compile', diags: r.diags, out: r.out };
   const t = await runTile(r, task.times, task.growthBytes); if (t.error) return { stage: 'run', out: t.error };
+  if (task.curve) {
+    if (!(t.lastFrameGrowth >= task.growthBytes && t.viewBytes === t.memoryBytes)) return {stage:'run',out:'stale view'};
+    const { measure } = await import('./curves.mjs');
+    const visual = measure(task,t.frames);
+    return {stage:visual.pass?'pass':'wrong',visual};
+  }
   if (task.field) {
     if (t.lastFrameGrowth<task.growthBytes || t.viewBytes!==t.memoryBytes) return {stage:'run',out:'stale view'};
     if (task.palette) {
@@ -201,6 +207,15 @@ const SEED = 1000 * +(P.get('seed') ?? 0), TEMP = +(P.get('temp') ?? 0);
 // as model calls, so --calls keeps meaning the number of attempts judged.
 const RETRY = +(P.get('retry') ?? 0), RETRY_TEMPS = [0.9, 1.2];
 const sameFile = (a, b) => a.split('\n').map((l) => l.trimEnd()).join('\n').trim() === b.split('\n').map((l) => l.trimEnd()).join('\n').trim();
+if (P.get('transfer')==='curves') {
+  try {
+    const { runPairs } = await import('./curves.mjs');
+    R.seedPolicy = 'curves-paired-v1';
+    R.tasks = await runPairs(wllama,judge);
+  } catch (e) { R.error=String(e); }
+  R.done=true;
+  await new Promise(()=>{});
+}
 const schedule = palette ? palette.plan.map(([id]) => TASKS.find(t => t.id === id)) : TASKS;
 if (schedule.includes(undefined)) { R.error = 'Tarefa do piloto ausente'; R.done = true; throw new Error(R.error); }
 for (const [n, task] of schedule.entries()) {

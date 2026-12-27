@@ -2,6 +2,14 @@ import { plan } from './transfer.mjs';
 import { TILE_HEAD, TILE_TAIL } from './tasks.mjs';
 
 export async function verify(judge) {
+	if (new URLSearchParams(location.search).get('checkTransfer')==='curves') {
+		const { verifyCurves } = await import('./curves.mjs');
+		return verifyCurves(judge);
+	}
+	if (new URLSearchParams(location.search).get('checkTransfer')==='contrasts') {
+		const { verifyContrasts } = await import('./data/contrast.mjs');
+		return verifyContrasts(judge);
+	}
 	if (new URLSearchParams(location.search).get('checkTransfer')==='visual') {
 		const { visualPairs, studies } = await import('./data/equations.mjs');
 		const { compositions } = await import('./visual.mjs');
