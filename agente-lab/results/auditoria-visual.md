@@ -1,5 +1,8 @@
 # O agente aprende a criar imagens com equações?
 
+[O piloto de curvas](curves.md) registrou 16 gerações pareadas, os controles de cor
+e movimento e o corpus experimental separado por família.
+
 **Ainda não temos evidência disso.** O laboratório é útil para validar Rust,
 medir execução no navegador e comparar ajustes. No teste mais próximo do produto,
 o pedido já fornecia a equação e nenhuma das 16 tentativas compilou. Em outro,

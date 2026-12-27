@@ -49,3 +49,27 @@ test('paired seeds and order, no compilation fallback for invalid plans',async()
 		assert.equal(tasks[i].steps[0].promptSha256.length,64);
 	}
 });
+
+test('the archived measurement retains paired seeds and prompts and never repairs invalid outputs',async()=>{
+	const {readFileSync}=await import('node:fs');
+	const {createHash}=await import('node:crypto');
+	const report=JSON.parse(readFileSync(new URL('../results/curves.json',import.meta.url),'utf8'));
+	const engine={createCompletion:async()=>({choices:[{text:'invalid'}]})};
+	const expected=await runPairs(engine,async()=>({stage:'compile'}));
+	assert.equal(report.models.length,2);
+	assert.equal(report.provenance.runtime.threads,2);
+	for (const model of report.models) {
+		assert.equal(model.rows.length,8);
+		for (const [i,row] of model.rows.entries()) {
+			assert.equal(row.id,expected[i].id);
+			assert.equal(row.effectiveSeed,expected[i].steps[0].effectiveSeed);
+			assert.equal(row.promptSha256,expected[i].steps[0].promptSha256);
+			assert.ok(row.promptTokens+row.tokens<=4096 && row.tokens<=600 && row.genMs>0);
+			if (row.id.endsWith('plan')) {
+				assert.equal(createHash('sha256').update(row.plan).digest('hex'),row.outputSha256);
+				assert.throws(()=>emit(row.plan));
+				assert.equal(row.stage,'invalid');
+			}
+		}
+	}
+});

@@ -29,7 +29,8 @@ if (BOOK !== undefined || palette) {
 const transfer = P.has('transfer') || P.has('checkTransfer') ? await import('./transfer.mjs') : null;
 if (transfer) {
   if (!P.has('checkTransfer')) transfer.checkConfig(P);
-  const rows = P.get('transfer')==='visual' ? (await import('./visual.mjs')).compositions()
+  const rows = P.get('transfer')==='curves' ? []
+    : P.get('transfer')==='visual' ? (await import('./visual.mjs')).compositions()
     : P.get('transfer')==='review' ? (await import('./review.mjs')).review() : transfer.plan();
   TASKS.splice(0, TASKS.length, ...rows);
 }
@@ -207,15 +208,6 @@ const SEED = 1000 * +(P.get('seed') ?? 0), TEMP = +(P.get('temp') ?? 0);
 // as model calls, so --calls keeps meaning the number of attempts judged.
 const RETRY = +(P.get('retry') ?? 0), RETRY_TEMPS = [0.9, 1.2];
 const sameFile = (a, b) => a.split('\n').map((l) => l.trimEnd()).join('\n').trim() === b.split('\n').map((l) => l.trimEnd()).join('\n').trim();
-if (P.get('transfer')==='curves') {
-  try {
-    const { runPairs } = await import('./curves.mjs');
-    R.seedPolicy = 'curves-paired-v1';
-    R.tasks = await runPairs(wllama,judge);
-  } catch (e) { R.error=String(e); }
-  R.done=true;
-  await new Promise(()=>{});
-}
 const schedule = palette ? palette.plan.map(([id]) => TASKS.find(t => t.id === id)) : TASKS;
 if (schedule.includes(undefined)) { R.error = 'Tarefa do piloto ausente'; R.done = true; throw new Error(R.error); }
 for (const [n, task] of schedule.entries()) {
@@ -256,6 +248,13 @@ for (const [n, task] of schedule.entries()) {
     rec.modelCalls++; code = g.code; rec.steps.push({ what: 'repair', why: v.stage, ...g });
   }
   rec.code = code;
+}
+if (P.get('transfer')==='curves') {
+  try {
+    const { runPairs } = await import('./curves.mjs');
+    R.seedPolicy = 'curves-paired-v1';
+    R.tasks = await runPairs(wllama,judge);
+  } catch (e) { R.error=String(e); }
 }
 R.done = true;
 </script>

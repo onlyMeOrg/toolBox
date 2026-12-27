@@ -1,5 +1,8 @@
 # agente-lab
 
+[O piloto de curvas](results/curves.md) registrou 16 gerações pareadas, os controles de cor
+e movimento e o corpus experimental separado por família.
+
 Para avaliar a criação visual, comece pela [auditoria do treino e dos testes](results/auditoria-visual.md).
 O histórico abaixo inclui versões com outros catálogos e misturas.
 

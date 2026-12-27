@@ -1,0 +1,497 @@
+{
+  "provenance": {
+    "version": 1,
+    "seedPolicy": "curves-paired-v1",
+    "checkoutHead": "109be0f291005fc625fa0014a8ea3a93931cdb2d",
+    "catalogSha256": "ebbe5a400f39927613362ffa15a1587e8d2739771c7ee42437309f28815159d5",
+    "promptsSha256": "0b57df7832c117c1d240459ea1b455226f3c6c13659a66fbd711159803bcf99a",
+    "taskSources": {
+      "tasksSha256": "f75dd7c024226f60b9508f5454a28b7b25c629930b5bc8eea916d3be94cc3948",
+      "tasks2Sha256": "3574de7e4814eddeb929856401449168fb13977ce100b19fae3133536fab92ff"
+    },
+    "host": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "hardware": "unknown",
+      "browserVersion": "159.0.8154.6"
+    },
+    "runtime": {
+      "variant": "main",
+      "variantEvidence": "http-response",
+      "wasmSha256": "4479bbad00e1d88b434c846313ceac3e47b4fb96107e691546e78ea3d99f62f5",
+      "mainSha256": "4479bbad00e1d88b434c846313ceac3e47b4fb96107e691546e78ea3d99f62f5",
+      "compatSha256": "unknown",
+      "indexSha256": "39fe66c525981b00933f01f2d974cca051fd408cac27cf00720f8daf0421ac39",
+      "packageVersion": "4.1.0",
+      "compatPackageVersion": "4.1.0",
+      "backend": "unknown",
+      "threads": 2,
+      "multithread": true
+    },
+    "compiler": {
+      "tag": "toolchain-2026-10-19-f529863",
+      "workerSha256": "d239f786ee7cb8153aaab2eedd6be1b05be15dac8e1e2f2244b95ad5ea41a7b3",
+      "manifestSha256": "da4d9109b6eab3a990bcd4ace97741429c383036d2222f4d61f0df2f213a8845",
+      "declaredRustcGzipSha256": "18b07e38ca14e3e3490911e29071670c29ab63355d4d8cc9301e2b9d6679d20e",
+      "declaredWildGzipSha256": "956fe2e2ceb3e9b4e1092720d9277af55f0f0b1de26472a0a94075d031621eef"
+    }
+  },
+  "models": [
+    {
+      "model": "q2-tuned-q5.gguf",
+      "modelSha256": "5216c3ddad99077d8db884a8437d29fc7cd7a1445f1bc776094800fb0d47f956",
+      "rawSha256": "edac7d9f6304bda2f9c78d46e67ffd0ff76b763d80edabeaaef9bab4108cba81",
+      "loadMs": 1171,
+      "rows": [
+        {
+          "id": "bridge-pt-rust",
+          "stage": "compile",
+          "error": "E0433",
+          "what": "write",
+          "effectiveSeed": 6002,
+          "temperature": 0.3,
+          "promptSha256": "55831c30099ac6c5082fc4dd2a562ff16f51e1f1e84bd9dde70155103e3de711",
+          "outputSha256": "71e7d053f13640a89b861e65c5fcf976d51658c8396aad41a291e3b4776ef4ff",
+          "genMs": 7205,
+          "tokens": 129,
+          "promptTokens": 429
+        },
+        {
+          "id": "bridge-pt-plan",
+          "stage": "invalid",
+          "plan": "[127, 255, 255, 255, 255, 255, 255, 255]",
+          "what": "write",
+          "effectiveSeed": 6002,
+          "temperature": 0.3,
+          "promptSha256": "e2ec1d1bf3fa912a4a678ae762ecd942307f89c3328f8136345004d961230e83",
+          "outputSha256": "52c458be267dc938e4ed3005ec74cfc6fc29da63db98f069a306ed7f92e1319d",
+          "genMs": 2806,
+          "tokens": 40,
+          "promptTokens": 197
+        },
+        {
+          "id": "hammock-en-plan",
+          "stage": "invalid",
+          "plan": "[127, 255, 255, 255]",
+          "what": "write",
+          "effectiveSeed": 6003,
+          "temperature": 0.3,
+          "promptSha256": "f2e9a9c2d19fd4d4170dedfcd38ce31d92822660a6a427ee86f0b2e215157dc7",
+          "outputSha256": "e6605cb840cdbf1d4e40e28676718ea92cd2ed5118209bf72ffa3fb2375d37e0",
+          "genMs": 943,
+          "tokens": 20,
+          "promptTokens": 176
+        },
+        {
+          "id": "hammock-en-rust",
+          "stage": "wrong",
+          "visual": {
+            "pass": false,
+            "reason": "thread"
+          },
+          "what": "write",
+          "effectiveSeed": 6003,
+          "temperature": 0.3,
+          "promptSha256": "783d71802a587593233f72d53c4705772c43b3e9e11dfa1bf57f8783aaeb4802",
+          "outputSha256": "a9e338286d52f8ef70acb5fdc6263cec7f196cdb11145bbd0f83277fe006550f",
+          "genMs": 8007,
+          "tokens": 175,
+          "promptTokens": 408
+        },
+        {
+          "id": "bridge-en-plan",
+          "stage": "invalid",
+          "plan": "[127, 255, 255, 255]",
+          "what": "write",
+          "effectiveSeed": 6004,
+          "temperature": 0.3,
+          "promptSha256": "a1bbaea8897b68c4b77056203b58b06fa4aa7ba0af73d00155f589175c8652cd",
+          "outputSha256": "e6605cb840cdbf1d4e40e28676718ea92cd2ed5118209bf72ffa3fb2375d37e0",
+          "genMs": 980,
+          "tokens": 20,
+          "promptTokens": 176
+        },
+        {
+          "id": "bridge-en-rust",
+          "stage": "wrong",
+          "visual": {
+            "pass": false,
+            "reason": "thread"
+          },
+          "what": "write",
+          "effectiveSeed": 6004,
+          "temperature": 0.3,
+          "promptSha256": "e8545963b5611b165adbd02f9fd360cff6c7312e3dad010af542391e05ff4fff",
+          "outputSha256": "91fa01ec778fe5689fbb5510fc065f73ab0a875d4590e0e4875c671e37d5ef27",
+          "genMs": 8130,
+          "tokens": 166,
+          "promptTokens": 408
+        },
+        {
+          "id": "hammock-pt-rust",
+          "stage": "compile",
+          "error": "E0308",
+          "what": "write",
+          "effectiveSeed": 6005,
+          "temperature": 0.3,
+          "promptSha256": "9a8d392df343c49a7321dbc2c3074e83b1111f0609c91328b3c0eab70dc40052",
+          "outputSha256": "08c254068d2e482655356a9e49cf475ec9ac1ffd95d9934690281afd288b058a",
+          "genMs": 7945,
+          "tokens": 162,
+          "promptTokens": 435
+        },
+        {
+          "id": "hammock-pt-plan",
+          "stage": "invalid",
+          "plan": "[127, 255, 255, 255]",
+          "what": "write",
+          "effectiveSeed": 6005,
+          "temperature": 0.3,
+          "promptSha256": "94a99f9b5c5fcc753ee42125713646d5f62919918a6e9f1a0476ca332b491d4b",
+          "outputSha256": "e6605cb840cdbf1d4e40e28676718ea92cd2ed5118209bf72ffa3fb2375d37e0",
+          "genMs": 1323,
+          "tokens": 20,
+          "promptTokens": 203
+        }
+      ]
+    },
+    {
+      "model": "q3-tuned-q5.gguf",
+      "modelSha256": "6ededd0d3de776fe6ebc07df128f701512ca423cb16e2f7998f408286d65c726",
+      "rawSha256": "0e2e3883801f1d1868da4cecbfd3802197315b18e979bb85aca2e637f59b5f34",
+      "loadMs": 1550,
+      "rows": [
+        {
+          "id": "bridge-pt-rust",
+          "stage": "wrong",
+          "visual": {
+            "pass": false,
+            "reason": "thread"
+          },
+          "what": "write",
+          "effectiveSeed": 6002,
+          "temperature": 0.3,
+          "promptSha256": "55831c30099ac6c5082fc4dd2a562ff16f51e1f1e84bd9dde70155103e3de711",
+          "outputSha256": "a52c7bdb609f57ba83d0170ee8f03fdbda616865eadc6e12d65cd0acf48d9b3a",
+          "genMs": 11164,
+          "tokens": 146,
+          "promptTokens": 429
+        },
+        {
+          "id": "bridge-pt-plan",
+          "stage": "invalid",
+          "plan": "[0,0,0,0,0,0,0,0]",
+          "what": "write",
+          "effectiveSeed": 6002,
+          "temperature": 0.3,
+          "promptSha256": "e2ec1d1bf3fa912a4a678ae762ecd942307f89c3328f8136345004d961230e83",
+          "outputSha256": "677fa2df2254c7ad2cfdcf25373a5c0dc259d0a092f9b2e46ffca8b72a1b4bbc",
+          "genMs": 3261,
+          "tokens": 17,
+          "promptTokens": 197
+        },
+        {
+          "id": "hammock-en-plan",
+          "stage": "invalid",
+          "plan": "[0,0,0,255,32,0,0,255]",
+          "what": "write",
+          "effectiveSeed": 6003,
+          "temperature": 0.3,
+          "promptSha256": "f2e9a9c2d19fd4d4170dedfcd38ce31d92822660a6a427ee86f0b2e215157dc7",
+          "outputSha256": "83f81bed62dae4dbe7e9c34fee29901d277ade508d213bee326b60b86bbb1933",
+          "genMs": 1409,
+          "tokens": 22,
+          "promptTokens": 176
+        },
+        {
+          "id": "hammock-en-rust",
+          "stage": "compile",
+          "error": "E0308",
+          "what": "write",
+          "effectiveSeed": 6003,
+          "temperature": 0.3,
+          "promptSha256": "783d71802a587593233f72d53c4705772c43b3e9e11dfa1bf57f8783aaeb4802",
+          "outputSha256": "3f8c024530aaca575c581804ef36182969bd1f43acd65ec5aba70140e7b74d40",
+          "genMs": 11221,
+          "tokens": 151,
+          "promptTokens": 408
+        },
+        {
+          "id": "bridge-en-plan",
+          "stage": "invalid",
+          "plan": "[0,0,0,255,1,255,255,0]",
+          "what": "write",
+          "effectiveSeed": 6004,
+          "temperature": 0.3,
+          "promptSha256": "a1bbaea8897b68c4b77056203b58b06fa4aa7ba0af73d00155f589175c8652cd",
+          "outputSha256": "ad9584e27ce5fed971fdaaec3e7be388c829769f616a896b1bf4d60b892eb88c",
+          "genMs": 1496,
+          "tokens": 23,
+          "promptTokens": 176
+        },
+        {
+          "id": "bridge-en-rust",
+          "stage": "wrong",
+          "visual": {
+            "pass": false,
+            "reason": "thread"
+          },
+          "what": "write",
+          "effectiveSeed": 6004,
+          "temperature": 0.3,
+          "promptSha256": "e8545963b5611b165adbd02f9fd360cff6c7312e3dad010af542391e05ff4fff",
+          "outputSha256": "6bfdbf5152aa39e09efb758a062693aadff6085df129c00c8c8dec3eb5b9205e",
+          "genMs": 11703,
+          "tokens": 160,
+          "promptTokens": 408
+        },
+        {
+          "id": "hammock-pt-rust",
+          "stage": "compile",
+          "error": "E0308",
+          "what": "write",
+          "effectiveSeed": 6005,
+          "temperature": 0.3,
+          "promptSha256": "9a8d392df343c49a7321dbc2c3074e83b1111f0609c91328b3c0eab70dc40052",
+          "outputSha256": "da3ea701a38ed759d59698e10c0ae708ffc5d6e2a705c3794737628ed92d3617",
+          "genMs": 15564,
+          "tokens": 238,
+          "promptTokens": 435
+        },
+        {
+          "id": "hammock-pt-plan",
+          "stage": "invalid",
+          "plan": "[0,0,0,0,0,0,0,0]",
+          "what": "write",
+          "effectiveSeed": 6005,
+          "temperature": 0.3,
+          "promptSha256": "94a99f9b5c5fcc753ee42125713646d5f62919918a6e9f1a0476ca332b491d4b",
+          "outputSha256": "677fa2df2254c7ad2cfdcf25373a5c0dc259d0a092f9b2e46ffca8b72a1b4bbc",
+          "genMs": 1753,
+          "tokens": 17,
+          "promptTokens": 203
+        }
+      ]
+    }
+  ],
+  "controls": [
+    [
+      "bridge-pt",
+      "reference",
+      "pass",
+      {
+        "pass": true,
+        "minBend": 9,
+        "minTint": 147.10743801652893,
+        "minDark": 0.9055989583333334,
+        "range": 10,
+        "travel": 20,
+        "rigid": true,
+        "loop": true
+      }
+    ],
+    [
+      "bridge-pt",
+      "reverse",
+      "wrong",
+      {
+        "pass": false,
+        "minBend": -9,
+        "minTint": 149.93965517241378,
+        "minDark": 0.9055989583333334,
+        "range": 10,
+        "travel": 20,
+        "rigid": true,
+        "loop": true
+      }
+    ],
+    [
+      "bridge-pt",
+      "still",
+      "wrong",
+      {
+        "pass": false,
+        "minBend": 9,
+        "minTint": 150.1206896551724,
+        "minDark": 0.908203125,
+        "range": 0,
+        "travel": 0,
+        "rigid": true,
+        "loop": true
+      }
+    ],
+    [
+      "hammock-en",
+      "reference",
+      "pass",
+      {
+        "pass": true,
+        "minBend": 9,
+        "minTint": 149.93965517241378,
+        "minDark": 0.9055989583333334,
+        "range": 10,
+        "travel": 20,
+        "rigid": true,
+        "loop": true
+      }
+    ],
+    [
+      "hammock-en",
+      "reverse",
+      "wrong",
+      {
+        "pass": false,
+        "minBend": -9,
+        "minTint": 147.10743801652893,
+        "minDark": 0.9055989583333334,
+        "range": 10,
+        "travel": 20,
+        "rigid": true,
+        "loop": true
+      }
+    ],
+    [
+      "hammock-en",
+      "still",
+      "wrong",
+      {
+        "pass": false,
+        "minBend": 9,
+        "minTint": 150.1206896551724,
+        "minDark": 0.908203125,
+        "range": 0,
+        "travel": 0,
+        "rigid": true,
+        "loop": true
+      }
+    ]
+  ],
+  "contrasts": [
+    [
+      "ribbon-0.32-repair",
+      "pass"
+    ],
+    [
+      "petals-7-repair",
+      "pass"
+    ],
+    [
+      "diamond-8-repair",
+      "pass"
+    ],
+    [
+      "beats-0.26-repair",
+      "pass"
+    ],
+    [
+      "ribbon-up",
+      "wrong"
+    ],
+    [
+      "ribbon-down",
+      "wrong"
+    ],
+    [
+      "ribbon-invert",
+      "wrong"
+    ],
+    [
+      "petals-up",
+      "wrong"
+    ],
+    [
+      "petals-down",
+      "wrong"
+    ],
+    [
+      "petals-invert",
+      "wrong"
+    ],
+    [
+      "diamond-up",
+      "wrong"
+    ],
+    [
+      "diamond-down",
+      "wrong"
+    ],
+    [
+      "diamond-invert",
+      "wrong"
+    ],
+    [
+      "beats-up",
+      "wrong"
+    ],
+    [
+      "beats-down",
+      "wrong"
+    ],
+    [
+      "beats-invert",
+      "wrong"
+    ],
+    [
+      "lantern",
+      {
+        "shape": 0.9999945584800173,
+        "motion": 0.9999700443579829,
+        "contrast": 0.596078431372549,
+        "loop": 0,
+        "pass": false,
+        "background": 11555,
+        "bright": 11555
+      }
+    ]
+  ],
+  "corpus": [
+    [
+      "spiral-0",
+      "candidate",
+      "pass",
+      "wrong"
+    ],
+    [
+      "spiral-1",
+      "candidate",
+      "pass",
+      "wrong"
+    ],
+    [
+      "fold-0",
+      "candidate",
+      "pass",
+      "wrong"
+    ],
+    [
+      "fold-1",
+      "candidate",
+      "pass",
+      "wrong"
+    ],
+    [
+      "weave-0",
+      "dev",
+      "pass",
+      "wrong"
+    ],
+    [
+      "weave-1",
+      "dev",
+      "pass",
+      "wrong"
+    ],
+    [
+      "orbit-window-0",
+      "reserved",
+      "pass",
+      "wrong"
+    ],
+    [
+      "orbit-window-1",
+      "reserved",
+      "pass",
+      "wrong"
+    ]
+  ]
+}
