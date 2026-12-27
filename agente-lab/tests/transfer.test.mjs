@@ -32,3 +32,37 @@ test('temporal oracle rejects a freeze, a correct last frame alone, alpha drift 
 	r[3] = 0;
 	assert.deepEqual(score(task,result).errors,[1,1,0,0,0]);
 });
+
+test('curriculum requires a working reference and the intended failure before emitting pairs', async () => {
+	const { curriculum } = await import('../data/transfer-curriculum.mjs');
+	const rows = await curriculum(async (task,code) => ({
+		stage:code===task.solution?'pass':task.stage, diags:[{level:'error', code:'E0308', message:'mismatch'}]
+	}));
+	assert.equal(new Set(rows.map(r=>r.prompt)).size,16);
+	assert.equal(rows.filter(r=>r.kind==='write').length,8);
+	assert.equal(rows.filter(r=>r.stage==='compile').length,4);
+	assert.equal(rows.filter(r=>['test','wrong'].includes(r.stage)).length,4);
+	assert.ok(rows.every(r=>r.answer.endsWith('\n```<|im_end|>')));
+	for (const r of rows) for (const t of plan()) assert.ok(!r.prompt.includes(t.ask));
+	await assert.rejects(curriculum(async()=>({stage:'pass'})));
+	await assert.rejects(curriculum(async()=>({stage:'compile'})));
+});
+
+test('paired report rejects a missing row, a changed seed and a contradictory frame', async () => {
+	const { auditTasks } = await import('../transfer-report.mjs');
+	const { chatml,TILE_NOTE } = await import('../prompt.mjs');
+	const { TILE_HEAD } = await import('../tasks.mjs');
+	const { createHash } = await import('node:crypto');
+	const rows = plan().map((t,i) => {
+		const prompt = chatml(t.ask+(t.rgba?TILE_NOTE:''), t.rgba?TILE_HEAD:'');
+		return { id:t.id, kind:t.kind, pass:true, direct:'pass', last:'pass', autofixes:0, modelCalls:1,
+			frameErrors:t.rgba && [0,0,0,0,0], steps:[{ what:t.broken?'repair':'write', promptTokens:100,
+				tokens:12, genMs:500, temperature:0.3, effectiveSeed:1002+i,
+				promptSha256:createHash('sha256').update(prompt).digest('hex') }] };
+	});
+	assert.equal(auditTasks(rows,1).length,16);
+	assert.throws(()=>auditTasks(rows.slice(1),1));
+	assert.throws(()=>auditTasks(rows,2));
+	rows.at(-1).frameErrors[1]=1;
+	assert.throws(()=>auditTasks(rows,1));
+});
