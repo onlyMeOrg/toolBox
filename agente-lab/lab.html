@@ -26,6 +26,11 @@ if (BOOK !== undefined || palette) {
   if (error) { R.error = error; R.done = true; log(error); throw new Error(error); }
 }
 
+const transfer = P.has('transfer') || P.has('checkTransfer') ? await import('./transfer.mjs') : null;
+if (transfer) {
+  if (!P.has('checkTransfer')) transfer.checkConfig(P);
+  TASKS.splice(0, TASKS.length, ...transfer.plan());
+}
 const parity = P.has('parity') ? await import('./parity.mjs') : null;
 if (parity) {
   parity.checkConfig(P);
@@ -51,26 +56,41 @@ k.postMessage({ type: 'load', base: new URL(`/agente/toolchain/${tc.tag}/`, loca
 const compile = (type, source) => new Promise((ok) => { const id = ++job; waiting.set(id, { ok, out: '' }); k.postMessage({ type, id, source }); });
 
 // ---- tile check: run 3 frames, give back the pixels
-const RUN = `onmessage = async (e) => { const { bytes, memory: lim, w, h, times, growthBeforeLast = 0 } = e.data; try {
+const RUN = `onmessage = async (e) => { const { bytes, memory: lim, w, h, times, growthBeforeLast = 0, capture } = e.data; try {
   const module = await WebAssembly.compile(bytes); const memory = new WebAssembly.Memory({ initial: lim.initial, maximum: Math.min(lim.maximum ?? 4096, 4096), shared: true });
   const dv = () => new DataView(memory.buffer); const wasi = { fd_write(fd, iovs, n, nw) { let t = 0; for (let i = 0; i < n; i++) t += dv().getUint32(iovs + i * 8 + 4, true); dv().setUint32(nw, t, true); return 0; },
     environ_sizes_get(a, b) { dv().setUint32(a, 0, true); dv().setUint32(b, 0, true); return 0; }, environ_get() { return 0; }, clock_time_get(i, p, ptr) { dv().setBigUint64(ptr, 0n, true); return 0; }, sched_yield() { return 0; }, proc_exit(c) { throw new Error('exit ' + c); } };
   const imports = {}; for (const im of WebAssembly.Module.imports(module)) { imports[im.module] ??= {}; imports[im.module][im.name] = im.kind === 'memory' ? memory : (wasi[im.name] || (() => 52)); }
   const x = (await WebAssembly.instantiate(module, imports)).exports; if (!x.init || !x.frame) throw new Error('missing export: ' + (!x.init ? 'init' : 'frame'));
   x._initialize?.(); x.init(w, h); let ptr = 0, lastFrameGrowth = 0;
+  const frames = [];
   for (const [index, t] of times.entries()) {
     const before = memory.buffer.byteLength;
     if (growthBeforeLast && index === times.length - 1) memory.grow(growthBeforeLast / 65536);
     ptr = x.frame(t) >>> 0;
+    if (capture) {
+      if (!ptr || ptr + w*h*4 > memory.buffer.byteLength) throw new Error('invalid frame');
+      frames.push(new Uint8Array(memory.buffer, ptr, w*h*4).slice());
+    }
     lastFrameGrowth = memory.buffer.byteLength - before;
   }
   if (!ptr || ptr + w * h * 4 > memory.buffer.byteLength) throw new Error('frame returned a bad pointer');
   const view = new Uint8Array(memory.buffer, ptr, w * h * 4);
-  postMessage({ px: view.slice(), viewBytes: view.buffer.byteLength, memoryBytes: memory.buffer.byteLength, lastFrameGrowth }); } catch (err) { postMessage({ error: String(err.message || err) }); } };`;
+  postMessage({ frames, px: view.slice(), viewBytes: view.buffer.byteLength, memoryBytes: memory.buffer.byteLength, lastFrameGrowth }); } catch (err) { postMessage({ error: String(err.message || err) }); } };`;
 const runTile = (b, times = [0, 16, 33], growthBeforeLast = 0) => new Promise((ok) => { const w = new Worker(URL.createObjectURL(new Blob([RUN], { type: 'text/javascript' }))); const t = setTimeout(() => { w.terminate(); ok({ error: 'timed out after 3 s' }); }, 3000);
-  w.onmessage = (e) => { clearTimeout(t); w.terminate(); ok(e.data); }; w.onerror = (e) => { clearTimeout(t); ok({ error: e.message }); }; w.postMessage({ bytes: b.bytes, memory: b.memory, w: 64, h: 48, times, growthBeforeLast }); });
+  w.onmessage = (e) => { clearTimeout(t); w.terminate(); ok(e.data); }; w.onerror = (e) => { clearTimeout(t); ok({ error: e.message }); }; w.postMessage({ bytes: b.bytes, memory: b.memory, w: 64, h: 48, times, growthBeforeLast, capture: Boolean(transfer) }); });
 
 // ---- model
+const trimErr = (s) => s.split('\n').filter((l) => !/^\s*$/.test(l)).slice(0, 25).join('\n').slice(0, 1200);
+if (P.has('checkTransfer')) {
+  try {
+    await kready;
+    const { verify } = await import('./verify-transfer.mjs');
+    R.checked = await verify(judge);
+  } catch (e) { R.error = String(e); }
+  R.done = true;
+  await new Promise(() => {});
+}
 const wllama = await createEngine();
 let t0 = performance.now();
 await Promise.all([kready, fetch('/model/' + MODEL).then((r) => r.blob()).then((blob) => wllama.loadModel([blob], { n_ctx: 4096, ...(P.has('cpu') ? { n_gpu_layers: 0 } : {}), n_threads: +(P.get('threads') ?? 4) }))]);
@@ -146,17 +166,20 @@ async function generate(user, prefill, temperature) {
 }
 async function judge(task, code) {
   if (task.kind === 'fn') {
-    const r = await compile('test', code + `\n#[cfg(test)]\nmod hidden_tests {\n    use super::*;\n    #[test]\n    fn hidden() { ${task.tests} }\n}\n`);
+    const r = await compile('test', (task.safe ? '#![forbid(unsafe_code)]\n' : '') + code + `\n#[cfg(test)]\nmod hidden_tests {\n    use super::*;\n    #[test]\n    fn hidden() { ${task.tests} }\n}\n`);
     if (r.code !== 0) return { stage: 'compile', diags: r.diags, out: r.out };
     return r.run === 0 ? { stage: 'pass' } : { stage: 'test', out: trimErr(r.out), timedOut: r.timedOut };
   }
   const r = await compile('build', code);
   if (r.code !== 0) return { stage: 'compile', diags: r.diags, out: r.out };
   const t = await runTile(r, task.times, task.growthBytes); if (t.error) return { stage: 'run', out: t.error };
+  if (task.rgba) {
+    const result = transfer.score(task,t);
+    return { stage: result.pass ? 'pass' : 'wrong', errors:result.errors };
+  }
   const stage = tileMatches(task, t) ? 'pass' : 'wrong';
   return palette ? { stage, samples: palette.sampleTile(t.px) } : { stage };
 }
-const trimErr = (s) => s.split('\n').filter((l) => !/^\s*$/.test(l)).slice(0, 25).join('\n').slice(0, 1200);
 const MODEL_CALLS = +(P.get('calls') ?? 3);
 // seed shifts every sampling seed; temp is the temperature of the first answer (0 = always the same).
 // Runs that differ only in seed, with temp above 0, say how much of a score is luck.
@@ -179,9 +202,10 @@ for (const [n, task] of schedule.entries()) {
     if (error) { R.error = task.id + ' — ' + error; log(R.error); break; }
   }
   const rec = { id: task.id, kind: task.kind, set: task.set ?? 1, ...(RECIPES ? { recipes: chosen.map((r) => r.id) } : {}), steps: [], pass: false, modelCalls: 0, autofixes: 0 }; R.tasks.push(rec);
-  let g = await generate(ask, head, TEMP); rec.modelCalls++; let code = g.code; rec.steps.push({ what: 'write', ...g });
+  let g = await generate(ask, head, TEMP); rec.modelCalls++; let code = g.code; rec.steps.push({ what: task.broken ? 'repair' : 'write', ...g });
   for (;;) {
     let v = await judge(task, code);
+    if (transfer) rec.direct = v.stage;
     // The compiler's own fixes first: sure ones, then the ones it is less sure of.
     for (let round = 0; v.stage === 'compile' && round < 4; round++) {
       const fixed = applyFixes(code, v.diags, ['MachineApplicable']) ?? applyFixes(code, v.diags, ['MaybeIncorrect']);
@@ -189,6 +213,7 @@ for (const [n, task] of schedule.entries()) {
     }
     log(task.id, '|', v.stage, '| calls', rec.modelCalls, 'autofixes', rec.autofixes, '|', g.genMs, 'ms', g.tokens, 'tok |', (v.stage === 'compile' ? describe(code, v.diags) : v.out ?? '').split('\n').slice(0, 2).join(' / ').slice(0, 170));
     rec.last = v.stage;
+    if (v.errors) rec.frameErrors = v.errors;
     if (v.samples) rec.samples = v.samples;
     if (v.stage === 'pass') { rec.pass = true; break; }
     if (rec.modelCalls >= MODEL_CALLS) break;
