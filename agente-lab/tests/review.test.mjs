@@ -41,3 +41,17 @@ test('review curriculum separates holdout and dev from eight verified solutions'
 	assert.equal(rows.filter(r=>r.stage==='compile').length,4);
 	assert.equal(rows.filter(r=>r.stage==='wrong').length,3);
 });
+
+test('audit reconstructs all review prompts at the fixed seed', async () => {
+	const {auditTasks} = await import('../transfer-report.mjs');
+	const {chatml,TILE_NOTE}=await import('../prompt.mjs');
+	const {TILE_HEAD}=await import('../tasks.mjs');
+	const {createHash}=await import('node:crypto');
+	const rows=review().map((t,i)=>({
+		id:t.id,kind:t.kind,pass:true,modelCalls:1,autofixes:0,direct:'pass',last:'pass',
+		frameErrors:t.times?.map(()=>0),steps:[{what:'write',temperature:0.3,effectiveSeed:3002+i,genMs:10,
+			tokens:12,promptTokens:100,promptSha256:createHash('sha256').update(chatml(t.ask+(t.rgba?TILE_NOTE:''),t.rgba?TILE_HEAD:'')).digest('hex')}]
+	}));
+	assert.equal(auditTasks(rows,3,review()).length,12);
+	assert.throws(()=>auditTasks(rows,4,review()));
+});

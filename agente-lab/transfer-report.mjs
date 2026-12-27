@@ -10,8 +10,7 @@ import { TILE_HEAD } from './tasks.mjs';
 const hash = input => createHash('sha256').update(input).digest('hex');
 const digest = /^[a-f0-9]{64}$/;
 
-export function auditTasks(tasks,seed) {
-	const expected = plan();
+export function auditTasks(tasks,seed,expected=plan()) {
 	assert.equal(tasks.length,expected.length);
 	return expected.map((t,i) => {
 		const row = tasks[i], s = row.steps[0];
@@ -36,15 +35,17 @@ export function auditTasks(tasks,seed) {
 
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
 	const dir = process.argv[2], files = JSON.parse(readFileSync(join(dir,'models.json'),'utf8'));
-	const models = ['2-raw','3-raw','2-tuned','3-tuned'];
-	if (!process.argv.includes('--baseline')) models.push('2-plus','3-plus');
+	const review = process.argv.includes('--review');
+	const expected = review ? (await import('./review.mjs')).review() : plan();
+	const models = review ? ['2-tuned','3-tuned','2-plus','3-plus','2-standard','3-standard','2-low','3-low'] : ['2-raw','3-raw','2-tuned','3-tuned'];
+	if (!review && !process.argv.includes('--baseline')) models.push('2-plus','3-plus');
 	assert.equal(new Set(models.map(k=>files[k])).size,models.length);
 	const rows = [['model','id','seed','direct','final','fixes','input','output','genMs','wrongPixels']];
 	let reference;
-	for (const key of models) for (const seed of [1,2]) {
+	for (const key of models) for (const seed of (review?[3,4]:[1,2])) {
 		const {tasks,summary:s,provenance:p} = JSON.parse(readFileSync(join(dir,key+seed+'.json'),'utf8'));
-		for (const [k,v] of Object.entries({seed,transfer:1,cpu:true,temp:0.3,calls:1,recipes:0,few:false,retry:0,
-			tasks:16,pass:tasks.filter(t=>t.pass).length,model:'q'+key+'-q5.gguf'})) assert.equal(s[k],v,k);
+		for (const [k,v] of Object.entries({seed,transfer:review?'review':1,cpu:true,temp:0.3,calls:1,recipes:0,few:false,retry:0,
+			tasks:expected.length,pass:tasks.filter(t=>t.pass).length,model:'q'+key+'-q5.gguf'})) assert.equal(s[k],v,k);
 		assert.match(p.modelSha256,digest);
 		assert.equal(p.modelSha256,files[key]);
 		assert.equal(p.seedPolicy,'legacy-global-counter-v1');
@@ -55,7 +56,7 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
 		const common = [p.host,p.runtime,p.compiler,p.promptsSha256,tasks.map(t=>t.steps[0].promptTokens)];
 		reference ??= common;
 		assert.deepEqual(common,reference);
-		for (const row of auditTasks(tasks,seed)) rows.push([key,...row]);
+		for (const row of auditTasks(tasks,seed,expected)) rows.push([key,...row]);
 	}
 	console.log(rows.map(r=>r.join(',')).join('\n'));
 }
