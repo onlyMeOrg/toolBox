@@ -51,6 +51,17 @@ class ToGgufMappingTests(unittest.TestCase):
             "model.layers.7.post_attention_layernorm.weight",
         )
 
+    def test_v8_precision_is_independent_of_gguf_mould(self):
+        for axis in ("q", "k"):
+            self.assertEqual(self.to_gguf.hf_tensor_name(f"blk.4.attn_{axis}_norm.weight"),
+                             f"model.layers.4.self_attn.{axis}_norm.weight")
+        self.assertEqual(self.to_gguf.v8_type("output.weight", 2), "Q8_0")
+        self.assertEqual(self.to_gguf.v8_type("token_embd.weight", 2), "Q5_0")
+        self.assertEqual(self.to_gguf.v8_type("blk.2.ffn_gate.weight", 2), "Q5_0")
+        self.assertEqual(self.to_gguf.v8_type("blk.2.attn_q.bias", 1), "F32")
+        with self.assertRaises(ValueError):
+            self.to_gguf.v8_type("unknown", 3)
+
     def test_rejects_unknown_tensor_part(self):
         with self.assertRaises(KeyError):
             self.to_gguf.hf_tensor_name("blk.0.unknown_proj.weight")
@@ -167,6 +178,21 @@ class TrainDatasetSplitTests(unittest.TestCase):
             r["id"] for r in one_composed["train"] if r["seed"] == "v_compose"
         ]
         self.assertEqual(composed_ids, ["comp:0"])
+
+    def test_local_checkpoint_identity_binds_weights_and_content(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            for name in ['model.safetensors', 'config.json', 'tokenizer.json', 'tokenizer_config.json', 'examples.jsonl']:
+                (root / name).write_text(name)
+            identity = self.train_mod.local_identity
+            before = identity(root, root / 'examples.jsonl')
+            (root / 'model.safetensors').write_text('changed')
+            after = identity(root, root / 'examples.jsonl')
+            self.assertNotEqual(before, after)
+            (root / 'examples.jsonl').write_text('changed')
+            self.assertNotEqual(after, identity(root, root / 'examples.jsonl'))
+            self.assertNotIn(str(root), before)
 
     def test_checkpoint_key_tracks_hyperparameters_and_exact_order(self):
         k1 = self.train_mod.checkpoint_key(

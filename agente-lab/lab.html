@@ -10,7 +10,7 @@ import { createEngine } from './engine.mjs';
 import { TASKS as TASKS1, TILE_HEAD, TILE_TAIL } from './tasks.mjs';
 import { TASKS2, tileMatches } from './tasks2.mjs';
 import { pick, pilotError } from './recipes.mjs';
-import { SYS, TILE_NOTE, chatml, recipesText, repairUser, whyText } from './prompt.mjs';
+import { SYS, TILE_NOTE, chatml as standardChat, recipesText, repairUser, whyText } from './prompt.mjs';
 const P = new URLSearchParams(location.search);
 const MODEL = P.get('model'), ONLY = P.get('only');
 const [SHARD, SHARDS] = (P.get('shard') ?? '0/1').split('/').map(Number);
@@ -25,6 +25,14 @@ if (BOOK !== undefined || palette) {
   const error = pilotError(P);
   if (error) { R.error = error; R.done = true; log(error); throw new Error(error); }
 }
+
+const parity = P.has('parity') ? await import('./parity.mjs') : null;
+if (parity) {
+  parity.checkConfig(P);
+  const rows = parity.holdout(P.get('parity')[0], count => { R.tasks.at(-1).wrongPixels = count; });
+  TASKS.splice(0, TASKS.length, ...rows);
+}
+const chatml = parity ? (...args) => parity.format(standardChat(...args), P.get('parity')) : standardChat;
 
 // ---- compiler
 const k = new Worker('/agente/build-worker.js', { type: 'module' });
