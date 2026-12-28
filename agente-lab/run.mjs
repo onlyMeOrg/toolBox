@@ -18,7 +18,7 @@ if (!model || !existsSync(`${models}/${model}`)) {
 	process.exit(2);
 }
 const query = new URLSearchParams({ model, calls: opt('calls', '3') });
-const modes = ['--review','--transfer','--visual','--curves','--grammar','--mapping'].filter(flag=>args.includes(flag));
+const modes = ['--review','--transfer','--visual','--curves','--grammar','--mapping','--mapping-probe'].filter(flag=>args.includes(flag));
 if (modes.length>1) throw new Error('Escolha apenas um conjunto.');
 if (modes.length) query.set('transfer', modes[0]==='--transfer'?'1':modes[0].slice(2));
 if (args.includes('--parity')) query.set('parity', opt('parity'));

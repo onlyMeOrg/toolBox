@@ -26,7 +26,7 @@ if (BOOK !== undefined || palette) {
   if (error) { R.error = error; R.done = true; log(error); throw new Error(error); }
 }
 
-const curveMode = ['curves','grammar','mapping'].includes(P.get('transfer'));
+const curveMode = ['curves','grammar','mapping','mapping-probe'].includes(P.get('transfer'));
 const transfer = P.has('transfer') || P.has('checkTransfer') ? await import('./transfer.mjs') : null;
 if (transfer) {
   if (!P.has('checkTransfer')) transfer.checkConfig(P);
@@ -257,10 +257,10 @@ for (const [n, task] of schedule.entries()) {
 if (curveMode) {
   try {
     R.seedPolicy = 'curves-paired-v1';
-    if (P.get('transfer')==='mapping') {
+    if (['mapping','mapping-probe'].includes(P.get('transfer'))) {
       R.seedPolicy='mapping-paired-v1';
       const { runMapping } = await import('./data/mapping.mjs');
-      Object.assign(R,await runMapping(wllama));
+      Object.assign(R,await runMapping(wllama,P.get('transfer')==='mapping-probe'));
     } else if (P.get('transfer')==='grammar') {
       const { runGrammar } = await import('./curve-grammar.mjs');
       Object.assign(R,await runGrammar(wllama,judge));

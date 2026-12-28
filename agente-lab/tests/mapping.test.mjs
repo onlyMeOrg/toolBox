@@ -91,3 +91,15 @@ test('all three options have real programs and only the requested effect passes 
 	await assert.rejects(verify(async t=>judge({...t,effective:t.value})),/mismatch/);
 	await assert.rejects(verify(async t=>judge({...t,times:t.times.map(()=>0)})),/mismatch/);
 });
+
+test('post hoc letter probe varies only the requested letter and uses the diagnostic sampler',async()=>{
+	checkConfig(new URLSearchParams('transfer=mapping-probe&calls=1&seed=7&cpu=1&temp=0.3'));
+	const calls=[];
+	const {mapping}=await runMapping({createCompletion:async opts=>{
+		calls.push(opts);
+		return {choices:[{text:'A'}]};
+	}},true);
+	assert.deepEqual(mapping,{copied:1,total:3});
+	assert.equal(calls.length,3);
+	assert.ok(calls.every(c=>c.grammar==='root ::= [ABC]\n' && c.seed===7002 && c.max_tokens===2));
+});

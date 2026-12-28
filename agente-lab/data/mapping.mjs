@@ -81,16 +81,23 @@ export function score(rows) {
 	return results;
 }
 
-export async function runMapping(engine) {
+export function probes() {
+	return [...'ABC'].map(key=>({id:'copy-'+key,seed:7002,key,
+		prompt:'<|im_start|>system\nAnswer with one letter.<|im_end|>\n<|im_start|>user\nCopy exactly this letter: '+key+'<|im_end|>\n<|im_start|>assistant\n'}));
+}
+
+export async function runMapping(engine,probe=false) {
+	const rows=probe?probes():plan();
 	const tasks=[];
-	for (const r of plan()) {
+	for (const r of rows) {
 		const start=performance.now();
 		const res=await engine.createCompletion({prompt:r.prompt,grammar:'root ::= [ABC]\n',seed:r.seed,temperature:.3,max_tokens:2});
 		const genMs=Math.round(performance.now()-start);
 		const output=res.choices[0].text;
 		const step={what:'choose',effectiveSeed:r.seed,temperature:.3,genMs,promptSha256:await digest(r.prompt),
 			outputSha256:await digest(output),tokens:res.usage?.completion_tokens,promptTokens:res.usage?.prompt_tokens};
-		tasks.push({id:r.id,kind:'choice',set:'mapping-v1',steps:[step],modelCalls:1,autofixes:0,output});
+		tasks.push({id:r.id,kind:'choice',set:probe?'mapping-probe-v1':'mapping-v1',steps:[step],modelCalls:1,autofixes:0,output});
 	}
-	return {tasks,mapping:score(tasks)};
+	const mapping=probe?{copied:tasks.filter((t,i)=>t.output===rows[i].key).length,total:rows.length}:score(tasks);
+	return {tasks,mapping};
 }
