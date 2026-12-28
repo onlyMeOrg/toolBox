@@ -1,5 +1,7 @@
 # agente-lab
 
+[O modelo lê a equação?](results/mapping.md) testa pedidos idênticos com respostas opostas e mede o efeito de uma ficha curta.
+
 [Atlas de equações e efeitos](results/atlas.md) reúne fichas de consulta,
 pares visuais PT/EN, controles no navegador e orçamento de treino.
 

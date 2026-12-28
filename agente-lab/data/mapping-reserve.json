@@ -1,0 +1,12 @@
+[
+  {
+    "split": "reserve", "family": "echo-trail", "generator": "delayed-samples", "semantic": "decay-at-fixed-lag",
+    "pt": "Deixe uma sequência de ecos cada vez mais tênues atrás de um cometa. Mude o decaimento sem alterar a distância entre os ecos.",
+    "en": "Leave successively fainter echoes behind a comet. Change their decay without changing the spacing of the echoes."
+  },
+  {
+    "split": "reserve", "family": "prism", "generator": "channel-refraction", "semantic": "chromatic-displacement",
+    "pt": "Desdobre um feixe branco em três contornos coloridos e volte a uni-los. Preserve o contorno central.",
+    "en": "Split a white beam into three colored contours and bring them back together. Preserve the middle contour."
+  }
+]

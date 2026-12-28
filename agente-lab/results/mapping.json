@@ -1,0 +1,356 @@
+{
+  "frames": [
+    {
+      "family": "sail",
+      "map": 0,
+      "value": 0.04,
+      "pass": true,
+      "loop": true,
+      "errors": 0,
+      "effect": {
+        "pass": true,
+        "bend": [
+          20.230105249084385,
+          -20.230105249084385
+        ],
+        "drift": [4,4]
+      }
+    },
+    {
+      "family": "sail",
+      "map": 0,
+      "value": -0.04,
+      "pass": false,
+      "loop": true,
+      "errors": 0
+    },
+    {
+      "family": "sail",
+      "map": 0,
+      "value": 0,
+      "pass": false,
+      "loop": true,
+      "errors": 0
+    },
+    {
+      "family": "sail",
+      "map": 1,
+      "value": 0.04,
+      "pass": false,
+      "loop": true,
+      "errors": 0,
+      "effect": {
+        "pass": true,
+        "bend": [
+          20.230105249084385,
+          -20.230105249084385
+        ],
+        "drift": [4,4]
+      }
+    },
+    {
+      "family": "sail",
+      "map": 1,
+      "value": -0.04,
+      "pass": true,
+      "loop": true,
+      "errors": 0
+    },
+    {
+      "family": "sail",
+      "map": 1,
+      "value": 0,
+      "pass": false,
+      "loop": true,
+      "errors": 0
+    },
+    {
+      "family": "pearl",
+      "map": 0,
+      "value": 6,
+      "pass": true,
+      "loop": true,
+      "errors": 0,
+      "effect": {
+        "pass": true,
+        "travel": [12,42],
+        "cycles": [1,1]
+      }
+    },
+    {
+      "family": "pearl",
+      "map": 0,
+      "value": 21,
+      "pass": false,
+      "loop": true,
+      "errors": 0
+    },
+    {
+      "family": "pearl",
+      "map": 0,
+      "value": 13,
+      "pass": false,
+      "loop": true,
+      "errors": 0
+    },
+    {
+      "family": "pearl",
+      "map": 1,
+      "value": 6,
+      "pass": false,
+      "loop": true,
+      "errors": 0,
+      "effect": {
+        "pass": true,
+        "travel": [12,42],
+        "cycles": [1,1]
+      }
+    },
+    {
+      "family": "pearl",
+      "map": 1,
+      "value": 21,
+      "pass": true,
+      "loop": true,
+      "errors": 0
+    },
+    {
+      "family": "pearl",
+      "map": 1,
+      "value": 13,
+      "pass": false,
+      "loop": true,
+      "errors": 0
+    },
+    {
+      "family": "moire",
+      "map": 0,
+      "value": 6,
+      "pass": true,
+      "loop": true,
+      "errors": 0,
+      "bands": {
+        "count": 6,
+        "drift": true
+      }
+    },
+    {
+      "family": "moire",
+      "map": 0,
+      "value": 2,
+      "pass": false,
+      "loop": true,
+      "errors": 0,
+      "bands": {
+        "count": 2,
+        "drift": true
+      }
+    },
+    {
+      "family": "moire",
+      "map": 0,
+      "value": 4,
+      "pass": false,
+      "loop": true,
+      "errors": 0,
+      "bands": {
+        "count": 4,
+        "drift": true
+      }
+    },
+    {
+      "family": "moire",
+      "map": 1,
+      "value": 6,
+      "pass": false,
+      "loop": true,
+      "errors": 0,
+      "bands": {
+        "count": 2,
+        "drift": true
+      }
+    },
+    {
+      "family": "moire",
+      "map": 1,
+      "value": 2,
+      "pass": true,
+      "loop": true,
+      "errors": 0,
+      "bands": {
+        "count": 6,
+        "drift": true
+      }
+    },
+    {
+      "family": "moire",
+      "map": 1,
+      "value": 4,
+      "pass": false,
+      "loop": true,
+      "errors": 0,
+      "bands": {
+        "count": 4,
+        "drift": true
+      }
+    }
+  ],
+  "pilot": {
+    "version": 1,
+    "seedPolicy": "mapping-paired-v1",
+    "checkoutHead": "a2b471e7027f5f273d84f32de4d47f882de79b3d",
+    "catalogSha256": "96ad0afd73ef54d81011246718bb95daf15bd86257a3c9201e09e278be147084",
+    "promptsSha256": "0b2975eb17e61cb5c95b1c4774ebea4b3184a857d79346b2eddacbc9f3c34592",
+    "taskSources": {
+      "tasksSha256": "f75dd7c024226f60b9508f5454a28b7b25c629930b5bc8eea916d3be94cc3948",
+      "tasks2Sha256": "3574de7e4814eddeb929856401449168fb13977ce100b19fae3133536fab92ff"
+    },
+    "host": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "hardware": "unknown",
+      "browserVersion": "159.0.8154.6"
+    },
+    "runtime": {
+      "variant": "main",
+      "variantEvidence": "http-response",
+      "wasmSha256": "4479bbad00e1d88b434c846313ceac3e47b4fb96107e691546e78ea3d99f62f5",
+      "mainSha256": "4479bbad00e1d88b434c846313ceac3e47b4fb96107e691546e78ea3d99f62f5",
+      "compatSha256": "unknown",
+      "indexSha256": "39fe66c525981b00933f01f2d974cca051fd408cac27cf00720f8daf0421ac39",
+      "packageVersion": "4.1.0",
+      "compatPackageVersion": "4.1.0",
+      "backend": "unknown",
+      "threads": 2,
+      "multithread": true
+    },
+    "compiler": {
+      "tag": "toolchain-2026-10-19-f529863",
+      "workerSha256": "d239f786ee7cb8153aaab2eedd6be1b05be15dac8e1e2f2244b95ad5ea41a7b3",
+      "manifestSha256": "da4d9109b6eab3a990bcd4ace97741429c383036d2222f4d61f0df2f213a8845",
+      "declaredRustcGzipSha256": "18b07e38ca14e3e3490911e29071670c29ab63355d4d8cc9301e2b9d6679d20e",
+      "declaredWildGzipSha256": "956fe2e2ceb3e9b4e1092720d9277af55f0f0b1de26472a0a94075d031621eef"
+    },
+    "seeds": [7002,7002,7002,7002,7002,7003,7003,7003,7003,7003,7004,7004,7004,7004,7004,7005,7005,7005,7005,7005,7006,7006,7006,7006,7006,7007,7007,7007,7007,7007],
+    "runs": [
+      {
+        "model": "q2-tuned-q5.gguf",
+        "modelSha256": "5216c3ddad99077d8db884a8437d29fc7cd7a1445f1bc776094800fb0d47f956",
+        "metrics": {
+          "hidden": {
+            "valid": 12,
+            "correct": 4,
+            "pairs": 0
+          },
+          "bare": {
+            "valid": 12,
+            "correct": 4,
+            "pairs": 0
+          },
+          "card": {
+            "valid": 12,
+            "correct": 4,
+            "pairs": 0
+          }
+        },
+        "answers": ["A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A"],
+        "loadMs": 1178,
+        "input": [82,99,100,133,134,91,90,115,114,73,123,119,80,94,90,70,80,84,100,104,129,133,165,169,95,140,136,80,118,114],
+        "generated": [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
+        "genMs": [866,494,489,842,507,954,487,763,508,333,1316,386,291,457,382,749,403,432,614,430,1382,406,1018,423,276,1515,380,270,718,362]
+      },
+      {
+        "model": "q3-tuned-q5.gguf",
+        "modelSha256": "6ededd0d3de776fe6ebc07df128f701512ca423cb16e2f7998f408286d65c726",
+        "metrics": {
+          "hidden": {
+            "valid": 12,
+            "correct": 4,
+            "pairs": 0
+          },
+          "bare": {
+            "valid": 12,
+            "correct": 4,
+            "pairs": 0
+          },
+          "card": {
+            "valid": 12,
+            "correct": 4,
+            "pairs": 0
+          }
+        },
+        "answers": ["A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A","A"],
+        "loadMs": 1548,
+        "input": [82,99,100,133,134,91,90,115,114,73,123,119,80,94,90,70,80,84,100,104,129,133,165,169,95,140,136,80,118,114],
+        "generated": [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
+        "genMs": [1229,703,740,1149,743,1287,690,1035,705,457,1731,542,405,630,524,1000,555,787,1034,615,1827,572,1358,600,395,2058,524,390,976,504]
+      }
+    ]
+  },
+  "probe": {
+    "version": 1,
+    "seedPolicy": "mapping-paired-v1",
+    "checkoutHead": "b7ec03608ea7268d0771e024848bedb58d3c49ea",
+    "catalogSha256": "c198d3089dfe7ae6fca153df6ba56f153f6832dc3bb67f683df349cc99f1dad7",
+    "promptsSha256": "f76e86ee3d1470bc640a188c2e880dfe2344ef9b387aea6b2ad9b76f8b518987",
+    "taskSources": {
+      "tasksSha256": "f75dd7c024226f60b9508f5454a28b7b25c629930b5bc8eea916d3be94cc3948",
+      "tasks2Sha256": "3574de7e4814eddeb929856401449168fb13977ce100b19fae3133536fab92ff"
+    },
+    "host": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "hardware": "unknown",
+      "browserVersion": "159.0.8154.6"
+    },
+    "runtime": {
+      "variant": "main",
+      "variantEvidence": "http-response",
+      "wasmSha256": "4479bbad00e1d88b434c846313ceac3e47b4fb96107e691546e78ea3d99f62f5",
+      "mainSha256": "4479bbad00e1d88b434c846313ceac3e47b4fb96107e691546e78ea3d99f62f5",
+      "compatSha256": "unknown",
+      "indexSha256": "39fe66c525981b00933f01f2d974cca051fd408cac27cf00720f8daf0421ac39",
+      "packageVersion": "4.1.0",
+      "compatPackageVersion": "4.1.0",
+      "backend": "unknown",
+      "threads": 2,
+      "multithread": true
+    },
+    "compiler": {
+      "tag": "toolchain-2026-10-19-f529863",
+      "workerSha256": "d239f786ee7cb8153aaab2eedd6be1b05be15dac8e1e2f2244b95ad5ea41a7b3",
+      "manifestSha256": "da4d9109b6eab3a990bcd4ace97741429c383036d2222f4d61f0df2f213a8845",
+      "declaredRustcGzipSha256": "18b07e38ca14e3e3490911e29071670c29ab63355d4d8cc9301e2b9d6679d20e",
+      "declaredWildGzipSha256": "956fe2e2ceb3e9b4e1092720d9277af55f0f0b1de26472a0a94075d031621eef"
+    },
+    "seeds": [7002,7002,7002],
+    "runs": [
+      {
+        "model": "q2-tuned-q5.gguf",
+        "modelSha256": "5216c3ddad99077d8db884a8437d29fc7cd7a1445f1bc776094800fb0d47f956",
+        "metrics": {
+          "copied": 3,
+          "total": 3
+        },
+        "answers": ["A","B","C"],
+        "loadMs": 1262,
+        "input": [24,24,24],
+        "generated": [2,2,2],
+        "genMs": [278,83,83]
+      },
+      {
+        "model": "q3-tuned-q5.gguf",
+        "modelSha256": "6ededd0d3de776fe6ebc07df128f701512ca423cb16e2f7998f408286d65c726",
+        "metrics": {
+          "copied": 1,
+          "total": 3
+        },
+        "answers": ["A","A","A"],
+        "loadMs": 1293,
+        "input": [24,24,24],
+        "generated": [2,2,2],
+        "genMs": [383,117,123]
+      }
+    ]
+  }
+}

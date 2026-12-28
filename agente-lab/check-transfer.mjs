@@ -4,7 +4,7 @@ import { startServer } from './serve.mjs';
 import { writeFileSync } from 'node:fs';
 
 const mode = (process.argv[2] ?? '--controls').slice(2);
-if (!['profiles','intent','curves','contrasts','visual','mix','review','curriculum','controls'].includes(mode)) throw new Error('Modo inválido');
+if (!['mapping','profiles','intent','curves','contrasts','visual','mix','review','curriculum','controls'].includes(mode)) throw new Error('Modo inválido');
 const server = await startServer(0);
 const browser = await loadPlaywright().chromium.launch({ args:['--mute-audio'] });
 try {
