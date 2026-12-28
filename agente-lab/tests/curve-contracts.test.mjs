@@ -89,3 +89,30 @@ test('same constraints for every prompt, using paired effective seeds and a sepa
 		assert.ok(pair.every(r=>r.prompt.includes(curveTasks()[i/2].ask)));
 	}
 });
+
+test('archived grammar run keeps the #42 seeds, model identities, runtime and no-demo prompts',async()=>{
+	const {runGrammar}=await import('../curve-grammar.mjs');
+	const load=name=>JSON.parse(readFileSync(new URL('../results/'+name+'.json',import.meta.url),'utf8'));
+	const old=load('curves');
+	const current=load('curve-grammar');
+	for (const [index,model] of current.models.entries()) {
+		const previous=old.models[index];
+		assert.equal(model.modelSha256,previous.modelSha256);
+		for (const key of ['host','runtime','compiler']) assert.deepEqual(current.provenance[key],old.provenance[key]);
+		const outputs=[...current.grammarCheck.probes,...model.rows.map(r=>r.output.slice(1))];
+		const {tasks,grammarCheck}=await runGrammar({
+			createCompletion:async()=>({choices:[{text:outputs.shift()}]})
+		},async()=>({stage:'wrong'}));
+		assert.deepEqual(grammarCheck,current.grammarCheck);
+		assert.equal(model.rows.length,tasks.length);
+		for (const [i,r] of model.rows.entries()) {
+			const original=previous.rows.find(t=>t.id===r.id.replace(/-(grammar|demo)$/, '-plan'));
+			assert.equal(r.effectiveSeed,original.effectiveSeed);
+			if (r.id.endsWith('-grammar')) assert.equal(r.promptSha256,original.promptSha256);
+			assert.equal(r.id,tasks[i].id);
+			for (const key of ['effectiveSeed','promptSha256','outputSha256']) assert.equal(r[key],tasks[i].steps[0][key]);
+			assert.equal(r.last,'wrong');
+			assert.equal(r.visual.pass,false);
+		}
+	}
+});
