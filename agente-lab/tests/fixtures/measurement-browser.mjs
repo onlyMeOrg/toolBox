@@ -12,6 +12,7 @@ class FakeWorker {
 	postMessage({ type, id }) {
 		const emit = data => this.onmessage({ data });
 		if (type === 'load') return emit({ type: 'ready' });
+		if (mode === 'curves') return emit({type:'error',id,text:'compile fixture'});
 		emit({ type: 'done', stage: 'compile', id, runs: true, code: 0 });
 		emit({ type: 'done', stage: 'run', id, code: failFirst && judged++ === 0 ? 1 : 0 });
 	}

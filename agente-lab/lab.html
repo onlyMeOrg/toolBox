@@ -29,7 +29,8 @@ if (BOOK !== undefined || palette) {
 const transfer = P.has('transfer') || P.has('checkTransfer') ? await import('./transfer.mjs') : null;
 if (transfer) {
   if (!P.has('checkTransfer')) transfer.checkConfig(P);
-  const rows = P.get('transfer')==='visual' ? (await import('./visual.mjs')).compositions()
+  const rows = P.get('transfer')==='curves' ? []
+    : P.get('transfer')==='visual' ? (await import('./visual.mjs')).compositions()
     : P.get('transfer')==='review' ? (await import('./review.mjs')).review() : transfer.plan();
   TASKS.splice(0, TASKS.length, ...rows);
 }
@@ -95,7 +96,7 @@ if (P.has('checkTransfer')) {
 }
 const wllama = await createEngine();
 let t0 = performance.now();
-await Promise.all([kready, fetch('/model/' + MODEL).then((r) => r.blob()).then((blob) => wllama.loadModel([blob], { n_ctx: 4096, ...(P.has('cpu') ? { n_gpu_layers: 0 } : {}), n_threads: +(P.get('threads') ?? 4) }))]);
+await Promise.all([kready, fetch('/model/' + MODEL).then((r) => r.blob()).then((blob) => wllama.loadModel([blob], { n_ctx: 4096, ...(P.has('cpu') ? { n_gpu_layers: 0 } : {}), n_threads: P.get('transfer')==='curves' ? 2 : +(P.get('threads') ?? 4) }))]);
 R.loadMs = performance.now() - t0; R.threads = wllama.getNumThreads?.(); R.multi = wllama.isMultithread?.();
 log('ready', Math.round(R.loadMs), 'ms; threads', R.threads, 'multi', R.multi);
 
@@ -175,6 +176,12 @@ async function judge(task, code) {
   const r = await compile('build', code);
   if (r.code !== 0) return { stage: 'compile', diags: r.diags, out: r.out };
   const t = await runTile(r, task.times, task.growthBytes); if (t.error) return { stage: 'run', out: t.error };
+  if (task.curve) {
+    if (!(t.lastFrameGrowth >= task.growthBytes && t.viewBytes === t.memoryBytes)) return {stage:'run',out:'stale view'};
+    const { measure } = await import('./curves.mjs');
+    const visual = measure(task,t.frames);
+    return {stage:visual.pass?'pass':'wrong',visual};
+  }
   if (task.field) {
     if (t.lastFrameGrowth<task.growthBytes || t.viewBytes!==t.memoryBytes) return {stage:'run',out:'stale view'};
     if (task.palette) {
@@ -241,6 +248,13 @@ for (const [n, task] of schedule.entries()) {
     rec.modelCalls++; code = g.code; rec.steps.push({ what: 'repair', why: v.stage, ...g });
   }
   rec.code = code;
+}
+if (P.get('transfer')==='curves') {
+  try {
+    const { runPairs } = await import('./curves.mjs');
+    R.seedPolicy = 'curves-paired-v1';
+    R.tasks = await runPairs(wllama,judge);
+  } catch (e) { R.error=String(e); }
 }
 R.done = true;
 </script>

@@ -13,7 +13,7 @@ function measure(t, scenario, ...args) {
 	t.after(() => rmSync(dir, { recursive: true, force: true }));
 	const local = name => join(dir, name);
 	const source = name => new URL('../' + name, import.meta.url);
-	for (const name of ['run.mjs', 'provenance.mjs', 'tasks.mjs', 'tasks2.mjs', 'recipes.mjs', 'prompt.mjs']) {
+	for (const name of ['run.mjs', 'provenance.mjs', 'tasks.mjs', 'tasks2.mjs', 'recipes.mjs', 'prompt.mjs', 'transfer.mjs', 'curves.mjs']) {
 		copyFileSync(source(name), local(name));
 	}
 	const script = readFileSync(source('lab.html'), 'utf8').split('<script type="module">')[1].split('</script>')[0];
@@ -24,13 +24,13 @@ function measure(t, scenario, ...args) {
 		"export const startServer = (port) => { if (port !== 0) throw new Error(`expected ephemeral port 0, got ${port}`); return { origin: 'http://localhost', close() {} }; };");
 	writeFileSync(local('engine.mjs'), 'export const createEngine = () => globalThis.engine;');
 	const result = spawnSync(process.execPath, ['run.mjs', '--model', 'fixture.gguf', '--out', 'out.json',
-		'--seed', '1', '--temp', '0.3', ...args], {
+		'--seed', scenario==='curves'?'6':'1', '--temp', '0.3', ...args], {
 		cwd: dir, encoding: 'utf8', env: { PATH: process.env.PATH, AGENTE_MODELS: dir, SCENARIO: scenario },
 	});
 	assert.equal(result.status, 0, result.stderr);
 	const read = name => JSON.parse(readFileSync(local(name), 'utf8'));
 	const report = read('out.json');
-	assert.equal(report.summary.seed, 1);
+	assert.equal(report.summary.seed, scenario==='curves'?6:1);
 	const steps = report.tasks.flatMap(task => task.steps.filter(s => s.what !== 'autofix'));
 	assert.deepEqual(steps.map(s => ({ seed: s.effectiveSeed, temperature: s.temperature, hash: s.promptSha256 })), read('calls.json'));
 	return report;
@@ -92,4 +92,13 @@ test('fingerprint the model, observed runtime and compiler inputs without guessi
 			assert.equal(runtime.compatSha256, digest('compat'));
 		}
 	}
+});
+
+test('run.mjs isolates the curve pilot and records exactly one attempt per arm', t => {
+	const report = measure(t, 'curves', '--curves','--cpu','--calls','1');
+	assert.equal(report.summary.transfer,'curves');
+	assert.equal(report.provenance.seedPolicy,'curves-paired-v1');
+	assert.deepEqual(report.tasks.map(r=>r.steps[0].effectiveSeed),[6002,6002,6003,6003,6004,6004,6005,6005]);
+	assert.equal(report.tasks.filter(t=>t.last==='invalid').length,4);
+	assert.equal(report.tasks.filter(t=>t.last==='compile').length,4);
 });

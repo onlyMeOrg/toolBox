@@ -194,6 +194,30 @@ class TrainDatasetSplitTests(unittest.TestCase):
             self.assertNotEqual(after, identity(root, root / 'examples.jsonl'))
             self.assertNotIn(str(root), before)
 
+    def test_remote_checkpoint_binds_revision_and_examples_even_with_same_ids(self):
+        import tempfile
+        train = self.train_mod
+        def key(revision):
+            rows, digest = train.read_examples(path)
+            identity = train.remote_identity("Qwen/Base", revision, digest)
+            return train.checkpoint_key(identity, rank=16, lr=1e-4, epochs=1, max_tokens=1300,
+                                        seed=1, order_ids=[row["id"] for row in rows])
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "examples.jsonl"
+            path.write_text('{"id":"same","answer":"red"}')
+            before = key("rev-a")
+            self.assertEqual(before, key("rev-a"))
+            self.assertNotEqual(before, key("rev-b"))
+            path.write_text('{"id":"same","answer":"blue"}')
+            self.assertNotEqual(before, key("rev-a"))
+
+    def test_training_boundary_retains_answer_and_masks_only_remaining_prompt(self):
+        encode = self.train_mod.training_sequence
+        prompt, answer = [1, 2, 3], [4, 151645]
+        self.assertEqual(encode(prompt, answer, 5), ([1, 2, 3, 4, 151645], [-100]*3+answer))
+        self.assertEqual(encode(prompt, answer, 4), ([2, 3, 4, 151645], [-100]*2+answer))
+        self.assertEqual(encode(prompt, answer, 1), ([151645], [151645]))
+
     def test_checkpoint_key_tracks_hyperparameters_and_exact_order(self):
         k1 = self.train_mod.checkpoint_key(
             "Qwen/Base",

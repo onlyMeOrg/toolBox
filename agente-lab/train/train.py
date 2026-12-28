@@ -109,6 +109,26 @@ def local_identity(root, examples):
     return ":".join(hashes)
 
 
+def read_examples(path):
+    digest = hashlib.sha256()
+    rows = []
+    with Path(path).open("rb") as handle:
+        for line in handle:
+            digest.update(line)
+            rows.append(json.loads(line))
+    return rows, digest.hexdigest()
+
+
+def remote_identity(base, revision, examples_sha256):
+    return json.dumps([base, revision, examples_sha256])
+
+
+def training_sequence(prompt, answer, max_tokens):
+    ids = (prompt + answer)[-max_tokens:]
+    labels = ([-100] * len(prompt) + answer)[-len(ids):]
+    return ids, labels
+
+
 def checkpoint_key(base, *, rank, lr, epochs, max_tokens, seed, order_ids):
     return hashlib.sha256(
         json.dumps([base, rank, lr, epochs, max_tokens, seed, order_ids]).encode()
@@ -126,8 +146,7 @@ def main(argv=None):
     device = torch.device(args.device)
     torch.manual_seed(args.seed)
 
-    with open(args.examples, encoding="utf8") as handle:
-        raw_rows = [json.loads(line) for line in handle]
+    raw_rows, examples_sha256 = read_examples(args.examples)
     splits = prepare_splits(
         raw_rows,
         seed=args.seed,
@@ -149,7 +168,6 @@ def main(argv=None):
         identity = local_identity(base, args.examples)
         source = {"local_files_only": True}
     else:
-        identity = BASE
         source = {"revision": os.environ.get("BASE_REVISION") or None}
     tok = AutoTokenizer.from_pretrained(base, **source)
     if args.local_base:
@@ -158,11 +176,13 @@ def main(argv=None):
     def encode(r):
         prompt = tok(r["prompt"], add_special_tokens=False).input_ids
         answer = tok(r["answer"], add_special_tokens=False).input_ids
-        ids = (prompt + answer)[-args.max_tokens:] if len(prompt) + len(answer) > args.max_tokens else prompt + answer
-        labels = ([-100] * len(prompt) + answer)[-len(ids):]
+        ids, labels = training_sequence(prompt, answer, args.max_tokens)
         return torch.tensor([ids], device=device), torch.tensor([labels], device=device)
 
     model = AutoModelForCausalLM.from_pretrained(base, dtype=torch.float32, **source)
+    if not args.local_base:
+        revision = getattr(model.config, "_commit_hash", None) or source["revision"]
+        identity = remote_identity(base, revision, examples_sha256)
     model = get_peft_model(model, LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05, target_modules=MODULES, task_type="CAUSAL_LM"))
     if args.recompute:
         model.config.use_cache = False
@@ -202,7 +222,7 @@ def main(argv=None):
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 20) * max(0.05, 1 - s / steps))
     adapter = lambda: {n: p.detach().cpu() for n, p in model.named_parameters() if p.requires_grad}
 
-    log = {"base": identity, "rank": args.rank, "lr": args.lr, "epochs": args.epochs, "trainable": trainable,
+    log = {"base": identity if args.local_base else BASE, "rank": args.rank, "lr": args.lr, "epochs": args.epochs, "trainable": trainable,
            "examples": len(train), "variants": sum(1 for r in train if r.get("variant")), "composed": sum(1 for r in train if r["seed"] == "v_compose"), "repairs": sum(1 for r in train if r["kind"] == "repair"), "realRepairs": sum(1 for r in train if r.get("real")), "heldVariants": len(check_variants), "heldSeeds": sorted(held), "heldExamples": len(check), "device": args.device, "threads": torch.get_num_threads(), "steps": []}
     if args.local_base:
         log.update(modelType=model.config.model_type, recompute=args.recompute, skipHeldLoss=args.skip_held_loss,
@@ -210,12 +230,14 @@ def main(argv=None):
     step = 0
     running = None
     spent = 0.0
+    if not args.local_base:
+        log["remoteIdentity"] = identity
     if args.resume:
         if not ckpt.exists():
             raise SystemExit(f"--resume: there is no checkpoint in {out}")
         saved = torch.load(ckpt, map_location="cpu", weights_only=False)
         if saved["key"] != key:
-            raise SystemExit("--resume: the checkpoint was made with other options or other examples; use the same command, or start again without --resume")
+            raise SystemExit("--resume: the checkpoint identity differs (base, examples, options or format); use the same command, or start again without --resume")
         with torch.no_grad():
             for n, p in model.named_parameters():
                 if p.requires_grad:

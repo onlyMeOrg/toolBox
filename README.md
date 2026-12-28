@@ -7,8 +7,11 @@ próprio README.
 |---|---|
 | [`agente-toolchain/`](agente-toolchain/) | a receita que constrói o compilador de Rust que roda no navegador em [outropedro.com.br/agente/](https://outropedro.com.br/agente/), publicado nas releases daqui |
 | [`agente-wllama/`](agente-wllama/) | a receita que compila o wllama (o llama.cpp em WebAssembly), o motor que roda o modelo do agente no navegador, publicado nas releases daqui |
-| [`agente-lab/`](agente-lab/) | o laboratório do mesmo agente: 41 tarefas de medição com solução de referência e o laço escrever → compilar → consertar → testar, num Chromium sem tela |
+| [`agente-lab/`](agente-lab/) | laboratório do agente com 41 + 18 tarefas no catálogo geral e avaliações visuais específicas em Chromium sem tela |
 | [`.agents/skills/rust-wasm/`](.agents/skills/rust-wasm/) | a skill de Rust + WebAssembly (navegadores mobile e desktop) versionada para agentes de código e validada na CI |
+
+Para entender o que o agente já consegue desenhar, consulte a
+[auditoria do treinamento e da avaliação visual](agente-lab/results/auditoria-visual.md).
 
 ## Licença
 
