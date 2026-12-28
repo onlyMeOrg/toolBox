@@ -43,7 +43,7 @@ fn shade(x: usize, y: usize, t_ms: u32) -> [u8;4] {
 }
 
 // Propriedades da imagem, sem consultar a fórmula, a resposta ou o plano.
-export function measure(task, frames) {
+export function measure(task, frames, tintSign=task.sign) {
 	if (frames?.length!==times.length || frames.some(f=>f.length!==12288)) return {pass:false};
 	const centers=[];
 	let minBend=Infinity, minTint=Infinity, minDark=1;
@@ -56,7 +56,7 @@ export function measure(task, frames) {
 				const i=4*(y*64+x), r=frame[i], b=frame[i+2], lum=Math.max(r,frame[i+1],b);
 				if (frame[i+3]!==255) return {pass:false,reason:'alpha'};
 				if (lum<=64) dark++;
-				if (lum>=100) { ys.push(y); tint+=task.sign*(r-b); light++; }
+				if (lum>=100) { ys.push(y); tint+=tintSign*(r-b); light++; }
 			}
 			if (!ys.length || ys.length>9 || ys.at(-1)-ys[0]+1!==ys.length) return {pass:false,reason:'thread'};
 			const mid=(ys[0]+ys.at(-1))/2;
@@ -81,8 +81,8 @@ export function measure(task, frames) {
 }
 
 const instruction='Return only one JSON array of eight integers [quadratic,corner,ripple,bob,width,red,green,blue]. Start with a horizontal thread at mid-height. Quadratic and corner bend the ends down for positive values, up for negative values (each -18..18 pixels, smooth and angular respectively). Ripple adds a sine across the width (-8..8). Bob controls vertical amplitude (-10..10 pixels, one cycle per second). Width is glow radius 1..5. RGB channels 0..255. No explanation.';
-const planPrompt=ask=>'<|im_start|>system\n'+instruction+'<|im_end|>\n<|im_start|>user\n'+ask+'<|im_end|>\n<|im_start|>assistant\n```json\n[';
-const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),
+export const planPrompt=ask=>'<|im_start|>system\n'+instruction+'<|im_end|>\n<|im_start|>user\n'+ask+'<|im_end|>\n<|im_start|>assistant\n```json\n[';
+export const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),
 	v=>v.toString(16).padStart(2,'0')).join('');
 
 export async function runPairs(engine,judge) {

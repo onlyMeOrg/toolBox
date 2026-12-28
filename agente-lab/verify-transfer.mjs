@@ -2,6 +2,10 @@ import { plan } from './transfer.mjs';
 import { TILE_HEAD, TILE_TAIL } from './tasks.mjs';
 
 export async function verify(judge) {
+	if (new URLSearchParams(location.search).get('checkTransfer')==='profiles') {
+		const { verifyProfiles } = await import('./curve-contracts.mjs');
+		return verifyProfiles(judge);
+	}
 	if (new URLSearchParams(location.search).get('checkTransfer')==='intent') {
 		const { verifyCorpus } = await import('./data/intent-corpus.mjs');
 		return verifyCorpus(judge);
