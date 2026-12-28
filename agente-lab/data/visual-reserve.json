@@ -1,0 +1,17 @@
+[
+  {
+    "split": "dev", "family": "mirror-pairs", "generator": "reflect-disks", "semantic": "opposing-motion",
+    "pt": "Dois pontos de luz se procuram sem cruzar o eixo vertical. Faça o encontro se repetir suavemente.",
+    "en": "Two lights reach for each other without crossing the vertical axis. Make the encounter repeat smoothly."
+  },
+  {
+    "split": "holdout", "family": "orbiting-eclipse", "generator": "occluded-emitter", "semantic": "moving-negative-space",
+    "pt": "Um pequeno eclipse viaja por cima de um disco luminoso. Mantenha o disco parado e faça a sombra passar de novo sem salto.",
+    "en": "A small eclipse travels over a luminous disk. Keep the disk still and let the shadow return without a jump."
+  },
+  {
+    "split": "holdout", "family": "twisting-hourglass", "generator": "twist-waist", "semantic": "torsion-fixed-anchor",
+    "pt": "Torça lentamente as duas pontas de uma ampulheta de luz em sentidos opostos. Preserve o gargalo no centro.",
+    "en": "Slowly twist the two ends of a luminous hourglass in opposite directions. Keep the waist fixed at the center."
+  }
+]
