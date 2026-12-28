@@ -88,7 +88,7 @@ const trimErr = (s) => s.split('\n').filter((l) => !/^\s*$/.test(l)).slice(0, 25
 if (P.has('checkTransfer')) {
   try {
     await kready;
-    const { verify } = await import('./verify-transfer.mjs');
+    const { verify } = P.get('checkTransfer')==='atlas' ? await import('./data/render-atlas.mjs') : await import('./verify-transfer.mjs');
     R.checked = await verify(judge);
   } catch (e) { R.error = String(e); }
   R.done = true;
@@ -191,6 +191,10 @@ async function judge(task, code) {
     const {assess} = await import('./visual.mjs');
     const visual = assess(task,t.frames);
     return {stage:visual.pass?'pass':'wrong',visual,frames:t.frames};
+  }
+  if (task.atlas) {
+    if (!(t.lastFrameGrowth>=task.growthBytes && t.viewBytes===t.memoryBytes)) return { stage:'run',out:'stale view' };
+    return {stage:'rendered',frames:t.frames};
   }
   if (task.rgba) {
     const result = transfer.score(task,t);

@@ -13,6 +13,10 @@ def prepare(rows, encode_a, encode_b):
             or sum(r["kind"] == "repair" and r.get("stage") == "compile" for r in rows) != 4
             or sum(r["kind"] == "repair" and r.get("stage") in ("test", "wrong") for r in rows) != 4):
         raise ValueError("invalid curriculum")
+    return encode_ordered(rows, encode_a, encode_b)
+
+
+def encode_ordered(rows, encode_a, encode_b):
     order = list(rows)
     random.Random(1).shuffle(order)
     pairs = []

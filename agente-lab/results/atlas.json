@@ -1,0 +1,362 @@
+{
+  "render": {
+    "browser": "159.0.8154.6",
+    "toolchain": "toolchain-2026-10-19-f529863",
+    "worker": "d239f786ee7cb8153aaab2eedd6be1b05be15dac8e1e2f2244b95ad5ea41a7b3",
+    "sources": {
+      "visual-library.mjs": "db322f9588303897b1cdd1631a9c5e55c1d2c13641d1d18b6645212dea00f651",
+      "visual-pairs.mjs": "56caa3eaf0b301c24f912e847c0c1d9bcaff3c44a7e8677e1412fb92edb77743",
+      "visual-reserve.json": "c3174465db39d3fff96078dc891b8b8c5d4a341e75dd8952c88b630855e0f323",
+      "render-atlas.mjs": "f49386b3556bae0c104c641fa6ea8328837b3157ed5601ddd4a46bdd65143aeb"
+    },
+    "files": {
+      "atlas.png": "b52b7c80a45c9d9250a4d7c83b7ea5529fb3a0841925ab802895d957c466c2c3",
+      "named.json": "832b74aeb3688970ccb02dc938565ab017a89396141e898457fa79ee22497a3d",
+      "tuple.json": "8949bda6ac48286335a5cd4d33b58668c08873970a85b2375fc892adfd8eacca"
+    },
+    "checks": [
+      {
+        "id": "aurora-0",
+        "pair": {
+          "pass": true,
+          "tint": [
+            0.7528814926450298,
+            -0.7528814926450298
+          ],
+          "same": true
+        },
+        "errors": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "opposite": [
+          1886,
+          1875,
+          1870,
+          1875,
+          1886,
+          1875,
+          1870,
+          1875,
+          1886
+        ],
+        "loop": true
+      },
+      {
+        "id": "aurora-1",
+        "errors": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "opposite": [
+          1886,
+          1875,
+          1870,
+          1875,
+          1886,
+          1875,
+          1870,
+          1875,
+          1886
+        ],
+        "loop": true
+      },
+      {
+        "id": "sail-0",
+        "pair": {
+          "pass": true,
+          "bend": [
+            20.230105249084385,
+            -20.230105249084385
+          ],
+          "drift": [
+            4,
+            4
+          ]
+        },
+        "errors": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "opposite": [
+          1472,
+          1462,
+          1472,
+          1462,
+          1472,
+          1462,
+          1472,
+          1462,
+          1472
+        ],
+        "loop": true
+      },
+      {
+        "id": "sail-1",
+        "errors": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "opposite": [
+          1472,
+          1462,
+          1472,
+          1462,
+          1472,
+          1462,
+          1472,
+          1462,
+          1472
+        ],
+        "loop": true
+      },
+      {
+        "id": "pearl-0",
+        "pair": {
+          "pass": true,
+          "travel": [
+            12,
+            42
+          ],
+          "cycles": [
+            1,
+            1
+          ]
+        },
+        "errors": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "opposite": [
+          0,
+          158,
+          160,
+          158,
+          0,
+          158,
+          160,
+          158,
+          0
+        ],
+        "loop": true
+      },
+      {
+        "id": "pearl-1",
+        "errors": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "opposite": [
+          0,
+          158,
+          160,
+          158,
+          0,
+          158,
+          160,
+          158,
+          0
+        ],
+        "loop": true
+      },
+      {
+        "id": "breath-0",
+        "pair": {
+          "pass": true,
+          "cycles": [
+            1,
+            2
+          ],
+          "spans": [
+            9.870035851483234,
+            9.870035851483234
+          ]
+        },
+        "errors": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "opposite": [
+          0,
+          1264,
+          1472,
+          1428,
+          0,
+          1564,
+          996,
+          648,
+          0
+        ],
+        "loop": true
+      },
+      {
+        "id": "breath-1",
+        "errors": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "opposite": [
+          0,
+          1264,
+          1472,
+          1428,
+          0,
+          1564,
+          996,
+          648,
+          0
+        ],
+        "loop": true
+      }
+    ],
+    "programs": [
+      [
+        "aurora-0",
+        "60cf2be459d9ea4475d17d6f3151d37fe27bfb9b29fbdfd13d6ab91527d60350"
+      ],
+      [
+        "aurora-1",
+        "b9531dcc2a042f28cefde6e20ad0b330a80fd51ec0c44dc258bb2f715c4ae1c0"
+      ],
+      [
+        "sail-0",
+        "46a5486a288a3e8c7d5228247d33ef320d1b4a6da06efb8c17d149b237766bd3"
+      ],
+      [
+        "sail-1",
+        "ba0123d45b82dafb13741ee70c380a34fe8a596d5754b6b51dc3b87837c8dc16"
+      ],
+      [
+        "pearl-0",
+        "bbe77b56f901942176c8f34d741cefe5478fe50f9cfabe7f89f321656c1c754c"
+      ],
+      [
+        "pearl-1",
+        "1b0747e010a74b1d9c922274489868061006db20f31312167e834cd8f9388304"
+      ],
+      [
+        "breath-0",
+        "014f36797d1147d19a6462ddbbd6d88db0cade2857aa5e30f9ccd622b82bbff6"
+      ],
+      [
+        "breath-1",
+        "8d8632a689b2f483cbbf5d54cabdfe4c66a926678a23f935e34ceef16685a811"
+      ]
+    ]
+  },
+  "budget": {
+    "seed": 1,
+    "tokenizerSha256": [
+      "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+    ],
+    "named": {
+      "dataSha256": "832b74aeb3688970ccb02dc938565ab017a89396141e898457fa79ee22497a3d",
+      "order": [
+        "aurora-1-pt",
+        "pearl-1-pt",
+        "aurora-0-pt",
+        "breath-1-pt",
+        "sail-1-pt",
+        "sail-0-en",
+        "aurora-1-en",
+        "pearl-0-pt",
+        "sail-1-en",
+        "pearl-1-en",
+        "breath-1-en",
+        "aurora-0-en",
+        "breath-0-pt",
+        "breath-0-en",
+        "pearl-0-en",
+        "sail-0-pt"
+      ],
+      "tokenSha256": "063fdbfaa713bdf723906baa49c25a5bfa54fdbd78ca5d554d455f1e738db7c3",
+      "tokens": 2847,
+      "labels": 502,
+      "maxTotal": 233,
+      "maxAnswer": 42
+    },
+    "tuple": {
+      "dataSha256": "8949bda6ac48286335a5cd4d33b58668c08873970a85b2375fc892adfd8eacca",
+      "order": [
+        "aurora-1-pt",
+        "pearl-1-pt",
+        "aurora-0-pt",
+        "breath-1-pt",
+        "sail-1-pt",
+        "sail-0-en",
+        "aurora-1-en",
+        "pearl-0-pt",
+        "sail-1-en",
+        "pearl-1-en",
+        "breath-1-en",
+        "aurora-0-en",
+        "breath-0-pt",
+        "breath-0-en",
+        "pearl-0-en",
+        "sail-0-pt"
+      ],
+      "tokenSha256": "dafac99fec0f668bda2ed27d9945ebc4609f732a583d1cbfb21b2d33311beaa9",
+      "tokens": 2591,
+      "labels": 390,
+      "maxTotal": 217,
+      "maxAnswer": 35
+    }
+  }
+}
