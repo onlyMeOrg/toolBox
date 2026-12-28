@@ -103,3 +103,60 @@ test('post hoc letter probe varies only the requested letter and uses the diagno
 	assert.equal(calls.length,3);
 	assert.ok(calls.every(c=>c.grammar==='root ::= [ABC]\n' && c.seed===7002 && c.max_tokens===2));
 });
+
+test('published runs preserve order, prompts, seed policy, model identity and paired runtime',async()=>{
+	const { compact }=await import('../mapping-report.mjs');
+	const evidence=JSON.parse(readFileSync(new URL('../results/mapping.json',import.meta.url)));
+	const { probes }=await import('../data/mapping.mjs');
+	const { digest }=await import('../curves.mjs');
+	for (const group of [evidence.pilot,evidence.probe]) {
+		const schedule=group===evidence.pilot?plan():probes();
+		assert.deepEqual(group.seeds,schedule.map(r=>r.seed));
+		assert.equal(group.promptsSha256,await digest(JSON.stringify(await Promise.all(
+			schedule.map(async r=>[r.id,await digest(r.prompt)])))));
+		assert.equal(group.runs.length,2);
+		assert.equal(new Set(group.runs.map(r=>r.modelSha256)).size,2);
+		for (const run of group.runs) {
+			assert.equal(run.answers.length,schedule.length);
+			assert.ok(run.input.every(n=>n>0 && n+2<=4096));
+			if (group===evidence.pilot) {
+				assert.deepEqual(score(schedule.map((r,i)=>({id:r.id,output:run.answers[i]}))),run.metrics);
+			} else assert.equal(run.metrics.copied,run.answers.filter((v,i)=>v===schedule[i].key).length);
+		}
+	}
+	assert.equal(evidence.frames.length,18);
+	assert.ok(evidence.frames.every(r=>r.loop && r.errors===0));
+	assert.equal(evidence.frames.filter(r=>r.pass).length,6);
+	assert.throws(()=>compact([],plan()));
+});
+
+test('compaction rejects mismatched runtime, missing hashes and changed seeds',async()=>{
+	const { compact }=await import('../mapping-report.mjs');
+	const { probes }=await import('../data/mapping.mjs');
+	const { digest }=await import('../curves.mjs');
+	const {probe:{runs,seeds,...meta}}=JSON.parse(readFileSync(new URL('../results/mapping.json',import.meta.url)));
+	const reports=[];
+	for (const run of runs) {
+		const tasks=[];
+		for (const [i,r] of probes().entries()) {
+			const output=run.answers[i];
+			tasks.push({id:r.id,modelCalls:1,output,steps:[{temperature:.3,promptSha256:await digest(r.prompt),
+				outputSha256:await digest(output),effectiveSeed:seeds[i],tokens:run.generated[i],genMs:run.genMs[i],promptTokens:run.input[i]}]});
+		}
+		reports.push({tasks,provenance:{...meta,modelSha256:run.modelSha256},summary:{
+			model:run.model,loadMs:run.loadMs,transfer:'mapping-probe',seed:7,temp:.3,calls:1,cpu:true,
+			recipes:0,retry:0,shard:'0/1',few:false,mapping:run.metrics}});
+	}
+	assert.deepEqual(compact(reports,probes()).runs,runs);
+	for (const change of [
+		r=>r.provenance.runtime.wasmSha256='unknown',
+		r=>r.provenance.modelSha256='unknown',
+		r=>r.tasks[0].steps[0].effectiveSeed++,
+		r=>r.tasks.reverse(),
+		r=>r.tasks.pop(),
+	]) {
+		const copy=structuredClone(reports);
+		change(copy[1]);
+		assert.throws(()=>compact(copy,probes()));
+	}
+});
