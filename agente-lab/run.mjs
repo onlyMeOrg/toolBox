@@ -18,7 +18,7 @@ if (!model || !existsSync(`${models}/${model}`)) {
 	process.exit(2);
 }
 const query = new URLSearchParams({ model, calls: opt('calls', '3') });
-const modes = ['--review','--transfer','--visual','--curves','--grammar'].filter(flag=>args.includes(flag));
+const modes = ['--review','--transfer','--visual','--curves','--grammar','--mapping'].filter(flag=>args.includes(flag));
 if (modes.length>1) throw new Error('Escolha apenas um conjunto.');
 if (modes.length) query.set('transfer', modes[0]==='--transfer'?'1':modes[0].slice(2));
 if (args.includes('--parity')) query.set('parity', opt('parity'));
@@ -79,10 +79,15 @@ const summary = {
 	retries: R.tasks.reduce((n, t) => n + (t.retries ?? 0), 0),
 	tokensPerSecond: +(tokens / seconds).toFixed(1), secondsPerTask: +(seconds / R.tasks.length).toFixed(1), loadMs: Math.round(R.loadMs),
 };
+if (R.mapping) {
+	// A unidade de acerto aqui é o par, não uma tarefa individual.
+	for (const key of ['pass','firstTry','fn','passFn','tile','passTile','set2','passSet2']) delete summary[key];
+	summary.mapping = R.mapping;
+}
 if (R.grammarCheck) summary.grammarCheck = R.grammarCheck;
 if (query.has('transfer')) summary.transfer = query.get('transfer')==='1'?1:query.get('transfer');
 if (query.has('parity')) summary.parity = query.get('parity');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify({ summary, provenance: metadata, tasks: R.tasks }, null, '\t') + '\n');
 console.log(JSON.stringify(summary));
-console.log(`passed ${summary.pass} of ${summary.tasks} (fn ${summary.passFn}/${summary.fn}, tile ${summary.passTile}/${summary.tile}); written to ${out}`);
+if (!R.mapping) console.log(`passed ${summary.pass} of ${summary.tasks} (fn ${summary.passFn}/${summary.fn}, tile ${summary.passTile}/${summary.tile}); written to ${out}`);
