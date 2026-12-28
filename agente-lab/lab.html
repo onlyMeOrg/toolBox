@@ -26,10 +26,11 @@ if (BOOK !== undefined || palette) {
   if (error) { R.error = error; R.done = true; log(error); throw new Error(error); }
 }
 
+const curveMode = ['curves','grammar'].includes(P.get('transfer'));
 const transfer = P.has('transfer') || P.has('checkTransfer') ? await import('./transfer.mjs') : null;
 if (transfer) {
   if (!P.has('checkTransfer')) transfer.checkConfig(P);
-  const rows = P.get('transfer')==='curves' ? []
+  const rows = curveMode ? []
     : P.get('transfer')==='visual' ? (await import('./visual.mjs')).compositions()
     : P.get('transfer')==='review' ? (await import('./review.mjs')).review() : transfer.plan();
   TASKS.splice(0, TASKS.length, ...rows);
@@ -96,7 +97,7 @@ if (P.has('checkTransfer')) {
 }
 const wllama = await createEngine();
 let t0 = performance.now();
-await Promise.all([kready, fetch('/model/' + MODEL).then((r) => r.blob()).then((blob) => wllama.loadModel([blob], { n_ctx: 4096, ...(P.has('cpu') ? { n_gpu_layers: 0 } : {}), n_threads: P.get('transfer')==='curves' ? 2 : +(P.get('threads') ?? 4) }))]);
+await Promise.all([kready, fetch('/model/' + MODEL).then((r) => r.blob()).then((blob) => wllama.loadModel([blob], { n_ctx: 4096, ...(P.has('cpu') ? { n_gpu_layers: 0 } : {}), n_threads: curveMode ? 2 : +(P.get('threads') ?? 4) }))]);
 R.loadMs = performance.now() - t0; R.threads = wllama.getNumThreads?.(); R.multi = wllama.isMultithread?.();
 log('ready', Math.round(R.loadMs), 'ms; threads', R.threads, 'multi', R.multi);
 
@@ -179,7 +180,7 @@ async function judge(task, code) {
   if (task.curve) {
     if (!(t.lastFrameGrowth >= task.growthBytes && t.viewBytes === t.memoryBytes)) return {stage:'run',out:'stale view'};
     const { measure } = await import('./curves.mjs');
-    const visual = measure(task,t.frames);
+    const visual = task.intent ? (await import('./curve-contracts.mjs')).assessIntent(task,t.frames) : measure(task,t.frames);
     return {stage:visual.pass?'pass':'wrong',visual};
   }
   if (task.field) {
@@ -253,11 +254,16 @@ for (const [n, task] of schedule.entries()) {
   }
   rec.code = code;
 }
-if (P.get('transfer')==='curves') {
+if (curveMode) {
   try {
-    const { runPairs } = await import('./curves.mjs');
     R.seedPolicy = 'curves-paired-v1';
-    R.tasks = await runPairs(wllama,judge);
+    if (P.get('transfer')==='grammar') {
+      const { runGrammar } = await import('./curve-grammar.mjs');
+      Object.assign(R,await runGrammar(wllama,judge));
+    } else {
+      const { runPairs } = await import('./curves.mjs');
+      R.tasks = await runPairs(wllama,judge);
+    }
   } catch (e) { R.error=String(e); }
 }
 R.done = true;

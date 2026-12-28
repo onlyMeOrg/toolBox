@@ -3,6 +3,9 @@
 [Atlas de equações e efeitos](results/atlas.md) reúne fichas de consulta,
 pares visuais PT/EN, controles no navegador e orçamento de treino.
 
+[Curvas, cor e gramática](results/curve-grammar.md) compara os quadros renderizados
+e separa validade do plano e intenção visual.
+
 [O piloto de curvas](results/curves.md) registrou 16 gerações pareadas, os controles de cor
 e movimento e o corpus experimental separado por família.
 
