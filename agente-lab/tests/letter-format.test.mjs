@@ -97,3 +97,40 @@ test('missing usage or finish does not unlock position tests',async()=>{
 		assert.equal((await runLetters(e)).next,'whitespace');
 	}
 });
+
+test('replay both browser traces against current prompts, bytes, seeds and pinned assets',async()=>{
+	const {readFileSync}=await import('node:fs');
+	const read=name=>JSON.parse(readFileSync(new URL('../results/'+name+'.json',import.meta.url)));
+	const {pilot}=read('mapping');
+	for (const coder of [false,true]) {
+		const {model,modelSha256,runtime,load,...trace}=read(coder?'letters-coder':'letters-qwen3');
+		assert.equal(model,coder?'q2-tuned-q5.gguf':'q3-tuned-q5.gguf');
+		assert.equal(modelSha256,pilot.runs.find(r=>r.model===model).modelSha256);
+		assert.equal(runtime.indexSha256,pilot.runtime.indexSha256);
+		assert.equal(runtime.wasmSha256,pilot.runtime.mainSha256);
+		assert.equal(runtime.version,'4.1.0');
+		assert.deepEqual(load,{n_ctx:4096,n_threads:2,n_gpu_layers:0});
+		let n=0;
+		const replay=await runLetters({
+			async tokenize(text) {
+				const token=Object.values(trace.tokens).find(t=>t.text===text);
+				assert.equal(token.pieces.join(''),text);
+				return token.ids.map((id,i)=>({id,piece:token.pieces[i]}));
+			},
+			async createCompletion(opts) {
+				const c=trace.calls[n++];
+				assert.equal(opts.prompt,trace.tokens[c.input].text);
+				assert.equal(c.finish,'stop');
+				assert.equal(c.usage.prompt_tokens,trace.tokens[c.input].ids.length);
+				assert.equal(c.usage.completion_tokens,2);
+				return {choices:[{text:c.text,finish_reason:c.finish}],usage:c.usage};
+			},
+		},coder);
+		assert.deepEqual(replay,trace);
+		assert.equal(n,coder?9:12);
+		const outputs=arm=>trace.calls.filter(c=>c.arm===arm).map(c=>c.text).join('');
+		assert.equal(outputs('raw'),coder?'ABC':'AAA');
+		if (!coder) assert.equal(outputs('native'),'ABC');
+		assert.equal(outputs('position'),coder?'AAACCA':'AAAAAA');
+	}
+});
