@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { probes } from '../data/mapping.mjs';
+import { runLetters, classify, positions, suffix } from '../letter-format.mjs';
+
+function fake(answer) {
+	const calls=[],encoded=[];
+	return {
+		calls,encoded,
+		async tokenize(text,opts) {
+			assert.deepEqual(opts,{parseSpecial:true,withPieces:true});
+			encoded.push(text);
+			return [{id:1,piece:text}];
+		},
+		async createCompletion(opts) {
+			assert.ok(encoded.includes(opts.prompt));
+			calls.push(opts);
+			return {choices:[{text:answer(opts),finish_reason:'stop'}],usage:{prompt_tokens:1,completion_tokens:2,total_tokens:3}};
+		},
+	};
+}
+
+test('preserve #45 and vary only the 19 bytes after the assistant header',async()=>{
+	const engine=fake(()=> 'A');
+	const result=await runLetters(engine);
+	assert.equal(engine.calls.length,15);
+	assert.equal(suffix,'<think>\n\n</think>\n\n');
+	assert.equal(Buffer.byteLength(suffix),19);
+	for (const r of probes()) {
+		for (const end of ['',suffix]) {
+			assert.deepEqual(engine.calls.slice(0,6).find(c=>c.prompt===r.prompt+end),
+				{prompt:r.prompt+end,seed:7002,temperature:.3,grammar:'root ::= [ABC]\n',max_tokens:2});
+		}
+		for (const sep of ['',' ','\n']) assert.ok(engine.encoded.includes(sep+r.key));
+	}
+	assert.equal(result.next,'whitespace');
+	const extra=engine.calls.slice(6);
+	assert.ok(extra.every(c=>c.max_tokens===3 && c.prompt.endsWith(suffix)));
+	for (const grammar of ['root ::= [ABC]\n','root ::= [ \\t\\r\\n]? [ABC]\n',undefined])
+		assert.equal(extra.filter(c=>c.grammar===grammar).length,3);
+});
+
+test('one optional leading whitespace, no trimming of malformed or missing output',()=>{
+	for (const text of [' A','\nA','\rA','\tA']) {
+		assert.deepEqual(classify(text,'A'),{exact:false,optional:true});
+	}
+	for (const text of ['A\n','A ','  A','AB','X','B',undefined,null]) {
+		assert.deepEqual(classify(text,'A'),{exact:false,optional:false});
+	}
+});
+
+test('only successful native copying unlocks matched PT/EN positions',async()=>{
+	const engine=fake(({prompt})=>prompt.endsWith(suffix)?prompt.match(/letter: ([ABC])/ )?.[1]??'B':'A');
+	const result=await runLetters(engine);
+	assert.equal(result.next,'positions');
+	assert.equal(engine.calls.length,12);
+	for (const [i,r] of positions().entries()) {
+		const mate=positions()[i^1];
+		assert.notEqual(r.lang,mate.lang);
+		assert.equal(r.order,mate.order);
+		assert.equal(r.key,mate.key);
+		assert.equal(r.seed,mate.seed);
+		assert.equal(engine.calls[6+i].prompt,r.prompt);
+	}
+});
+
+test('fail closed before sampling if pieces or load seed are incompatible',async()=>{
+	for (const change of [{seed:0},{tokenize:async()=>[1,2]}]) {
+		const e=Object.assign(fake(()=> 'A'),change);
+		await assert.rejects(runLetters(e));
+		assert.equal(e.calls.length,0);
+	}
+});
