@@ -1,5 +1,7 @@
 # agente-lab
 
+[Copiar letras e escolher posições](results/letters-format.md) compara os prefixos do Qwen3 e verifica a seleção em PT e EN.
+
 [O modelo lê a equação?](results/mapping.md) testa pedidos idênticos com respostas opostas e mede o efeito de uma ficha curta.
 
 [Atlas de equações e efeitos](results/atlas.md) reúne fichas de consulta,
