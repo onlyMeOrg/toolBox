@@ -358,6 +358,34 @@ Não é falta de branco nos dados: 47 das 387 variações de treino do v9 pedem 
 "(255, 255, 255)"), e 261 das 2178 do v11 (147), a mesma proporção. Não medido: v11 em 8 bits e no
 laço de conserto, outras sementes, e por que o branco se perde.
 
+### Cores ditas só pelo nome (`colours.mjs`, 2026-12-30)
+
+Nas respostas do v11 os tiles que caíram ou nunca passam erram a mesma coisa: a cor que o pedido dá
+sem números. No `checker` ("black and white") o branco sai azul ou verde; no `stripes` ("red and
+white"), ciano; no `box`, o "black background" sai azul; no `gradient`, o "pure red" sai azul. O
+modelo copia os números que recebe e chuta os que não recebe.
+
+`colours.mjs` é um passo de texto, sem modelo: antes de o pedido chegar ao modelo, a primeira menção
+de cada cor dita sem números ganha os números, na forma dos pedidos de treino ("white" vira "white
+(255, 255, 255)"). Não mexe em vermelho, verde e azul usados como canais, nem em "shade of gray" ou
+"gray gradient". No `run.mjs` é a opção `--colours`, desligada por padrão.
+
+Medido com o `agente-v8` em Q5_0 (o modelo do site), só os 27 tiles, sementes 1 a 3, wllama 4.1.0,
+sem e com `--colours` (`node compare.mjs results/colours/v8-q5_0-plain results/colours/v8-q5_0-colours`):
+
+| | Conjunto 1 (de 27) | Conjunto 2, uma ideia (de 30) | Conjunto 2, duas ideias (de 24) | Total (de 81) |
+|---|---|---|---|---|
+| sem | 16 | 16 | 1 | 33 |
+| com `--colours` | 18 | 18 | 0 | 36 |
+
+- **No v8 o efeito é pequeno e não está demonstrado.** Em pares (mesma tarefa, mesma semente): 6
+  ganhos, 3 perdas. Nenhuma tarefa mudou em duas sementes para cima; `dstripes` caiu de 2 para 0 (o
+  pedido já dava os números do magenta; com os do preto junto, o modelo pintou cores complementares).
+- **O v8 não tinha o defeito do v11:** `checker` e `box` já passavam nas três sementes sem a opção.
+  O `stripes` foi de 1 para 2, agora com o branco certo.
+- **Não medido:** o v11 com `--colours`, que é onde o defeito apareceu (o arquivo do v11 só existe
+  na máquina em que foi treinado), e as funções.
+
 ## Dados de treino por mutação (`data/`)
 
 **Programas de fora.** `node data/import.mjs --exercism <clone> --algorithms <clone>` traz programas com
