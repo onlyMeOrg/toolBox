@@ -50,7 +50,7 @@ test('one optional leading whitespace, no trimming of malformed or missing outpu
 });
 
 test('only successful native copying unlocks matched PT/EN positions',async()=>{
-	const engine=fake(({prompt})=>prompt.endsWith(suffix)?prompt.match(/letter: ([ABC])/ )?.[1]??'B':'A');
+	const engine=fake(({prompt})=>prompt.endsWith(suffix)?prompt.match(/letter: ([ABC])/)?.[1]??'B':'A');
 	const result=await runLetters(engine);
 	assert.equal(result.next,'positions');
 	assert.equal(engine.calls.length,12);
@@ -69,5 +69,31 @@ test('fail closed before sampling if pieces or load seed are incompatible',async
 		const e=Object.assign(fake(()=> 'A'),change);
 		await assert.rejects(runLetters(e));
 		assert.equal(e.calls.length,0);
+	}
+});
+
+test('Coder control uses raw prompts only and stops on unsuccessful copying',async()=>{
+	const e=fake(({prompt})=>prompt.match(/letter: ([ABC])/)?.[1]??'A');
+	const r=await runLetters(e,true);
+	assert.equal(r.next,'positions');
+	assert.equal(e.calls.length,9);
+	assert.ok(e.calls.every(c=>!c.prompt.includes(suffix)));
+	assert.deepEqual(e.calls.slice(3).map(c=>c.prompt+suffix),positions().map(r=>r.prompt));
+	const fail=fake(()=> 'A');
+	assert.equal((await runLetters(fail,true)).next,'stop');
+	assert.equal(fail.calls.length,3);
+});
+
+test('missing usage or finish does not unlock position tests',async()=>{
+	for (const missing of ['usage','finish_reason']) {
+		const e=fake(({prompt})=>prompt.match(/letter: ([ABC])/)?.[1]);
+		const original=e.createCompletion;
+		e.createCompletion=async opts=>{
+			const res=await original(opts);
+			delete res[missing];
+			delete res.choices[0][missing];
+			return res;
+		};
+		assert.equal((await runLetters(e)).next,'whitespace');
 	}
 });

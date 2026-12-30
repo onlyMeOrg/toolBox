@@ -1,4 +1,4 @@
-// Diagnóstico isolado. Carrega só o Qwen3 ajustado do #39 e o motor principal do #45.
+// Diagnóstico isolado. Carrega só um ajuste do #39 e o motor principal do #45.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,7 +8,9 @@ import { startServer } from './serve.mjs';
 
 const read=name=>JSON.parse(readFileSync(new URL(name,import.meta.url)));
 const {pilot}=read('results/mapping.json');
-const model='q3-tuned-q5.gguf';
+const coder=process.argv[2]==='--coder';
+assert.equal(process.argv.length,coder?3:2);
+const model=coder?'q2-tuned-q5.gguf':'q3-tuned-q5.gguf';
 const expected=pilot.runs.find(r=>r.model===model);
 const root=new URL('node_modules/@wllama/wllama/',import.meta.url);
 const version=read(new URL('package.json',root)).version;
@@ -30,7 +32,7 @@ try {
 	// Mesmo isolamento de origem sem carregar compilador, cena ou treino.
 	await page.goto(server.origin+'/lab/package.json');
 	const load={n_ctx:4096,n_threads:2,n_gpu_layers:0};
-	const report=await page.evaluate(async ({load,model})=>{
+	const report=await page.evaluate(async ({load,model,coder})=>{
 		const {createEngine}=await import('/lab/engine.mjs');
 		const {runLetters}=await import('/lab/letter-format.mjs');
 		const engine=await createEngine();
@@ -38,8 +40,8 @@ try {
 		if (!response.ok) throw Error('model unavailable');
 		await engine.loadModel([await response.blob()],load);
 		if (engine.getNumThreads()!==load.n_threads) throw Error('unexpected threads');
-		return runLetters(engine);
-	},{load,model});
+		return runLetters(engine,coder);
+	},{load,model,coder});
 	const seen=await assets();
 	assert.ok(seen.modelSeen && !('compat' in seen));
 	assert.equal(seen.main,pilot.runtime.mainSha256);
