@@ -11,6 +11,7 @@ import { TASKS as TASKS1, TILE_HEAD, TILE_TAIL } from './tasks.mjs';
 import { TASKS2, tileMatches } from './tasks2.mjs';
 import { pick, pilotError } from './recipes.mjs';
 import { SYS, TILE_NOTE, chatml as standardChat, recipesText, repairUser, whyText } from './prompt.mjs';
+import { nameColours } from './colours.mjs';
 const P = new URLSearchParams(location.search);
 const MODEL = P.get('model'), ONLY = P.get('only');
 const [SHARD, SHARDS] = (P.get('shard') ?? '0/1').split('/').map(Number);
@@ -212,6 +213,7 @@ const SEED = 1000 * +(P.get('seed') ?? 0), TEMP = +(P.get('temp') ?? 0);
 // time) before judging it. The discarded answers are kept as steps of kind 'same'; they do not count
 // as model calls, so --calls keeps meaning the number of attempts judged.
 const RETRY = +(P.get('retry') ?? 0), RETRY_TEMPS = [0.9, 1.2];
+const COLOURS = P.get('colours') === '1';
 const sameFile = (a, b) => a.split('\n').map((l) => l.trimEnd()).join('\n').trim() === b.split('\n').map((l) => l.trimEnd()).join('\n').trim();
 const schedule = palette ? palette.plan.map(([id]) => TASKS.find(t => t.id === id)) : TASKS;
 if (schedule.includes(undefined)) { R.error = 'Tarefa do piloto ausente'; R.done = true; throw new Error(R.error); }
@@ -219,7 +221,8 @@ for (const [n, task] of schedule.entries()) {
   if (ONLY ? !ONLY.split(',').includes(task.id) : n % SHARDS !== SHARD) continue;
   const chosen = RECIPES ? pick(task.ask, task.kind, RECIPES, BOOK) : [];
   const head = task.kind === 'tile' ? TILE_HEAD : '';
-  const request = task.ask + (task.kind === 'tile' ? TILE_NOTE : '');
+  // colours=1: a colour named without numbers gets them before the model reads the request (colours.mjs).
+  const request = (COLOURS && task.kind === 'tile' ? nameColours(task.ask) : task.ask) + (task.kind === 'tile' ? TILE_NOTE : '');
   const ask = shots(task) + recipesText(chosen, TILE_TAIL) + request;
   if (BOOK) {
     const error = pilotError(P, chatml(ask, head));

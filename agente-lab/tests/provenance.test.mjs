@@ -13,7 +13,7 @@ function measure(t, scenario, ...args) {
 	t.after(() => rmSync(dir, { recursive: true, force: true }));
 	const local = name => join(dir, name);
 	const source = name => new URL('../' + name, import.meta.url);
-	for (const name of ['run.mjs', 'provenance.mjs', 'tasks.mjs', 'tasks2.mjs', 'recipes.mjs', 'prompt.mjs', 'transfer.mjs', 'curves.mjs']) {
+	for (const name of ['run.mjs', 'provenance.mjs', 'tasks.mjs', 'tasks2.mjs', 'recipes.mjs', 'prompt.mjs', 'colours.mjs', 'transfer.mjs', 'curves.mjs']) {
 		copyFileSync(source(name), local(name));
 	}
 	const script = readFileSync(source('lab.html'), 'utf8').split('<script type="module">')[1].split('</script>')[0];

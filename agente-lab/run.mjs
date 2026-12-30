@@ -1,6 +1,6 @@
 // Runs the agent's loop over the measuring set in headless Chromium and writes the result.
 //   node run.mjs --model qwen2.5-coder-0.5b-instruct-q4_0.gguf [--calls 3] [--only id,id]
-//                [--cpu] [--shard 0/4] [--seed 1 --temp 0.3] [--retry 2] [--few] [--set 1|2|all] [--kind fn|tile] [--recipes 2] [--out results/name.json]
+//                [--cpu] [--shard 0/4] [--seed 1 --temp 0.3] [--retry 2] [--few] [--set 1|2|all] [--kind fn|tile] [--recipes 2] [--colours] [--out results/name.json]
 // The model is a GGUF file in ./models (or AGENTE_MODELS). Needs `npm install` and `npm run site`.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -28,6 +28,7 @@ if (opt('seed')) query.set('seed', opt('seed'));
 if (opt('temp')) query.set('temp', opt('temp'));
 for (const name of ['set', 'kind', 'recipes', 'retry']) if (opt(name)) query.set(name, opt(name));
 if (args.includes('--few')) query.set('few', '1');
+if (args.includes('--colours')) query.set('colours', '1');
 if (args.includes('--cpu')) query.set('cpu', '1');
 for (const [i, arg] of args.entries()) {
 	if (arg === '--recipe-book') query.append('recipeBook', args[i + 1] ?? '');
@@ -71,7 +72,7 @@ const seconds = gens.reduce((n, s) => n + s.genMs, 0) / 1000;
 const count = (f) => R.tasks.filter(f).length;
 const summary = {
 	...(query.has('recipeBook') && { recipeBook: query.get('recipeBook') }),
-	model, calls: +query.get('calls'), seed: +(query.get('seed') ?? 0), temp: +(query.get('temp') ?? 0), few: query.has('few'), set: query.get('set') ?? '1', kind: query.get('kind') ?? 'all', recipes: +(query.get('recipes') ?? 0), retry: +(query.get('retry') ?? 0), shard: query.get('shard') ?? '0/1',
+	model, calls: +query.get('calls'), seed: +(query.get('seed') ?? 0), temp: +(query.get('temp') ?? 0), few: query.has('few'), colours: query.has('colours'), set: query.get('set') ?? '1', kind: query.get('kind') ?? 'all', recipes: +(query.get('recipes') ?? 0), retry: +(query.get('retry') ?? 0), shard: query.get('shard') ?? '0/1',
 	tasks: R.tasks.length, pass: count((t) => t.pass), cpu: query.has('cpu'), firstTry: count((t) => t.pass && t.modelCalls === 1 && t.autofixes === 0),
 	passFn: count((t) => t.pass && t.kind === 'fn'), fn: count((t) => t.kind === 'fn'),
 	passTile: count((t) => t.pass && t.kind === 'tile'), tile: count((t) => t.kind === 'tile'),

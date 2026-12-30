@@ -11,7 +11,7 @@ import { TILE_HEAD, TILE_TAIL } from '../tasks.mjs';
 
 export const mulberry = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 export const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
-const COLOURS = [['black', [0, 0, 0]], ['white', [255, 255, 255]], ['red', [255, 0, 0]], ['green', [0, 255, 0]], ['blue', [0, 0, 255]], ['yellow', [255, 255, 0]], ['cyan', [0, 255, 255]], ['magenta', [255, 0, 255]],
+export const COLOURS = [['black', [0, 0, 0]], ['white', [255, 255, 255]], ['red', [255, 0, 0]], ['green', [0, 255, 0]], ['blue', [0, 0, 255]], ['yellow', [255, 255, 0]], ['cyan', [0, 255, 255]], ['magenta', [255, 0, 255]],
 	['orange', [255, 128, 0]], ['gray', [128, 128, 128]], ['dark gray', [40, 40, 40]], ['purple', [128, 0, 255]], ['pink', [255, 128, 192]], ['teal', [0, 128, 128]], ['navy', [0, 0, 96]], ['brown', [120, 72, 24]], ['light blue', [0, 200, 255]], ['lime', [160, 255, 0]]];
 const MASKS = [['gray', [1, 1, 1]], ['red', [1, 0, 0]], ['green', [0, 1, 0]], ['blue', [0, 0, 1]], ['yellow', [1, 1, 0]], ['cyan', [0, 1, 1]], ['magenta', [1, 0, 1]]];
 const CH = ['red', 'green', 'blue'];
